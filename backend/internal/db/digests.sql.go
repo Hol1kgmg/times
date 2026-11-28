@@ -171,18 +171,20 @@ func (q *Queries) GetLatestDigest(ctx context.Context) (Digest, error) {
 	return i, err
 }
 
-const listArticlesByDigest = `-- name: ListArticlesByDigest :many
+const listArticlesByDigests = `-- name: ListArticlesByDigests :many
 WITH placed AS (
-  SELECT da.article_id, da.position, da.is_hot FROM digest_articles da WHERE da.digest_id = $1
+  SELECT da.digest_id, da.article_id, da.position, da.is_hot FROM digest_articles da
+  WHERE da.digest_id = ANY($1::uuid[])
 ), rows AS (
-  SELECT article_id, position, is_hot, true AS placed FROM placed
+  SELECT digest_id, article_id, position, is_hot, true AS placed FROM placed
   UNION ALL
-  SELECT a.parent_id, min(p.position), false, false
+  SELECT p.digest_id, a.parent_id, min(p.position), false, false
   FROM placed p JOIN articles a ON a.id = p.article_id
-  WHERE a.parent_id IS NOT NULL AND a.parent_id NOT IN (SELECT article_id FROM placed)
-  GROUP BY a.parent_id
+  WHERE a.parent_id IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM placed q WHERE q.digest_id = p.digest_id AND q.article_id = a.parent_id)
+  GROUP BY p.digest_id, a.parent_id
 )
-SELECT a.id, a.category, a.title, a.url, a.description, a.parent_id, a.hidden,
+SELECT r.digest_id, a.id, a.category, a.title, a.url, a.description, a.parent_id, a.hidden,
   r.position::int AS position, r.is_hot::bool AS is_hot, r.placed::bool AS placed,
   -- 下書き・非公開も数える。編集の範囲を決めるので、閲覧者に見えるかは問わない (specs/018 FR-019)
   EXISTS (SELECT 1 FROM digest_articles o JOIN digests d ON d.id = o.digest_id
@@ -190,7 +192,7 @@ SELECT a.id, a.category, a.title, a.url, a.description, a.parent_id, a.hidden,
   f.entry_date AS first_published_on,
   -- 公開の判定は元の掲載 (いちばん古い日付の掲載) の Digest の状態で決める
   o.status AS original_status
-FROM rows r JOIN articles a ON a.id = r.article_id JOIN digests cur ON cur.id = $1
+FROM rows r JOIN articles a ON a.id = r.article_id JOIN digests cur ON cur.id = r.digest_id
 LEFT JOIN digests f ON f.id = (
   SELECT d.id FROM digest_articles x JOIN digests d ON d.id = x.digest_id
   -- 後の日付の掲載を数えると、前の日の Digest に後から再掲載の印が付く (specs/018 FR-010)
@@ -201,10 +203,11 @@ LEFT JOIN digests o ON o.id = (
   SELECT d.id FROM digest_articles x JOIN digests d ON d.id = x.digest_id
   WHERE x.article_id = a.id ORDER BY d.entry_date, d.created_at LIMIT 1
 )
-ORDER BY r.position, r.placed
+ORDER BY r.digest_id, r.position, r.placed
 `
 
-type ListArticlesByDigestRow struct {
+type ListArticlesByDigestsRow struct {
+	DigestID         uuid.UUID
 	ID               uuid.UUID
 	Category         string
 	Title            string
@@ -220,19 +223,21 @@ type ListArticlesByDigestRow struct {
 	OriginalStatus   *string
 }
 
-// 掲載と、子が載っているのにこの Digest に載っていない親 (呼び出した親) を、position の順に返す。
+// 掲載と、子が載っているのにこの Digest に載っていない親 (呼び出した親) を、Digest ごとに position の順に返す。
 // 呼び出した親は最初の子の position を持ち、同じ position の子より前に並ぶ
+// 複数の Digest をまとめて引くのは、タイムラインで Digest ごとに引くと 1 + 31 クエリになるため
 // sqlc はサブクエリの列を NULL なしと推論するので、テーブルの LEFT JOIN で NULL を許す型にする
-func (q *Queries) ListArticlesByDigest(ctx context.Context, digestID uuid.UUID) ([]ListArticlesByDigestRow, error) {
-	rows, err := q.db.Query(ctx, listArticlesByDigest, digestID)
+func (q *Queries) ListArticlesByDigests(ctx context.Context, digestIds []uuid.UUID) ([]ListArticlesByDigestsRow, error) {
+	rows, err := q.db.Query(ctx, listArticlesByDigests, digestIds)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListArticlesByDigestRow
+	var items []ListArticlesByDigestsRow
 	for rows.Next() {
-		var i ListArticlesByDigestRow
+		var i ListArticlesByDigestsRow
 		if err := rows.Scan(
+			&i.DigestID,
 			&i.ID,
 			&i.Category,
 			&i.Title,
@@ -326,18 +331,25 @@ SELECT id, entry_date, created_at, created_by, status, published_at FROM digests
 WHERE status = 'published'
   AND created_by IN (SELECT id FROM users WHERE lower(login) = lower($1))
   AND ($2::date IS NULL OR entry_date < $2)
-ORDER BY entry_date DESC LIMIT $3
+  AND ($3::date IS NULL OR entry_date >= $3)
+ORDER BY entry_date DESC LIMIT $4
 `
 
 type ListPublishedDigestsParams struct {
 	AdminLogin string
 	Before     *time.Time
+	Since      *time.Time
 	Lim        int32
 }
 
 // ponytail: 管理者はユーザー名で判定する。同じ login の行が 2 つあれば混ざる (spec Assumptions)
 func (q *Queries) ListPublishedDigests(ctx context.Context, arg ListPublishedDigestsParams) ([]Digest, error) {
-	rows, err := q.db.Query(ctx, listPublishedDigests, arg.AdminLogin, arg.Before, arg.Lim)
+	rows, err := q.db.Query(ctx, listPublishedDigests,
+		arg.AdminLogin,
+		arg.Before,
+		arg.Since,
+		arg.Lim,
+	)
 	if err != nil {
 		return nil, err
 	}

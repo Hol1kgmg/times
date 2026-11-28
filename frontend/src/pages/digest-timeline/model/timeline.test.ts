@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { digest } from "#/shared/api";
-import { PAGE_SIZE, prependPage } from "./timeline";
+import { PAGE_SIZE, prependPage, timelineSearch } from "./timeline";
+
+describe("the date in the timeline URL", () => {
+  it("ignores a date that cannot be read instead of failing to open", () => {
+    expect(timelineSearch.parse({ date: "2026-13-01" })).toStrictEqual({ date: undefined });
+  });
+});
 
 const day = (n: number) =>
   digest.parse({

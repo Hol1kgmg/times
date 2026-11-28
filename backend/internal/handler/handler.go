@@ -77,20 +77,62 @@ func (s *Server) ListPublishedDigests(ctx context.Context, req api.ListPublished
 	if req.Params.Before != nil {
 		before = &req.Params.Before.Time
 	}
-	rows, err := s.q.ListPublishedDigests(ctx, db.ListPublishedDigestsParams{AdminLogin: s.adminLogin, Before: before, Lim: int32(lim)})
+	digests, err := s.publishedWithArticles(ctx, db.ListPublishedDigestsParams{AdminLogin: s.adminLogin, Before: before, Lim: int32(lim)})
 	if err != nil {
 		return nil, err
 	}
-	// ponytail: Digest ごとに記事を引く (最大 1 + 31 クエリ)。遅くなったら ANY でまとめて引いて振り分ける。#137 で公開したら見直す
-	digests := make([]api.Digest, 0, len(rows))
-	for _, d := range rows {
-		out, err := s.withArticles(ctx, d, true)
-		if err != nil {
-			return nil, err
-		}
-		digests = append(digests, out)
-	}
 	return api.ListPublishedDigests200JSONResponse{Digests: digests}, nil
+}
+
+const recentDays = 31
+
+// 範囲の起点は今日ではなく最新の公開日。更新が途切れてもタイムラインを空にしない (specs/016 Assumptions)
+func recentSince(latest time.Time) time.Time {
+	return latest.AddDate(0, 0, -(recentDays - 1))
+}
+
+func (s *Server) ListRecentDigests(ctx context.Context, _ api.ListRecentDigestsRequestObject) (api.ListRecentDigestsResponseObject, error) {
+	latest, err := s.q.GetLatestDigest(ctx)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return api.ListRecentDigests200JSONResponse{Digests: []api.Digest{}}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	since := recentSince(latest.EntryDate)
+	digests, err := s.publishedWithArticles(ctx, db.ListPublishedDigestsParams{AdminLogin: s.adminLogin, Since: &since, Lim: recentDays})
+	if err != nil {
+		return nil, err
+	}
+	return api.ListRecentDigests200JSONResponse{Digests: digests}, nil
+}
+
+func (s *Server) publishedWithArticles(ctx context.Context, arg db.ListPublishedDigestsParams) ([]api.Digest, error) {
+	ds, err := s.q.ListPublishedDigests(ctx, arg)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]uuid.UUID, len(ds))
+	for i, d := range ds {
+		ids[i] = d.ID
+	}
+	rows, err := s.q.ListArticlesByDigests(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	return toDigests(ds, rows), nil
+}
+
+func toDigests(ds []db.Digest, rows []db.ListArticlesByDigestsRow) []api.Digest {
+	byDigest := make(map[uuid.UUID][]db.ListArticlesByDigestsRow, len(ds))
+	for _, r := range rows {
+		byDigest[r.DigestID] = append(byDigest[r.DigestID], r)
+	}
+	out := make([]api.Digest, len(ds))
+	for i, d := range ds {
+		out[i] = toDigest(d, byDigest[d.ID], true)
+	}
+	return out
 }
 
 func (s *Server) ListDigests(ctx context.Context, _ api.ListDigestsRequestObject) (api.ListDigestsResponseObject, error) {
@@ -222,7 +264,7 @@ func (s *Server) GetDigestByDate(ctx context.Context, req api.GetDigestByDateReq
 }
 
 func (s *Server) withArticles(ctx context.Context, d db.Digest, public bool) (api.Digest, error) {
-	rows, err := s.q.ListArticlesByDigest(ctx, d.ID)
+	rows, err := s.q.ListArticlesByDigests(ctx, []uuid.UUID{d.ID})
 	if err != nil {
 		return api.Digest{}, err
 	}
@@ -382,7 +424,7 @@ func deref[T any](p *[]T) []T {
 	return *p
 }
 
-func saveArticles(ctx context.Context, q *db.Queries, d db.Digest, userID int64, items []api.DigestEntry, publishing bool) ([]db.ListArticlesByDigestRow, error) {
+func saveArticles(ctx context.Context, q *db.Queries, d db.Digest, userID int64, items []api.DigestEntry, publishing bool) ([]db.ListArticlesByDigestsRow, error) {
 	entries, err := entriesOf(items)
 	if err != nil {
 		return nil, err
@@ -459,7 +501,7 @@ func saveArticles(ctx context.Context, q *db.Queries, d db.Digest, userID int64,
 			return nil, err
 		}
 	}
-	return q.ListArticlesByDigest(ctx, d.ID)
+	return q.ListArticlesByDigests(ctx, []uuid.UUID{d.ID})
 }
 
 // 前の掲載がある記事を普通の親・子で通すと、再掲載で記事を書き換えられる。表は data-model.md の業務ルール
@@ -564,11 +606,11 @@ func originalURLs(entries []entry) []string {
 }
 
 // 記事を表示するのは、隠しておらず、元の掲載の Digest が公開済みのときだけ
-func visible(r db.ListArticlesByDigestRow) bool {
+func visible(r db.ListArticlesByDigestsRow) bool {
 	return !r.Hidden && r.OriginalStatus != nil && *r.OriginalStatus == string(api.DigestStatusPublished)
 }
 
-func originalStatus(r db.ListArticlesByDigestRow) api.DigestStatus {
+func originalStatus(r db.ListArticlesByDigestsRow) api.DigestStatus {
 	if r.OriginalStatus == nil {
 		return api.DigestStatusDraft
 	}
@@ -576,9 +618,9 @@ func originalStatus(r db.ListArticlesByDigestRow) api.DigestStatus {
 }
 
 // public は公開ページ向けで、表示しない記事を外すか「非公開記事」に置き換える
-func toDigest(d db.Digest, rows []db.ListArticlesByDigestRow, public bool) api.Digest {
+func toDigest(d db.Digest, rows []db.ListArticlesByDigestsRow, public bool) api.Digest {
 	children := make(map[uuid.UUID][]api.ChildArticle)
-	var parents []db.ListArticlesByDigestRow
+	var parents []db.ListArticlesByDigestsRow
 	for _, r := range rows {
 		if r.ParentID == nil {
 			parents = append(parents, r)

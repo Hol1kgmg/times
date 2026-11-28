@@ -12,7 +12,7 @@ const isOpen = (event: string) => (r: Request) =>
   r.method() === "POST" &&
   openBody.safeParse(r.postDataJSON()).data?.event === event;
 
-test("トップを開くと閲覧の記録が送られ、URL を貼って集め、カテゴリへドラッグし、関連記事とホットを付けて登録すると、トップに配置どおり並んで記事を押すと同じ読み手の開いた記録が送られ、フィードに通知が載り、それより前の日付の公開は通知されず、タイムラインの最下段に古い順の続きとして出て、その日に登録を開き直すと編集へ移れる", async ({
+test("トップを開くと閲覧の記録が送られ、URL を貼って集め、カテゴリへドラッグし、関連記事とホットを付けて登録すると、トップに配置どおり並んで記事を押すと同じ読み手の開いた記録が送られ、フィードに通知が載り、それより前の日付の公開は通知されず、タイムラインの最下段に古い順の続きとして出て、未ログインでもタイムラインの最下段に出て、その日に登録を開き直すと編集へ移れる", async ({
   browser,
 }) => {
   const context = await browser.newContext({ storageState: await loggedInState(browser) });
@@ -145,6 +145,15 @@ test("トップを開くと閲覧の記録が送られ、URL を貼って集め�
     .evaluateAll((els) => els.map((el) => el.getAttribute("datetime") ?? ""));
   expect(dates).toStrictEqual(dates.toSorted((a, b) => a.localeCompare(b)));
   expect(dates.at(-1)).toBe(date);
+
+  // 範囲の 31 日分は公開の経路 (キャッシュと /digests/recent) で読むので、未ログインでも同じ位置に出る (specs/016)
+  const anonymous = await browser.newContext();
+  const reader = await anonymous.newPage();
+  await reader.goto("/");
+  await reader.getByRole("link", { name: "timeline" }).click();
+  await reader.waitForURL((url) => url.pathname === "/timeline");
+  await expect(reader.getByRole("region", { name: dateLabel })).toBeInViewport();
+  await anonymous.close();
 
   // 登録した日を「今日」にして開き直すと、登録済みと伝えて編集へ移れる
   await page.clock.setFixedTime(new Date(`${date}T12:00:00`));

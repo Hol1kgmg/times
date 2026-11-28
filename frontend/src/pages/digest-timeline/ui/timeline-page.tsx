@@ -1,20 +1,29 @@
-import { getRouteApi } from "@tanstack/react-router";
+import { getRouteApi, useRouteContext } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "react-aria-components";
 import { flushSync } from "react-dom";
-import { listPublishedDigests, loadAnyLinkPreview, reportArticleOpen } from "#/shared/api";
+import {
+  listPublishedDigests,
+  loadAnyLinkPreview,
+  loadLinkPreview,
+  reportArticleOpen,
+} from "#/shared/api";
 import { AiToggle } from "#/shared/ui/ai-toggle";
 import { DigestPost } from "#/shared/ui/digest-post";
 import { PAGE_SIZE, prependPage } from "../model/timeline";
 import styles from "./timeline-page.module.css";
 
-const route = getRouteApi("/_shell/_admin/timeline");
+const route = getRouteApi("/_shell/timeline");
 
 // ponytail: 全件を DOM に積む。数百件で重くなったら仮想化する
 export const TimelinePage = () => {
   const fetchPage = useServerFn(listPublishedDigests);
   const first = route.useLoaderData();
+  const { date } = route.useSearch();
+  const { viewer } = useRouteContext({ from: "__root__" });
+  // 公開のプレビューは範囲内の記事に限る。管理者は範囲の外の記事も読むので任意の URL を取る (specs/016 FR-004・FR-011)
+  const loadPreview = viewer.admin ? loadAnyLinkPreview : loadLinkPreview;
   const [timeline, setTimeline] = useState(() => prependPage([], first.digests));
   const { digests, done } = timeline;
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
@@ -22,8 +31,13 @@ export const TimelinePage = () => {
   const edgeRef = useRef<HTMLOutputElement>(null);
 
   useLayoutEffect(() => {
-    window.scrollTo(0, document.documentElement.scrollHeight);
-  }, []);
+    const target = date === undefined ? null : document.querySelector(`#date-${date}`);
+    if (target === null) {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    } else {
+      target.scrollIntoView();
+    }
+  }, [date]);
 
   const loadOlder = useCallback(async () => {
     setStatus("loading");
@@ -82,13 +96,13 @@ export const TimelinePage = () => {
         </Button>
       </output>
       {digests.map((d) => (
-        <section key={d.id} aria-labelledby={`digest-${d.id}`}>
+        <section key={d.id} aria-labelledby={`digest-${d.id}`} id={`date-${d.entryDate}`}>
           <DigestPost
             action={<AiToggle isSelected={aiShown} onChange={setAiShown} />}
             ai={{ shown: aiShown }}
             digest={d}
             headingId={`digest-${d.id}`}
-            loadPreview={loadAnyLinkPreview}
+            loadPreview={loadPreview}
             stickyDate
             onOpen={reportArticleOpen(d.entryDate)}
           />

@@ -1,11 +1,14 @@
+import { Result } from "@praha/byethrow";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireAdminToken } from "#/shared/auth/index.server";
-import { backendFetch, unwrapBackend } from "./backend.server";
+import { readAdminToken } from "#/shared/auth/index.server";
+import { backendFetch } from "./backend.server";
+import { loadRecentDigests, pageOf } from "./recent-digests";
+import { SessionExpiredError } from "./session-expired-error";
 import { digestPage } from "./schemas";
 
-// 公開・非公開の切り替えがすぐ反映されるよう、トップと違ってキャッシュを通さない
-// ponytail: 一般ユーザーのセッションができたら、管理者に限らないトークンに替える
+// 全期間を見られる人 (今は管理者だけ) は範囲をかけず、公開・非公開の切り替えがすぐ出るようキャッシュも通さない (specs/016 FR-011)
+// ponytail: 全期間の判定はトークンの有無。登録・有料ユーザーに広げるときは、その人たちの分をキャッシュを通す経路に分ける (#135)
 export const listPublishedDigests = createServerFn({ method: "GET" })
   .validator(
     z.object({
@@ -13,18 +16,22 @@ export const listPublishedDigests = createServerFn({ method: "GET" })
       limit: z.number().int().min(1).max(31).optional(),
     }),
   )
-  .handler(async ({ data: { before, limit } }) => {
+  .handler(async ({ data }) => {
+    const token = readAdminToken();
+    if (token === undefined) {
+      return pageOf(await loadRecentDigests(), data);
+    }
     const params = new URLSearchParams();
-    if (before !== undefined) {
-      params.set("before", before);
+    if (data.before !== undefined) {
+      params.set("before", data.before);
     }
-    if (limit !== undefined) {
-      params.set("limit", String(limit));
+    if (data.limit !== undefined) {
+      params.set("limit", String(data.limit));
     }
-    const res = unwrapBackend(
-      await backendFetch(`/digests/published?${params}`, undefined, {
-        token: requireAdminToken(),
-      }),
-    );
-    return digestPage.parse(await res.json());
+    const result = await backendFetch(`/digests/published?${params}`, undefined, { token });
+    // 期限切れの Cookie が残っていても、未ログインと同じく公開の範囲を読める
+    if (Result.isFailure(result) && result.error instanceof SessionExpiredError) {
+      return pageOf(await loadRecentDigests(), data);
+    }
+    return digestPage.parse(await Result.unwrap(result).json());
   });

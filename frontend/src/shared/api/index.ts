@@ -6,6 +6,7 @@ export { listAllArticleDomains, listArticleDomains } from "./list-article-domain
 export { listDigests } from "./list-digests";
 export { listPublishedDigests } from "./list-published-digests";
 export { loadAnyLinkPreview } from "./load-any-link-preview";
+export { loadLinkPreview } from "./load-link-preview";
 export { reportArticleOpen, reportPageView } from "./report";
 export { listRepostCandidates } from "./repost-candidates";
 export * from "./schemas";

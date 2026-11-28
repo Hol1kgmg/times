@@ -1,14 +1,17 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { loadLatestDigest, loadLinkPreviewCached } from "#/shared/api/index.server";
+import { loadLinkPreviewCached } from "./link-preview.server";
 import type { LinkPreview } from "#/shared/lib/parse-link-preview";
-import { digestHasUrl } from "../model/digest-urls";
+import { digestsHaveUrl } from "./digest-urls";
+import { loadRecentDigests } from "./recent-digests";
 
+// トップの最新の日も範囲に入るので、トップとタイムラインで同じ確認を使う (specs/016 FR-004)
 export const getLinkPreview = createServerFn({ method: "GET" })
   .validator(z.url({ protocol: /^https?$/u }).max(2000))
   .handler(async ({ data: url }): Promise<LinkPreview | null> => {
     // 公開エンドポイントなので、任意の URL を受けるとクローラーや踏み台利用で外部 fetch が青天井になる
-    if (!digestHasUrl(await loadLatestDigest(), url)) {
+    const { digests } = await loadRecentDigests();
+    if (!digestsHaveUrl(digests, url)) {
       return null;
     }
     return await loadLinkPreviewCached(url);
