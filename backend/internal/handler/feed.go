@@ -12,6 +12,7 @@ import (
 	"github.com/Hol1kgmg/times/backend/internal/apperr"
 	"github.com/Hol1kgmg/times/backend/internal/db"
 	"github.com/Hol1kgmg/times/backend/internal/feed"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -19,7 +20,7 @@ import (
 const siteURL = "https://z-times.dev"
 
 // 画像のデザインを変えたら上げる。リーダーや SNS に残った古い画像の URL を切り替えるため
-const imageVersion = 1
+const imageVersion = 2
 
 func (s *Server) GetFeed(ctx context.Context, _ api.GetFeedRequestObject) (api.GetFeedResponseObject, error) {
 	rows, err := s.q.ListFeedDigests(ctx, s.adminLogin)
@@ -34,14 +35,19 @@ func (s *Server) GetFeed(ctx context.Context, _ api.GetFeedRequestObject) (api.G
 }
 
 func (s *Server) GetFeedImage(ctx context.Context, req api.GetFeedImageRequestObject) (api.GetFeedImageResponseObject, error) {
-	_, err := s.q.GetFeedDigestByDate(ctx, db.GetFeedDigestByDateParams{AdminLogin: s.adminLogin, EntryDate: req.EntryDate.Time})
+	id, err := s.q.GetFeedDigestByDate(ctx, db.GetFeedDigestByDateParams{AdminLogin: s.adminLogin, EntryDate: req.EntryDate.Time})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, apperr.NotFound("no feed entry for the entry date")
 	}
 	if err != nil {
 		return nil, err
 	}
-	img, err := feed.Render(formatEntryDate(req.EntryDate.Time))
+	rows, err := s.q.ListArticlesByDigests(ctx, []uuid.UUID{id})
+	if err != nil {
+		return nil, err
+	}
+	titles, others := imageTitles(toDigest(db.Digest{ID: id, Status: string(api.DigestStatusPublished)}, rows, true))
+	img, err := feed.Render(fmt.Sprintf("%s(%c)", req.EntryDate.Time.UTC().Format("2006.01.02"), weekday(req.EntryDate.Time)), titles, others)
 	if err != nil {
 		return nil, err
 	}
@@ -51,7 +57,38 @@ func (s *Server) GetFeedImage(ctx context.Context, req api.GetFeedImageRequestOb
 // サイトの日付の形 (shared/lib/entry-date の formatEntryDateWithoutYear) と揃える。date 型は UTC の 0 時で届く
 func formatEntryDate(t time.Time) string {
 	t = t.UTC()
-	return fmt.Sprintf("%d月%d日(%c)", t.Month(), t.Day(), []rune("日月火水木金土")[t.Weekday()])
+	return fmt.Sprintf("%d月%d日(%c)", t.Month(), t.Day(), weekday(t))
+}
+
+func weekday(t time.Time) rune {
+	return []rune("日月火水木金土")[t.UTC().Weekday()]
+}
+
+// imageTitles は画像に載せるタイトルと、載せなかった記事の数を返す。
+// HOT を並び順に feed.MaxTitles 件まで、HOT がない日は先頭の記事を 1 件出す。
+// 公開ページと同じ toDigest(public) を通した Digest から取るので、非公開の記事は入らない
+func imageTitles(d api.Digest) ([]string, int) {
+	var all, hot []string
+	add := func(isHot bool, title *string) {
+		if title == nil {
+			return
+		}
+		all = append(all, *title)
+		if isHot && len(hot) < feed.MaxTitles {
+			hot = append(hot, *title)
+		}
+	}
+	for _, a := range d.Articles {
+		add(a.Hot, a.Title)
+		for _, c := range a.Children {
+			add(c.Hot, &c.Title)
+		}
+	}
+	shown := hot
+	if len(hot) == 0 && len(all) > 0 {
+		shown = all[:1]
+	}
+	return shown, len(all) - len(shown)
 }
 
 // encoding/xml は名前空間の接頭辞を出せないので、atom: / media: は名前に直接書く

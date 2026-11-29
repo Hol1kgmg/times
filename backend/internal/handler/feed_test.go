@@ -2,9 +2,11 @@ package handler
 
 import (
 	"encoding/xml"
+	"slices"
 	"testing"
 	"time"
 
+	"github.com/Hol1kgmg/times/backend/internal/api"
 	"github.com/Hol1kgmg/times/backend/internal/db"
 	"github.com/google/uuid"
 )
@@ -49,7 +51,44 @@ func TestToRSS(t *testing.T) {
 	if first.PubDate != "Tue, 03 Nov 2026 21:04:05 +0900" {
 		t.Errorf("pubDate: got %q", first.PubDate)
 	}
-	if first.Media.URL != "https://z-times.dev/feed/images/2026-10-20.png?v=1" {
+	if first.Media.URL != "https://z-times.dev/feed/images/2026-10-20.png?v=2" {
 		t.Errorf("image: got %q", first.Media.URL)
+	}
+}
+
+// 画像には HOT を並び順に 2 件まで (子の HOT も含む) 載せ、HOT がない日は先頭の記事を載せる。残りは HOT 以外も含めて数える (#294)
+func TestImageTitles(t *testing.T) {
+	title := func(s string) *string { return &s }
+	article := func(s string, hot bool, children ...api.ChildArticle) api.Article {
+		return api.Article{Title: title(s), Hot: hot, Children: children}
+	}
+	child := func(s string, hot bool) api.ChildArticle { return api.ChildArticle{Title: s, Hot: hot} }
+	tests := []struct {
+		name     string
+		articles []api.Article
+		titles   []string
+		others   int
+	}{
+		{"HOT は子も含めて並び順に 2 件まで", []api.Article{
+			article("a", false, child("a1", true)),
+			article("b", true),
+			article("c", true),
+		}, []string{"a1", "b"}, 2},
+		{"HOT がない日は先頭の記事", []api.Article{
+			article("a", false, child("a1", false)),
+			article("b", false),
+		}, []string{"a"}, 2},
+		{"中身を隠した親は数えない", []api.Article{
+			{Children: []api.ChildArticle{child("x1", false)}},
+		}, []string{"x1"}, 0},
+		{"記事がない日は何も載せない", nil, nil, 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			titles, others := imageTitles(api.Digest{Articles: tt.articles})
+			if !slices.Equal(titles, tt.titles) || others != tt.others {
+				t.Errorf("got %v, %d; want %v, %d", titles, others, tt.titles, tt.others)
+			}
+		})
 	}
 }
