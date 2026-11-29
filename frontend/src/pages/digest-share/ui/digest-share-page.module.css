@@ -9,7 +9,7 @@
   color: var(--color-text-muted);
   /* Fixed のサブセットはトップとシェルの文字だけなので、ほかの画面の字は Klee One から取る (adr/frontend/0005) */
   font-family: var(--font-dynamic);
-  /* 0 秒の refresh でも / が届くまで前の画面が残るので、速い遷移ではチラつかせず遅いときだけ見せる */
+  /* 0 秒の refresh でも移動先が届くまで前の画面が残るので、速い遷移ではチラつかせず遅いときだけ見せる */
   /* 動きではなく出す時刻の遅れなので、reduced-motion でも止めない */
   animation: reveal 0s 0.5s backwards;
 }
