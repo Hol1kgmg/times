@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
-import { LoginPage, resolveLoginPage } from "#/pages/admin-login";
+import { LoginPage, loginError, resolveLoginPage } from "#/pages/admin-login";
 
-const search = z.object({ error: z.enum(["forbidden", "cancelled", "failed"]).optional() });
+const search = z.object({ error: loginError.optional() });
 
 // 秘匿パス (/ADMIN_LOGIN_PATH/auth/login) のページ。照合はサーバー関数の中で行い、不一致は Router 既定の 404
 export const Route = createFileRoute("/_shell/$loginPath/auth/login")({
