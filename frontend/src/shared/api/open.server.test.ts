@@ -25,6 +25,14 @@ const valid = {
   entryDate: "2026-11-09",
 };
 
+const askAi = {
+  event: "ask_ai",
+  clientId,
+  articleId: valid.articleId,
+  service: "other",
+  entryDate: "2026-11-09",
+};
+
 const pageView = {
   event: "page_view",
   clientId,
@@ -41,7 +49,7 @@ const sent = z.object({
 const sentEvent = (fetch: ReturnType<typeof vi.fn<typeof globalThis.fetch>>) =>
   sent.parse(JSON.parse(z.string().parse(fetch.mock.calls[0]?.[1]?.body)));
 
-describe("閲覧と記事を開いた記録の受付", () => {
+describe("閲覧・記事を開いた・AI に解説を頼んだ記録の受付", () => {
   let fetch: ReturnType<typeof vi.fn<typeof globalThis.fetch>>;
   beforeEach(() => {
     fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(null));
@@ -62,7 +70,7 @@ describe("閲覧と記事を開いた記録の受付", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("rejects an event name outside article_click and page_view", async () => {
+  it("rejects an event name outside article_click, ask_ai and page_view", async () => {
     const res = await open({ ...pageView, event: "scroll" });
     expect(res.status).toBe(400);
     expect(fetch).not.toHaveBeenCalled();
@@ -78,6 +86,17 @@ describe("閲覧と記事を開いた記録の受付", () => {
     const res = await open({ ...pageView, location: "https://evil.example/spam" });
     expect(res.status).toBe(400);
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("rejects an ask_ai whose service is outside the listed AI services and other", async () => {
+    const res = await open({ ...askAi, service: "gemini" });
+    expect(res.status).toBe(400);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("forwards the chosen AI service of ask_ai as ai_service", async () => {
+    await open(askAi);
+    expect(sentEvent(fetch).events[0].params.ai_service).toBe("other");
   });
 
   it("drops a request from a bot user agent", async () => {

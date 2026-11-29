@@ -8,7 +8,7 @@ export { listPublishedDigests, loadTimeline, TIMELINE_PAGE_SIZE } from "./list-p
 export type { TimelineNotice } from "./timeline-notice";
 export { loadAnyLinkPreview } from "./load-any-link-preview";
 export { loadLinkPreview } from "./load-link-preview";
-export { reportArticleOpen, reportPageView } from "./report";
+export { reportArticleOpen, reportAskAi, reportPageView } from "./report";
 export { listRepostCandidates } from "./repost-candidates";
 export * from "./schemas";
 export { articleSearchQuery, searchArticles } from "./search-articles";

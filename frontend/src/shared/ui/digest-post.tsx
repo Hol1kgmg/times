@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useFocusVisible, useHover } from "react-aria";
 import { Link } from "react-aria-components";
 import type { ArticleId, ChildArticle, Digest, VisibleArticle } from "#/shared/api";
+import type { AskedService } from "#/shared/lib/ai-chat";
 import { formatEntryDate } from "#/shared/lib/entry-date";
 import { countArticles, groupByCategory } from "#/shared/lib/group-by-category";
 import type { LinkPreview } from "#/shared/lib/parse-link-preview";
@@ -22,6 +23,7 @@ type Open = (url: string) => void;
 interface Ai {
   shown: boolean;
 }
+type Ask = (url: string, service: AskedService) => void;
 type PostChild = Pick<ChildArticle, "title" | "url" | "hot">;
 type PostArticle =
   | (Pick<VisibleArticle, "category" | "hot" | "repost" | "title" | "url"> & {
@@ -44,14 +46,16 @@ const ArticleLink = ({
   loadPreview,
   open,
   ai,
+  ask,
 }: {
   article: Pick<ChildArticle, "title" | "url">;
   hot?: boolean;
   repost?: boolean;
   thin?: boolean;
   loadPreview: LoadPreview;
-  open?: Open;
-  ai?: Ai;
+  open?: Open | undefined;
+  ai?: Ai | undefined;
+  ask?: Ask | undefined;
 }) => {
   const { show, dismissed, card } = useLinkPreview({
     url: article.url,
@@ -98,7 +102,17 @@ const ArticleLink = ({
           </Link>
           {card}
           {ai !== undefined && (
-            <AskAi className={styles.askAi} title={article.title} url={article.url} />
+            <AskAi
+              className={styles.askAi}
+              title={article.title}
+              url={article.url}
+              onAsk={
+                ask &&
+                ((service) => {
+                  ask(article.url, service);
+                })
+              }
+            />
           )}
         </span>
         {hot && (
@@ -121,11 +135,13 @@ const Entry = ({
   loadPreview,
   open,
   ai,
+  ask,
 }: {
   article: PostArticle;
   loadPreview: LoadPreview;
-  open?: Open;
-  ai?: Ai;
+  open?: Open | undefined;
+  ai?: Ai | undefined;
+  ask?: Ask | undefined;
 }) => {
   // 前の掲載が下書き・非公開にしかないと閲覧者は元の記事を見つけられないので、印を出さない (specs/018 FR-010)
   const marked = article.concealed !== true && article.firstPublishedOn !== undefined;
@@ -139,6 +155,7 @@ const Entry = ({
         <ArticleLink
           ai={ai}
           article={article}
+          ask={ask}
           hot={!article.repost && article.hot}
           loadPreview={loadPreview}
           open={open}
@@ -151,7 +168,14 @@ const Entry = ({
         <ul className={styles.children}>
           {article.children.map((c) => (
             <li key={c.url}>
-              <ArticleLink ai={ai} article={c} hot={c.hot} loadPreview={loadPreview} open={open} />
+              <ArticleLink
+                ai={ai}
+                article={c}
+                ask={ask}
+                hot={c.hot}
+                loadPreview={loadPreview}
+                open={open}
+              />
             </li>
           ))}
         </ul>
@@ -169,39 +193,48 @@ type DigestPostProps = {
   | {
       digest: Digest;
       onOpen?: (article: { id: ArticleId; url: string }) => void;
+      onAsk?: (ask: { id: ArticleId; service: AskedService }) => void;
       ai?: Ai;
     }
   // 下書きの記事は id を持たず、数える記事として送れない (specs/013 FR-009)
   | {
       digest: DraftDigest;
       onOpen?: never;
+      onAsk?: never;
       ai?: never;
     }
 );
 
 // URL は UNIQUE (digest_id, url) で親子をまたいでも重ならない
-const opener = (props: DigestPostProps): Open | undefined => {
-  if (props.onOpen === undefined) {
-    return undefined;
-  }
-  const { onOpen } = props;
-  const ids = new Map(
-    props.digest.articles
-      .flatMap((a) => (a.concealed === true ? a.children : [a, ...a.children]))
-      .map((a) => [a.url, a.id]),
-  );
-  return (url) => {
-    const id = ids.get(url);
-    if (id !== undefined) {
-      onOpen({ id, url });
-    }
-  };
-};
+const articleIds = (props: DigestPostProps) =>
+  props.onOpen === undefined && props.onAsk === undefined
+    ? new Map<string, ArticleId>()
+    : new Map(
+        props.digest.articles
+          .flatMap((a) => (a.concealed === true ? a.children : [a, ...a.children]))
+          .map((a) => [a.url, a.id]),
+      );
 
 // 下書きも描くので id のない登録の型で受ける。key の URL は UNIQUE (digest_id, url) で重ならない
 export const DigestPost = (props: DigestPostProps) => {
-  const { digest, loadPreview, action, ai, headingId } = props;
-  const open = opener(props);
+  const { digest, loadPreview, action, ai, headingId, onOpen, onAsk } = props;
+  const ids = articleIds(props);
+  const open: Open | undefined =
+    onOpen &&
+    ((url) => {
+      const id = ids.get(url);
+      if (id !== undefined) {
+        onOpen({ id, url });
+      }
+    });
+  const ask: Ask | undefined =
+    onAsk &&
+    ((url, service) => {
+      const id = ids.get(url);
+      if (id !== undefined) {
+        onAsk({ id, service });
+      }
+    });
   const count = `${countArticles(digest.articles)} 件`;
   return (
     <div className={styles.root} data-sticky-date={props.stickyDate === true ? "" : undefined}>
@@ -233,7 +266,7 @@ export const DigestPost = (props: DigestPostProps) => {
               {articles.map((a, i) => (
                 // 非公開記事は URL を持たないが、子の URL か並びで決まる
                 <li key={a.concealed === true ? `concealed-${a.children[0]?.url ?? i}` : a.url}>
-                  <Entry ai={ai} article={a} loadPreview={loadPreview} open={open} />
+                  <Entry ai={ai} article={a} ask={ask} loadPreview={loadPreview} open={open} />
                 </li>
               ))}
             </ul>

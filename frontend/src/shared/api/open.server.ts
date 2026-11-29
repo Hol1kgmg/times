@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { askedServices } from "#/shared/lib/ai-chat";
 import { articleId } from "./schemas";
 
 const ENDPOINT = "https://www.google-analytics.com/mp/collect";
@@ -12,6 +13,13 @@ const openEvent = z.discriminatedUnion("event", [
     clientId: z.uuid(),
     articleId,
     url: z.url(),
+    entryDate: z.iso.date(),
+  }),
+  z.object({
+    event: z.literal("ask_ai"),
+    clientId: z.uuid(),
+    articleId,
+    service: z.enum(askedServices),
     entryDate: z.iso.date(),
   }),
   z.object({
@@ -40,27 +48,40 @@ const withoutQuery = (location: string) => {
 };
 
 // GA4 のパラメータの値は page_location 1000・page_title 300・ほか 100 文字まで
-const toGa4Event = (data: z.infer<typeof openEvent>) =>
-  data.event === "article_click"
-    ? {
-        name: "article_click",
-        params: {
-          article_id: data.articleId,
-          article_url: data.url.slice(0, 100),
-          digest_date: data.entryDate,
-          // 無いとアクティブユーザー数に数えられない (specs/014 research R4)
-          engagement_time_msec: 1,
-        },
-      }
-    : {
-        name: "page_view",
-        params: {
-          // 受付が信頼境界なので、ブラウザで落としていてもここで落とす
-          page_location: withoutQuery(data.location).slice(0, 1000),
-          page_title: data.title.slice(0, 300),
-          engagement_time_msec: 1,
-        },
-      };
+const toGa4Event = (data: z.infer<typeof openEvent>) => {
+  if (data.event === "article_click") {
+    return {
+      name: "article_click",
+      params: {
+        article_id: data.articleId,
+        article_url: data.url.slice(0, 100),
+        digest_date: data.entryDate,
+        // 無いとアクティブユーザー数に数えられない (specs/014 research R4)
+        engagement_time_msec: 1,
+      },
+    };
+  }
+  if (data.event === "ask_ai") {
+    return {
+      name: "ask_ai",
+      params: {
+        ai_service: data.service,
+        article_id: data.articleId,
+        digest_date: data.entryDate,
+        engagement_time_msec: 1,
+      },
+    };
+  }
+  return {
+    name: "page_view",
+    params: {
+      // 受付が信頼境界なので、ブラウザで落としていてもここで落とす
+      page_location: withoutQuery(data.location).slice(0, 1000),
+      page_title: data.title.slice(0, 300),
+      engagement_time_msec: 1,
+    },
+  };
+};
 
 const deferWork = async (): Promise<(work: Promise<unknown>) => void> => {
   try {

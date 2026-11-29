@@ -1,3 +1,4 @@
+import type { AskedService } from "#/shared/lib/ai-chat";
 import { anonymousId } from "#/shared/lib/anonymous-id";
 import type { ArticleId } from "./schemas";
 
@@ -16,6 +17,11 @@ const post = (body: object) => {
 export const reportArticleOpen =
   (entryDate: string) => (article: { id: ArticleId; url: string }) => {
     post({ event: "article_click", articleId: article.id, url: article.url, entryDate });
+  };
+
+export const reportAskAi =
+  (entryDate: string) => (ask: { id: ArticleId; service: AskedService }) => {
+    post({ event: "ask_ai", articleId: ask.id, service: ask.service, entryDate });
   };
 
 export const reportPageView = () => {
