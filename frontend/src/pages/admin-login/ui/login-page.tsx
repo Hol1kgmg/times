@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Button } from "react-aria-components";
 import { toast } from "#/shared/ui/toast";
 import { logout } from "../api/logout";
-import type { LoginError } from "../api/pick-login-error";
+import type { LoginError } from "../api/login-error";
 import { startGitHubLogin } from "../api/start-github-login";
 import styles from "./login-page.module.css";
 
