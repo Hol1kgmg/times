@@ -35,7 +35,7 @@
 
 ## R6. 日ごとのページ (FR-011)
 
-- **Decision**: frontend の route `/digest/$date` (shell の外)。loader が R7 の判定で載っていなければ、`og:title` / `og:image` を出さず root の値 (トップと同じ) に任せる (spec Revision 2)。`head` で `og:title` (通知の題名)、`og:image` (専用画像)、`robots: noindex`、`canonical` (トップ) を出し、`<meta http-equiv="refresh" content="0; url=/">` で人をトップへ送る。本文は「トップへ」のリンク 1 つだけ。
+- **Decision**: frontend の route `/digest/$date` (shell の外)。loader が R7 の判定で載っていなければ、`og:title` / `og:image` を出さず root の値 (トップと同じ) に任せる (spec Revision 2)。`head` で `og:title` (通知の題名)、`og:image` (専用画像)、`robots: noindex`、`canonical` (送り先) を出し、`<meta http-equiv="refresh">` で人を specs/016 FR-006 の送り先 (最新の日付と載らない日付はトップ、それ以外の範囲内は `/timeline?date=…`) へ送る (spec Revision)。本文は送り先へのリンク 1 つだけ。送り先を決める直近の Digest は、フィードに載る日付のときだけ読む (FR-012)。
 - **Rationale**: 302 だと SNS のクローラーがトップまで追い、トップの `og:image` を読む。200 + meta refresh ならクローラーはこのページのメタを読み、人はすぐトップへ移る。
 - **確認事項 (実装時)**: `__root.tsx` の `og:image` と子の `og:image` が両方出ないか。TanStack Router の `head` は同じ `name` / `property` の meta を子で上書きする前提で、出たら子の route で root の値を外す。
 - **Alternatives**: 302 / 301 (上記)。JS の `location.replace` (クローラーには同じだが、JS を切った人が残る)。

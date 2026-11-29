@@ -29,7 +29,7 @@ export const digestShareHead = ({
     { name: "robots", content: "noindex" },
     ...(inFeed ? feedEntryOg(date) : []),
   ],
-  links: [{ rel: "canonical", href: `${SITE_URL}/` }],
+  links: [{ rel: "canonical", href: new URL(to, SITE_URL).href }],
 });
 
 // getRouteApi でルート定義 (app 層) を import せずに loader の型を得る
