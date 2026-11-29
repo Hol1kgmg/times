@@ -84,8 +84,12 @@ export const TimelinePage = () => {
         className={styles.edge}
         data-error={status === "error" ? "" : undefined}
       >
-        {status === "loading" && "読み込み中"}
-        {status === "error" && "読み込めませんでした"}
+        <span>
+          {status === "loading" && "読み込み中"}
+          {status === "error" && "読み込めませんでした"}
+          {/* 範囲より古い Digest があるかは分からないので、遡れないことではなく範囲の決まりを伝える */}
+          {done && !viewer.admin && "見られるのは最新から 1 か月分です"}
+        </span>
         <Button
           className={styles.retry}
           onPress={() => {
