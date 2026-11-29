@@ -57,7 +57,7 @@ export const ChannelNav = ({ onNavigate }: Props) => {
       <RouterLink className={styles.link} to="/" onClick={onNavigate}>
         <span className={styles.hash}>#</span>general
       </RouterLink>
-      {publicChannels(viewer).map((channel) => (
+      {publicChannels.map((channel) => (
         <ChannelLink key={channel.to} channel={channel} onNavigate={onNavigate} />
       ))}
       {viewer.admin && <AdminTabs admin={viewer.admin} onNavigate={onNavigate} />}

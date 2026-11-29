@@ -96,7 +96,7 @@ func TestEntryPlacedOnlySkipsLinkedRepostParent(t *testing.T) {
 }
 
 // placed は公開済みの Digest に元の掲載として載っている行
-func placed(r db.ListArticlesByDigestRow) db.ListArticlesByDigestRow {
+func placed(r db.ListArticlesByDigestsRow) db.ListArticlesByDigestsRow {
 	published := "published"
 	r.Placed, r.OriginalStatus = true, &published
 	return r
@@ -108,14 +108,14 @@ func TestToDigest(t *testing.T) {
 	desc := "summary"
 	d := db.Digest{ID: uuid.New(), EntryDate: time.Date(2026, 9, 22, 0, 0, 0, 0, time.UTC)}
 	a, c := uuid.New(), uuid.New()
-	rows := []db.ListArticlesByDigestRow{
-		placed(db.ListArticlesByDigestRow{ID: a, Category: "セキュリティ", Title: "a", Url: "https://a.example", Description: &desc}),
-		placed(db.ListArticlesByDigestRow{ID: uuid.New(), Category: "セキュリティ", Title: "a-child-1", Url: "https://a.example/1", ParentID: &a}),
-		placed(db.ListArticlesByDigestRow{ID: uuid.New(), Category: "その他", Title: "b", Url: "https://b.example"}),
+	rows := []db.ListArticlesByDigestsRow{
+		placed(db.ListArticlesByDigestsRow{ID: a, Category: "セキュリティ", Title: "a", Url: "https://a.example", Description: &desc}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "セキュリティ", Title: "a-child-1", Url: "https://a.example/1", ParentID: &a}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "その他", Title: "b", Url: "https://b.example"}),
 		// 子は親の直後とは限らず、別の枠の後ろに来ても親の下に入る
-		placed(db.ListArticlesByDigestRow{ID: uuid.New(), Category: "UI系", Title: "a-child-2", Url: "https://a.example/2", ParentID: &a}),
-		placed(db.ListArticlesByDigestRow{ID: c, Category: "IT系", Title: "c", Url: "https://c.example", IsHot: true}),
-		placed(db.ListArticlesByDigestRow{ID: uuid.New(), Category: "IT系", Title: "c-child", Url: "https://c.example/child", ParentID: &c, IsHot: true}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "UI系", Title: "a-child-2", Url: "https://a.example/2", ParentID: &a}),
+		placed(db.ListArticlesByDigestsRow{ID: c, Category: "IT系", Title: "c", Url: "https://c.example", IsHot: true}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "IT系", Title: "c-child", Url: "https://c.example/child", ParentID: &c, IsHot: true}),
 	}
 	body, err := json.Marshal(toDigest(d, rows, false))
 	if err != nil {
@@ -168,16 +168,16 @@ func TestToDigest(t *testing.T) {
 func TestToDigestRepost(t *testing.T) {
 	first := time.Date(2026, 10, 3, 0, 0, 0, 0, time.UTC)
 	p, q, h := uuid.New(), uuid.New(), uuid.New()
-	summoned := placed(db.ListArticlesByDigestRow{ID: p, Category: "セキュリティ", Title: "p", Url: "https://p.example", IsRepost: true, FirstPublishedOn: &first})
+	summoned := placed(db.ListArticlesByDigestsRow{ID: p, Category: "セキュリティ", Title: "p", Url: "https://p.example", IsRepost: true, FirstPublishedOn: &first})
 	summoned.Placed = false
-	rows := []db.ListArticlesByDigestRow{
+	rows := []db.ListArticlesByDigestsRow{
 		summoned,
-		placed(db.ListArticlesByDigestRow{ID: uuid.New(), Category: "IT系", Title: "c", Url: "https://p.example/c", ParentID: &p, IsRepost: true}),
-		placed(db.ListArticlesByDigestRow{ID: uuid.New(), Category: "AI系", Title: "d", Url: "https://p.example/d", ParentID: &p}),
-		placed(db.ListArticlesByDigestRow{ID: q, Category: "セキュリティ", Title: "q", Url: "https://q.example", IsRepost: true, IsHot: true}),
-		placed(db.ListArticlesByDigestRow{ID: h, Category: "UI系", Title: "h", Url: "https://h.example", IsRepost: true, IsHot: true}),
-		placed(db.ListArticlesByDigestRow{ID: uuid.New(), Category: "UI系", Title: "h1", Url: "https://h.example/1", ParentID: &h, IsHot: true}),
-		placed(db.ListArticlesByDigestRow{ID: uuid.New(), Category: "UI系", Title: "h2", Url: "https://h.example/2", ParentID: &h}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "IT系", Title: "c", Url: "https://p.example/c", ParentID: &p, IsRepost: true}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "AI系", Title: "d", Url: "https://p.example/d", ParentID: &p}),
+		placed(db.ListArticlesByDigestsRow{ID: q, Category: "セキュリティ", Title: "q", Url: "https://q.example", IsRepost: true, IsHot: true}),
+		placed(db.ListArticlesByDigestsRow{ID: h, Category: "UI系", Title: "h", Url: "https://h.example", IsRepost: true, IsHot: true}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "UI系", Title: "h1", Url: "https://h.example/1", ParentID: &h, IsHot: true}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "UI系", Title: "h2", Url: "https://h.example/2", ParentID: &h}),
 	}
 	body, err := json.Marshal(toDigest(db.Digest{ID: uuid.New()}, rows, false))
 	if err != nil {
@@ -226,22 +226,22 @@ func TestToDigestRepost(t *testing.T) {
 func TestToDigestConcealsInvisibleArticles(t *testing.T) {
 	private := "private"
 	hiddenParent, privateParent, shown := uuid.New(), uuid.New(), uuid.New()
-	hidden := placed(db.ListArticlesByDigestRow{ID: hiddenParent, Category: "IT系", Title: "hidden", Url: "https://h.example", Hidden: true})
-	lonely := placed(db.ListArticlesByDigestRow{ID: uuid.New(), Category: "IT系", Title: "lonely", Url: "https://l.example", Hidden: true})
-	summoned := placed(db.ListArticlesByDigestRow{ID: privateParent, Category: "IT系", Title: "secret", Url: "https://s.example", IsRepost: true})
+	hidden := placed(db.ListArticlesByDigestsRow{ID: hiddenParent, Category: "IT系", Title: "hidden", Url: "https://h.example", Hidden: true})
+	lonely := placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "IT系", Title: "lonely", Url: "https://l.example", Hidden: true})
+	summoned := placed(db.ListArticlesByDigestsRow{ID: privateParent, Category: "IT系", Title: "secret", Url: "https://s.example", IsRepost: true})
 	summoned.Placed, summoned.OriginalStatus = false, &private
-	repost := placed(db.ListArticlesByDigestRow{ID: uuid.New(), Category: "その他", Title: "secret-repost", Url: "https://r.example", IsRepost: true})
+	repost := placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "その他", Title: "secret-repost", Url: "https://r.example", IsRepost: true})
 	repost.OriginalStatus = &private
-	privateChild := placed(db.ListArticlesByDigestRow{ID: uuid.New(), Category: "IT系", Title: "secret-child", Url: "https://v.example/x", ParentID: &shown, IsRepost: true})
+	privateChild := placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "IT系", Title: "secret-child", Url: "https://v.example/x", ParentID: &shown, IsRepost: true})
 	privateChild.OriginalStatus = &private
-	rows := []db.ListArticlesByDigestRow{
+	rows := []db.ListArticlesByDigestsRow{
 		hidden,
-		placed(db.ListArticlesByDigestRow{ID: uuid.New(), Category: "IT系", Title: "h-child", Url: "https://h.example/c", ParentID: &hiddenParent}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "IT系", Title: "h-child", Url: "https://h.example/c", ParentID: &hiddenParent}),
 		lonely,
 		summoned,
-		placed(db.ListArticlesByDigestRow{ID: uuid.New(), Category: "IT系", Title: "s-child", Url: "https://s.example/c", ParentID: &privateParent}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "IT系", Title: "s-child", Url: "https://s.example/c", ParentID: &privateParent}),
 		repost,
-		placed(db.ListArticlesByDigestRow{ID: shown, Category: "IT系", Title: "shown", Url: "https://v.example"}),
+		placed(db.ListArticlesByDigestsRow{ID: shown, Category: "IT系", Title: "shown", Url: "https://v.example"}),
 		privateChild,
 	}
 	body, err := json.Marshal(toDigest(db.Digest{ID: uuid.New()}, rows, true))
@@ -377,6 +377,28 @@ func TestPublishable(t *testing.T) {
 		if got := publishable(db.Digest{Status: tt.status, EntryDate: tt.date}, tt.now); got != tt.want {
 			t.Errorf("%s: got %v, want %v", tt.name, got, tt.want)
 		}
+	}
+}
+
+// 最新が 11/20 なら範囲は 10/21 から。30 日前ちょうどが範囲の最初の日になる (specs/016 FR-002)
+func TestRecentSinceIncludes30DaysBefore(t *testing.T) {
+	got := recentSince(time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC))
+	if want := time.Date(2026, 10, 21, 0, 0, 0, 0, time.UTC); !got.Equal(want) {
+		t.Errorf("got %s, want %s", got, want)
+	}
+}
+
+// まとめて引いた記事は自分の Digest にだけ入り、記事のない Digest も並びに残る
+func TestToDigestsKeepsArticlesWithTheirDigest(t *testing.T) {
+	a, b, empty := db.Digest{ID: uuid.New()}, db.Digest{ID: uuid.New()}, db.Digest{ID: uuid.New()}
+	rows := []db.ListArticlesByDigestsRow{
+		placed(db.ListArticlesByDigestsRow{DigestID: b.ID, ID: uuid.New(), Title: "b", Url: "https://b.example"}),
+		placed(db.ListArticlesByDigestsRow{DigestID: a.ID, ID: uuid.New(), Title: "a", Url: "https://a.example"}),
+	}
+	got := toDigests([]db.Digest{a, b, empty}, rows)
+	if len(got) != 3 || len(got[0].Articles) != 1 || *got[0].Articles[0].Title != "a" ||
+		len(got[1].Articles) != 1 || *got[1].Articles[0].Title != "b" || len(got[2].Articles) != 0 {
+		t.Errorf("got %+v", got)
 	}
 }
 

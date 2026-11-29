@@ -14,9 +14,11 @@
 
 .edge {
   composes: t-meta from global;
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
   align-items: center;
   justify-content: center;
+  justify-items: center;
   gap: var(--space-2);
   color: var(--color-text-muted);
 }
@@ -26,7 +28,11 @@
   padding: var(--space-1) var(--space-3);
 }
 
-/* ボタンは隠すだけで高さを残し、失敗の表示を出し入れしても下の投稿を動かさない */
+/* ボタンは隠すだけで高さを残し、失敗の表示を出し入れしても下の投稿を動かさない。文字と同じマスに重ね、隠したボタンの幅で文字を中央からずらさない */
+.edge:not([data-error]) > * {
+  grid-area: 1 / 1;
+}
+
 .edge:not([data-error]) .retry {
   visibility: hidden;
 }

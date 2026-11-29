@@ -27,13 +27,13 @@ test("トップの WebMCP の navigate を呼ぶと、指定した画面に移�
   await context.close();
 });
 
-test("未ログインでトップを開くと、WebMCP には最新の Digest を読むツールだけが渡り、それを呼ぶと日付が返る", async ({
+test("未ログインでトップを開くと、WebMCP には最新の Digest を読むツールとタイムラインへ移るツールだけが渡り、最新の Digest を読むと日付が返る", async ({
   page,
 }) => {
   await page.goto("/");
-  await expect.poll(async () => await hasTool(page, "get_latest_digest")).toBe(true);
+  await expect.poll(async () => await hasTool(page, "navigate")).toBe(true);
   const tools = await page.webmcp.tools();
-  expect(tools.map((t) => t.name)).toEqual(["get_latest_digest"]);
+  expect(tools.map((t) => t.name).toSorted()).toEqual(["get_latest_digest", "navigate"]);
   const result = toolText.parse(await page.webmcp.callTool("get_latest_digest", {}));
   expect(result.content[0].text).toMatch(/^\d{4}-\d{2}-\d{2}\n|^まだ記事がありません$/u);
 });

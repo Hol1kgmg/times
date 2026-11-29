@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "react-aria-components";
-import { reportArticleOpen } from "#/shared/api";
+import { loadLinkPreview, reportArticleOpen } from "#/shared/api";
 import type { Digest } from "#/shared/api";
 import { copyText } from "#/shared/lib/copy-text";
 import { AiToggle } from "#/shared/ui/ai-toggle";
@@ -8,7 +8,6 @@ import { CopyToast, useCopyToast } from "#/shared/ui/copy-toast";
 import { DigestPost } from "#/shared/ui/digest-post";
 import { clipboardIcon } from "#/shared/ui/icons/clipboard";
 import { LineIcon } from "#/shared/ui/icons/line-icon";
-import { loadLinkPreview } from "../api/load-link-preview";
 import { digestMarkdown } from "../model/digest-markdown";
 import { CollapsiblePanel } from "./collapsible-panel";
 import styles from "./digest-card.module.css";

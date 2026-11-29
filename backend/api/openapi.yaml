@@ -62,7 +62,7 @@ paths:
   /digests/latest:
     get:
       operationId: getLatestDigest
-      description: 公開の Digest のうち日付が最新のものを返す。未ログインに見せるのはこの操作だけ
+      description: 公開の Digest のうち日付が最新のものを返す。未ログインに見せる
       responses:
         "200":
           description: OK
@@ -76,14 +76,30 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+  /digests/recent:
+    get:
+      operationId: listRecentDigests
+      description: 最新の公開の Digest の日付から 30 日前までの 31 日分の公開の Digest を、記事ごと日付の新しい順に返す。未ログインのタイムラインに使う (specs/016 FR-002)。公開の Digest が 1 件もなければ空の一覧
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecentDigestPage"
   /digests/published:
     get:
       operationId: listPublishedDigests
-      description: 管理者が作成した公開の Digest を、記事ごと日付の新しい順に返す。limit は Digest の件数で数え、1 件の記事は切らない。before を渡すとその日付より前 (その日付を含まない) を返す。ログインユーザーなら誰でも使える (今ログインできるのは管理者だけ)
+      description: 管理者が作成した公開の Digest を、記事ごと日付の新しい順に返す。limit は Digest の件数で数え、1 件の記事は切らない。before を渡すとその日付より前 (その日付を含まない) を返す。after を渡すとその日付より後 (その日付を含まない) を古い方から limit 件取り、同じく新しい順で返す。after を渡したときは before を見ない。ログインユーザーなら誰でも使える (今ログインできるのは管理者だけ)
       security:
         - bearerAuth: []
       parameters:
         - name: before
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: after
           in: query
           schema:
             type: string
@@ -471,6 +487,18 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Digest"
+    RecentDigestPage:
+      type: object
+      required: [digests]
+      properties:
+        digests:
+          type: array
+          items:
+            $ref: "#/components/schemas/Digest"
+        since:
+          description: 範囲の始まりの日付 (含む)。公開の Digest が 1 件もなければ返さない
+          type: string
+          format: date
     DigestList:
       type: object
       required: [digests]

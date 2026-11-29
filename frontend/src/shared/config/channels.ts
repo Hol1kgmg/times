@@ -18,10 +18,10 @@ export interface Channel {
   resetScroll?: false;
 }
 
-// 未ログインへの公開は specs/016 で行う
-const timeline: Channel = { to: "/timeline", label: "timeline", mark: "#", resetScroll: false };
-
-export const publicChannels = ({ admin }: Viewer): Channel[] => (admin ? [timeline] : []);
+// specs/016 FR-001
+export const publicChannels: Channel[] = [
+  { to: "/timeline", label: "timeline", mark: "#", resetScroll: false },
+];
 
 export const adminChannels = (_admin: AdminUser): Channel[] => [
   { to: "/admin/digests/new", label: "記事を登録", mark: "+" },
@@ -31,6 +31,6 @@ export const adminChannels = (_admin: AdminUser): Channel[] => [
 
 // トップ自身とログアウトは含めない。管理者向けは照合済みの viewer.admin があるときだけ (adr/frontend/0013, 0014)
 export const channelsFor = (viewer: Viewer): Channel[] => [
-  ...publicChannels(viewer),
+  ...publicChannels,
   ...(viewer.admin ? adminChannels(viewer.admin.user) : []),
 ];

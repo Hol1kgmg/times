@@ -1,6 +1,10 @@
 -- name: GetLatestDigest :one
 -- 同じ日付が複数あれば後に登録したものを採用する (specs/002 Edge Cases)
-SELECT * FROM digests WHERE status = 'published' ORDER BY entry_date DESC, created_at DESC LIMIT 1;
+-- 対象は ListPublishedDigests と同じく管理者の Digest。トップと timeline の範囲を同じ行から決める
+SELECT * FROM digests
+WHERE status = 'published'
+  AND created_by IN (SELECT id FROM users WHERE lower(login) = lower(sqlc.arg(admin_login)))
+ORDER BY entry_date DESC, created_at DESC LIMIT 1;
 
 -- name: ListPublishedDigests :many
 -- ponytail: 管理者はユーザー名で判定する。同じ login の行が 2 つあれば混ざる (spec Assumptions)
@@ -8,7 +12,16 @@ SELECT * FROM digests
 WHERE status = 'published'
   AND created_by IN (SELECT id FROM users WHERE lower(login) = lower(sqlc.arg(admin_login)))
   AND (sqlc.narg(before)::date IS NULL OR entry_date < sqlc.narg(before))
+  AND (sqlc.narg(since)::date IS NULL OR entry_date >= sqlc.narg(since))
 ORDER BY entry_date DESC LIMIT sqlc.arg(lim);
+
+-- name: ListPublishedDigestsAfter :many
+-- 指定日から新しい方へ進むので古い順に取る。返すときに ListPublishedDigests と同じ新しい順へ並べ替える
+SELECT * FROM digests
+WHERE status = 'published'
+  AND created_by IN (SELECT id FROM users WHERE lower(login) = lower(sqlc.arg(admin_login)))
+  AND entry_date > sqlc.arg(after)
+ORDER BY entry_date ASC LIMIT sqlc.arg(lim);
 
 -- name: ListDigests :many
 SELECT id, entry_date, status FROM digests ORDER BY entry_date DESC, created_at DESC;
@@ -99,20 +112,23 @@ WHERE da.digest_id = sqlc.arg(digest_id) AND da.article_id = a.id AND a.hidden
   AND NOT EXISTS (SELECT 1 FROM digest_articles o JOIN digests d ON d.id = o.digest_id
     WHERE o.article_id = a.id AND d.entry_date < cur.entry_date);
 
--- name: ListArticlesByDigest :many
--- 掲載と、子が載っているのにこの Digest に載っていない親 (呼び出した親) を、position の順に返す。
+-- name: ListArticlesByDigests :many
+-- 掲載と、子が載っているのにこの Digest に載っていない親 (呼び出した親) を、Digest ごとに position の順に返す。
 -- 呼び出した親は最初の子の position を持ち、同じ position の子より前に並ぶ
+-- 複数の Digest をまとめて引くのは、タイムラインで Digest ごとに引くと 1 + 31 クエリになるため
 WITH placed AS (
-  SELECT da.article_id, da.position, da.is_hot FROM digest_articles da WHERE da.digest_id = sqlc.arg(digest_id)
+  SELECT da.digest_id, da.article_id, da.position, da.is_hot FROM digest_articles da
+  WHERE da.digest_id = ANY(sqlc.arg(digest_ids)::uuid[])
 ), rows AS (
-  SELECT article_id, position, is_hot, true AS placed FROM placed
+  SELECT digest_id, article_id, position, is_hot, true AS placed FROM placed
   UNION ALL
-  SELECT a.parent_id, min(p.position), false, false
+  SELECT p.digest_id, a.parent_id, min(p.position), false, false
   FROM placed p JOIN articles a ON a.id = p.article_id
-  WHERE a.parent_id IS NOT NULL AND a.parent_id NOT IN (SELECT article_id FROM placed)
-  GROUP BY a.parent_id
+  WHERE a.parent_id IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM placed q WHERE q.digest_id = p.digest_id AND q.article_id = a.parent_id)
+  GROUP BY p.digest_id, a.parent_id
 )
-SELECT a.id, a.category, a.title, a.url, a.description, a.parent_id, a.hidden,
+SELECT r.digest_id, a.id, a.category, a.title, a.url, a.description, a.parent_id, a.hidden,
   r.position::int AS position, r.is_hot::bool AS is_hot, r.placed::bool AS placed,
   -- 下書き・非公開も数える。編集の範囲を決めるので、閲覧者に見えるかは問わない (specs/018 FR-019)
   EXISTS (SELECT 1 FROM digest_articles o JOIN digests d ON d.id = o.digest_id
@@ -120,7 +136,7 @@ SELECT a.id, a.category, a.title, a.url, a.description, a.parent_id, a.hidden,
   f.entry_date AS first_published_on,
   -- 公開の判定は元の掲載 (いちばん古い日付の掲載) の Digest の状態で決める
   o.status AS original_status
-FROM rows r JOIN articles a ON a.id = r.article_id JOIN digests cur ON cur.id = sqlc.arg(digest_id)
+FROM rows r JOIN articles a ON a.id = r.article_id JOIN digests cur ON cur.id = r.digest_id
 -- sqlc はサブクエリの列を NULL なしと推論するので、テーブルの LEFT JOIN で NULL を許す型にする
 LEFT JOIN digests f ON f.id = (
   SELECT d.id FROM digest_articles x JOIN digests d ON d.id = x.digest_id
@@ -132,7 +148,7 @@ LEFT JOIN digests o ON o.id = (
   SELECT d.id FROM digest_articles x JOIN digests d ON d.id = x.digest_id
   WHERE x.article_id = a.id ORDER BY d.entry_date, d.created_at LIMIT 1
 )
-ORDER BY r.position, r.placed;
+ORDER BY r.digest_id, r.position, r.placed;
 
 -- name: ListFeedDigests :many
 -- 公開時刻を持つ = 下書きから公開した Digest だけが通知になる。対象は ListPublishedDigests と同じく管理者の Digest

@@ -116,6 +116,7 @@ describe(purgeDigestCaches, () => {
     await purgeDigestCaches(["2026-11-20", "2026-11-21"]);
     expect(cache.delete.mock.calls.map(([req]) => req.url)).toStrictEqual([
       "https://cache.times.invalid/digests/latest",
+      "https://cache.times.invalid/digests/recent",
       "https://cache.times.invalid/feed",
       "https://cache.times.invalid/feed/images/2026-11-20",
       "https://cache.times.invalid/feed/images/2026-11-21",

@@ -1,60 +1,135 @@
-import { getRouteApi } from "@tanstack/react-router";
+import { getRouteApi, useRouteContext } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Button } from "react-aria-components";
 import { flushSync } from "react-dom";
-import { listPublishedDigests, loadAnyLinkPreview, reportArticleOpen } from "#/shared/api";
+import {
+  listPublishedDigests,
+  loadAnyLinkPreview,
+  loadLinkPreview,
+  reportArticleOpen,
+  TIMELINE_PAGE_SIZE,
+} from "#/shared/api";
 import { AiToggle } from "#/shared/ui/ai-toggle";
 import { DigestPost } from "#/shared/ui/digest-post";
-import { PAGE_SIZE, prependPage } from "../model/timeline";
+import { toast } from "#/shared/ui/toast";
+import { appendNewer, noticeMessage, prependOlder, startTimeline } from "../model/timeline";
 import styles from "./timeline-page.module.css";
 
-const route = getRouteApi("/_shell/_admin/timeline");
+const route = getRouteApi("/_shell/timeline");
+
+// SSR では文字列にして <script> で流すので、外の変数を参照しない
+const scrollToDate = (date: string | null) => {
+  const target = date === null ? null : document.querySelector(`#date-${date}`);
+  if (target === null) {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+  } else {
+    target.scrollIntoView();
+  }
+};
+
+type EdgeStatus = "idle" | "loading" | "error";
+
+// 読み込むたびに見張りを作り直す。作り直した直後の通知で、中身が画面より短ければ続けて読む
+const useEdge = (load: () => Promise<void>, done: boolean) => {
+  const ref = useRef<HTMLOutputElement>(null);
+  const [status, setStatus] = useState<EdgeStatus>("idle");
+  const run = useCallback(async () => {
+    setStatus("loading");
+    try {
+      await load();
+      setStatus("idle");
+    } catch {
+      setStatus("error");
+    }
+  }, [load]);
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        void run();
+      }
+    });
+    if (status === "idle" && !done && ref.current !== null) {
+      observer.observe(ref.current);
+    }
+    return () => {
+      observer.disconnect();
+    };
+  }, [status, done, run]);
+  return { ref, status, run };
+};
+
+const Edge = ({ edge, children }: { edge: ReturnType<typeof useEdge>; children?: ReactNode }) => (
+  <output
+    ref={edge.ref}
+    className={styles.edge}
+    data-error={edge.status === "error" ? "" : undefined}
+  >
+    <span>
+      {edge.status === "loading" && "読み込み中"}
+      {edge.status === "error" && "読み込めませんでした"}
+      {children}
+    </span>
+    <Button
+      className={styles.retry}
+      onPress={() => {
+        void edge.run();
+      }}
+    >
+      再試行
+    </Button>
+  </output>
+);
 
 // ponytail: 全件を DOM に積む。数百件で重くなったら仮想化する
 export const TimelinePage = () => {
   const fetchPage = useServerFn(listPublishedDigests);
   const first = route.useLoaderData();
-  const [timeline, setTimeline] = useState(() => prependPage([], first.digests));
-  const { digests, done } = timeline;
-  const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
+  const search = route.useSearch();
+  const { date } = search;
+  const unreadable = "unreadable" in search;
+  const { viewer } = useRouteContext({ from: "__root__" });
+  // 公開のプレビューは範囲内の記事に限る。管理者は範囲の外の記事も読むので任意の URL を取る (specs/016 FR-004・FR-011)
+  const loadPreview = viewer.admin ? loadAnyLinkPreview : loadLinkPreview;
+  const [timeline, setTimeline] = useState(() => startTimeline(first));
+  const { digests, olderDone, newerDone } = timeline;
   const [aiShown, setAiShown] = useState(false);
-  const edgeRef = useRef<HTMLOutputElement>(null);
 
   useLayoutEffect(() => {
-    window.scrollTo(0, document.documentElement.scrollHeight);
-  }, []);
+    scrollToDate(date ?? null);
+  }, [date]);
 
-  const loadOlder = useCallback(async () => {
-    setStatus("loading");
-    try {
-      const page = await fetchPage({ data: { before: digests[0]?.entryDate, limit: PAGE_SIZE } });
+  useEffect(() => {
+    const notice = unreadable ? "unreadable" : first.notice;
+    if (notice !== undefined) {
+      toast.error(noticeMessage[notice]);
+    }
+  }, [unreadable, first.notice]);
+
+  const older = useEdge(
+    useCallback(async () => {
+      const page = await fetchPage({
+        data: { before: digests[0]?.entryDate, limit: TIMELINE_PAGE_SIZE },
+      });
       const gap = document.documentElement.scrollHeight - window.scrollY;
       flushSync(() => {
-        setTimeline(prependPage(digests, page.digests));
+        setTimeline((t) => prependOlder(t, page));
       });
       // Safari は overflow-anchor に未対応で、上に足すと読んでいた投稿が下へずれる
       window.scrollTo(0, document.documentElement.scrollHeight - gap);
-      setStatus("idle");
-    } catch {
-      setStatus("error");
-    }
-  }, [digests, fetchPage]);
-
-  // 読み込むたびに作り直す。作り直した直後の通知で、中身が画面より短ければ続けて読む
-  useEffect(() => {
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) {
-        void loadOlder();
-      }
-    });
-    if (status === "idle" && !done && edgeRef.current !== null) {
-      observer.observe(edgeRef.current);
-    }
-    return () => {
-      observer.disconnect();
-    };
-  }, [status, done, loadOlder]);
+    }, [digests, fetchPage]),
+    olderDone,
+  );
+  const newer = useEdge(
+    useCallback(async () => {
+      const page = await fetchPage({
+        data: { after: digests.at(-1)?.entryDate, limit: TIMELINE_PAGE_SIZE },
+      });
+      setTimeline((t) => appendNewer(t, page));
+    }, [digests, fetchPage]),
+    newerDone,
+  );
 
   if (digests.length === 0) {
     return (
@@ -65,35 +140,31 @@ export const TimelinePage = () => {
   }
   return (
     <div className={styles.page}>
-      <output
-        ref={edgeRef}
-        className={styles.edge}
-        data-error={status === "error" ? "" : undefined}
-      >
-        {status === "loading" && "読み込み中"}
-        {status === "error" && "読み込めませんでした"}
-        <Button
-          className={styles.retry}
-          onPress={() => {
-            void loadOlder();
-          }}
-        >
-          再試行
-        </Button>
-      </output>
+      <Edge edge={older}>
+        {/* 範囲より古い Digest があるかは分からないので、遡れないことではなく範囲の決まりを伝える */}
+        {olderDone && !viewer.admin && "見られるのは最新から 1 か月分です"}
+      </Edge>
       {digests.map((d) => (
-        <section key={d.id} aria-labelledby={`digest-${d.id}`}>
+        <section key={d.id} aria-labelledby={`digest-${d.id}`} id={`date-${d.entryDate}`}>
           <DigestPost
             action={<AiToggle isSelected={aiShown} onChange={setAiShown} />}
             ai={{ shown: aiShown }}
             digest={d}
             headingId={`digest-${d.id}`}
-            loadPreview={loadAnyLinkPreview}
+            loadPreview={loadPreview}
             stickyDate
             onOpen={reportArticleOpen(d.entryDate)}
           />
         </section>
       ))}
+      {!newerDone && <Edge edge={newer} />}
+      {/* SSR の HTML は hydration まで先頭で描かれ、古い日付を見せてから飛ぶので、描く前に動かす */}
+      <script
+        // oxlint-disable-next-line react/no-danger -- 埋めるのは自分の関数と、検証済みの日付だけ
+        dangerouslySetInnerHTML={{
+          __html: `(${scrollToDate.toString()})(${JSON.stringify(date ?? null)})`,
+        }}
+      />
     </div>
   );
 };

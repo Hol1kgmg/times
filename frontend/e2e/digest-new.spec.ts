@@ -12,7 +12,7 @@ const isOpen = (event: string) => (r: Request) =>
   r.method() === "POST" &&
   openBody.safeParse(r.postDataJSON()).data?.event === event;
 
-test("トップを開くと閲覧の記録が送られ、URL を貼って集め、カテゴリへドラッグし、関連記事とホットを付けて登録すると、トップに配置どおり並んで記事を押すと同じ読み手の開いた記録が送られ、フィードに通知が載り、それより前の日付の公開は通知されず、タイムラインの最下段に古い順の続きとして出て、その日に登録を開き直すと編集へ移れる", async ({
+test("トップを開くと閲覧の記録が送られ、URL を貼って集め、カテゴリへドラッグし、関連記事とホットを付けて登録すると、トップに配置どおり並んで記事を押すと同じ読み手の開いた記録が送られ、フィードに通知が載り、それより前の日付の公開は通知されず、タイムラインの最下段に古い順の続きとして出て、範囲より前の日を指定して開くとその日と新しい側が出て、未ログインでもタイムラインの最下段に出て、その日に登録を開き直すと編集へ移れる", async ({
   browser,
 }) => {
   const context = await browser.newContext({ storageState: await loggedInState(browser) });
@@ -83,13 +83,14 @@ test("トップを開くと閲覧の記録が送られ、URL を貼って集め�
   await page.waitForURL((url) => url.pathname === "/");
 
   const panel = page.getByRole("region", { name: "最新の Digest" });
-  const dateLabel = new Intl.DateTimeFormat("ja-JP", {
+  const labelOf = new Intl.DateTimeFormat("ja-JP", {
     year: "numeric",
     month: "long",
     day: "numeric",
     weekday: "short",
     timeZone: "UTC",
-  }).format(new Date(date));
+  });
+  const dateLabel = labelOf.format(new Date(date));
   await expect(panel.getByText(dateLabel, { exact: true })).toBeVisible();
   await expect(panel.getByRole("heading", { level: 3 })).toHaveText(["セキュリティ", "その他"]);
   const links = panel.getByRole("link");
@@ -126,7 +127,8 @@ test("トップを開くと閲覧の記録が送られ、URL を貼って集め�
   expect(await feedLinks()).toContain(date);
 
   // 最新より前の日付は公開で登録できるが、フィードには載らない (issue #112)
-  const past = new Date(Date.parse(date) - 86_400_000).toISOString().slice(0, 10);
+  // タイムラインの範囲 (31 日) より前にし、範囲の外を前後だけ読む経路も通す。奇数日前なので、2 日おきに登録する前回までの日とぶつからない
+  const past = new Date(Date.parse(date) - 41 * 86_400_000).toISOString().slice(0, 10);
   await page.goto(newPath);
   await fillDate(page, past);
   await collect(`過去の記事 ${run}`);
@@ -145,6 +147,23 @@ test("トップを開くと閲覧の記録が送られ、URL を貼って集め�
     .evaluateAll((els) => els.map((el) => el.getAttribute("datetime") ?? ""));
   expect(dates).toStrictEqual(dates.toSorted((a, b) => a.localeCompare(b)));
   expect(dates.at(-1)).toBe(date);
+
+  // 範囲より前の日付は前後だけを読み、指定の日を見せて、新しい側も after の経路で出る (specs/016 FR-005)
+  await page.goto(`/timeline?date=${past}`);
+  await expect(page.getByRole("region", { name: labelOf.format(new Date(past)) })).toBeInViewport();
+  const around = await page
+    .locator("main time")
+    .evaluateAll((els) => els.map((el) => el.getAttribute("datetime") ?? ""));
+  expect(around.some((d) => d > past)).toBeTruthy();
+
+  // 範囲の 31 日分は公開の経路 (キャッシュと /digests/recent) で読むので、未ログインでも同じ位置に出る (specs/016)
+  const anonymous = await browser.newContext();
+  const reader = await anonymous.newPage();
+  await reader.goto("/");
+  await reader.getByRole("link", { name: "timeline" }).click();
+  await reader.waitForURL((url) => url.pathname === "/timeline");
+  await expect(reader.getByRole("region", { name: dateLabel })).toBeInViewport();
+  await anonymous.close();
 
   // 登録した日を「今日」にして開き直すと、登録済みと伝えて編集へ移れる
   await page.clock.setFixedTime(new Date(`${date}T12:00:00`));

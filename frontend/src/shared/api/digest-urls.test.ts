@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { digest } from "#/shared/api";
-import { digestHasUrl } from "./digest-urls";
+import { digest } from "./schemas";
+import { digestsHaveUrl } from "./digest-urls";
 
 const meta = {
   category: "その他",
@@ -53,18 +53,18 @@ const latest = digest.parse({
   ],
 });
 
-describe(digestHasUrl, () => {
+describe(digestsHaveUrl, () => {
   it("accepts urls of both articles and child articles in the digest", () => {
-    expect(digestHasUrl(latest, "https://x.example/parent")).toBeTruthy();
-    expect(digestHasUrl(latest, "https://x.example/child")).toBeTruthy();
+    expect(digestsHaveUrl([latest], "https://x.example/parent")).toBeTruthy();
+    expect(digestsHaveUrl([latest], "https://x.example/child")).toBeTruthy();
   });
 
   it("accepts a url that only one of several articles and children has", () => {
-    expect(digestHasUrl(latest, "https://x.example/second-child-b")).toBeTruthy();
+    expect(digestsHaveUrl([latest], "https://x.example/second-child-b")).toBeTruthy();
   });
 
   it("rejects urls outside the digest so previews cannot fetch arbitrary sites", () => {
-    expect(digestHasUrl(latest, "https://evil.example/")).toBeFalsy();
-    expect(digestHasUrl(null, "https://x.example/parent")).toBeFalsy();
+    expect(digestsHaveUrl([latest], "https://evil.example/")).toBeFalsy();
+    expect(digestsHaveUrl([], "https://x.example/parent")).toBeFalsy();
   });
 });
