@@ -1,10 +1,8 @@
-import { Result } from "@praha/byethrow";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { readAdminToken } from "#/shared/auth/index.server";
-import { backendFetch } from "./backend.server";
+import { backendFetch, unwrapBackend } from "./backend.server";
 import { loadRecentDigests, pageOf } from "./recent-digests";
-import { SessionExpiredError } from "./session-expired-error";
 import { digestPage } from "./schemas";
 
 // 全期間を見られる人 (今は管理者だけ) は範囲をかけず、公開・非公開の切り替えがすぐ出るようキャッシュも通さない (specs/016 FR-011)
@@ -28,10 +26,9 @@ export const listPublishedDigests = createServerFn({ method: "GET" })
     if (data.limit !== undefined) {
       params.set("limit", String(data.limit));
     }
-    const result = await backendFetch(`/digests/published?${params}`, undefined, { token });
-    // 期限切れの Cookie が残っていても、未ログインと同じく公開の範囲を読める
-    if (Result.isFailure(result) && result.error instanceof SessionExpiredError) {
-      return pageOf(await loadRecentDigests(), data);
-    }
-    return digestPage.parse(await Result.unwrap(result).json());
+    // 期限切れは公開の範囲に切り替えず、ほかの管理者の画面と同じくログインし直しの案内にする
+    const res = unwrapBackend(
+      await backendFetch(`/digests/published?${params}`, undefined, { token }),
+    );
+    return digestPage.parse(await res.json());
   });

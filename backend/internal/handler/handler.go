@@ -92,14 +92,15 @@ func recentSince(latest time.Time) time.Time {
 }
 
 func (s *Server) ListRecentDigests(ctx context.Context, _ api.ListRecentDigestsRequestObject) (api.ListRecentDigestsResponseObject, error) {
-	latest, err := s.q.GetLatestDigest(ctx)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return api.ListRecentDigests200JSONResponse{Digests: []api.Digest{}}, nil
-	}
+	// 範囲の起点も返す一覧と同じ条件 (管理者の公開済み) で取る。GetLatestDigest は作成者を問わない
+	latest, err := s.q.ListPublishedDigests(ctx, db.ListPublishedDigestsParams{AdminLogin: s.adminLogin, Lim: 1})
 	if err != nil {
 		return nil, err
 	}
-	since := recentSince(latest.EntryDate)
+	if len(latest) == 0 {
+		return api.ListRecentDigests200JSONResponse{Digests: []api.Digest{}}, nil
+	}
+	since := recentSince(latest[0].EntryDate)
 	digests, err := s.publishedWithArticles(ctx, db.ListPublishedDigestsParams{AdminLogin: s.adminLogin, Since: &since, Lim: recentDays})
 	if err != nil {
 		return nil, err
@@ -111,6 +112,9 @@ func (s *Server) publishedWithArticles(ctx context.Context, arg db.ListPublished
 	ds, err := s.q.ListPublishedDigests(ctx, arg)
 	if err != nil {
 		return nil, err
+	}
+	if len(ds) == 0 {
+		return []api.Digest{}, nil
 	}
 	ids := make([]uuid.UUID, len(ds))
 	for i, d := range ds {
