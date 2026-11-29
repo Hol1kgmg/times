@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "react-aria-components";
-import { loadLinkPreview, reportArticleOpen } from "#/shared/api";
+import { loadLinkPreview, reportArticleOpen, reportAskAi } from "#/shared/api";
 import type { Digest } from "#/shared/api";
 import { copyText } from "#/shared/lib/copy-text";
 import { AiToggle } from "#/shared/ui/ai-toggle";
@@ -49,6 +49,7 @@ const Latest = ({ digest }: { digest: Digest }) => {
       ai={{ shown: aiShown }}
       digest={digest}
       loadPreview={loadLinkPreview}
+      onAsk={reportAskAi(digest.entryDate)}
       onOpen={reportArticleOpen(digest.entryDate)}
     />
   );

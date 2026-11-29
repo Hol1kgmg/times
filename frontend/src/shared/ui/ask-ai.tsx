@@ -3,7 +3,7 @@ import type { KeyboardEvent } from "react";
 import { FocusScope, useHover } from "react-aria";
 import { Button, Dialog, DialogTrigger, Link, Popover, Toolbar } from "react-aria-components";
 import { aiChatUrl, aiPrompt } from "#/shared/lib/ai-chat";
-import type { AiService } from "#/shared/lib/ai-chat";
+import type { AiService, AskedService } from "#/shared/lib/ai-chat";
 import { copyText } from "#/shared/lib/copy-text";
 import { reducedMotion } from "#/shared/lib/reduced-motion";
 import { safeTriangle } from "#/shared/lib/safe-triangle";
@@ -26,7 +26,7 @@ const Choices = ({
 }: {
   prompt: string;
   copied: boolean;
-  onOpen: () => void;
+  onOpen: (service: AiService) => void;
   onCopy: () => void;
 }) => (
   <>
@@ -40,7 +40,9 @@ const Choices = ({
           href={aiChatUrl(s.id, prompt)}
           rel="noopener noreferrer"
           target="_blank"
-          onPress={onOpen}
+          onPress={() => {
+            onOpen(s.id);
+          }}
         >
           <AiBrandIcon service={s.id} size={20} />
           {s.name}
@@ -62,10 +64,12 @@ export const AskAi = ({
   title,
   url,
   className,
+  onAsk,
 }: {
   title: string;
   url: string;
   className?: string;
+  onAsk?: ((service: AskedService) => void) | undefined;
 }) => {
   const [mode, setMode] = useState<Mode | null>(null);
   // 閉じるアニメーションの間も開いたときの形を保つ。途中で Dialog を外すとフォーカスの戻り先が消える
@@ -147,6 +151,7 @@ export const AskAi = ({
   const copy = async () => {
     if (await copyText(prompt)) {
       toast.show();
+      onAsk?.("other");
     }
   };
   const choices = (
@@ -156,7 +161,10 @@ export const AskAi = ({
       onCopy={() => {
         void copy();
       }}
-      onOpen={close}
+      onOpen={(service) => {
+        onAsk?.(service);
+        close();
+      }}
     />
   );
 

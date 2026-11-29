@@ -9,6 +9,7 @@ import {
   loadAnyLinkPreview,
   loadLinkPreview,
   reportArticleOpen,
+  reportAskAi,
   TIMELINE_PAGE_SIZE,
 } from "#/shared/api";
 import { AiToggle } from "#/shared/ui/ai-toggle";
@@ -153,6 +154,7 @@ export const TimelinePage = () => {
             headingId={`digest-${d.id}`}
             loadPreview={loadPreview}
             stickyDate
+            onAsk={reportAskAi(d.entryDate)}
             onOpen={reportArticleOpen(d.entryDate)}
           />
         </section>
