@@ -64,9 +64,9 @@ just fe-typecheck
 just fe-test-e2e       # サーバー関数と backend の受け渡し・SQL・セッションと Cookie に触れたとき
 ```
 
-- e2e は変更に関わる spec だけを回す (`just fe-test-e2e <ファイル名>`)。登録とトップの表示のつながり (登録の送信・最新の Digest の取得) なら `digest-new`、編集の保存と読み直しなら `digest-edit`、ログイン・セッション・Cookie なら `admin-login`、WebMCP のツールなら `webmcp`。画面の中の分岐・表示・見た目だけの変更では回さない
+- e2e は変更に関わる spec だけを回す (`just fe-test-e2e <ファイル名>`)。登録とトップの表示のつながり (登録の送信・最新の Digest の取得) なら `digest-new`、編集の保存と読み直しなら `digest-edit`、ログイン・セッション・Cookie なら `admin-login`、WebMCP のツールなら `webmcp`、公開 Digest の索引と日付ページの振り分けなら `digest-index`。画面の中の分岐・表示・見た目だけの変更では回さない
 - e2e は backend を切り替えて回す。開発用 (`just be-dev`、DB `times`) と e2e 用 (`just be-dev-e2e`、DB `times_e2e`) は同じ 8080 を使うため、同時には動かせない。
-  1. `just e2e-free-ports` で、開発用の backend (8080) と e2e の dev server が使う 3001 を空ける。開発用の `pnpm dev` は 3000 が埋まると 3001 にずれ、Playwright はそれを使い回すので、秘匿パスが違ってログインが 404 になる
+  1. `just e2e-free-ports` で、開発用の backend (8080) と e2e の dev server が使う 3001 を空ける。止めるのは開発用 (`server` と `node`) だけなので、ユーザーに確かめずに使ってよい。止めずに残したもの (`skip`) は出力に出るので、ユーザーに伝える。開発用の `pnpm dev` は 3000 が埋まると 3001 にずれ、Playwright はそれを使い回すので、秘匿パスが違ってログインが 404 になる
   2. `just be-dev-e2e` をバックグラウンドで起動し、`/health` が返るのを待つ
   3. `just fe-test-e2e`
   4. 結果に関わらず `docker compose stop api` で e2e 用を止め、1 で止めた開発用を `just be-dev` で起動し直す

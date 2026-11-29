@@ -297,8 +297,20 @@ be-dev-e2e:
 # 開発用 (backend 8080・3000 から押し出された pnpm dev 3001) は e2e と同じポートを使うので、e2e の前に止める
 # Stop whatever listens on 8080 and 3001 before running E2E tests
 e2e-free-ports:
-    lsof -tiTCP:8080 -sTCP:LISTEN | xargs -r kill
-    lsof -tiTCP:3001 -sTCP:LISTEN | xargs -r kill
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # compose の api が 8080 を持つと lsof には Docker の転送プロセスが出て、kill すると Docker ごと落ちる
+    docker compose stop api
+    for port in 8080 3001; do
+        for pid in $(lsof -tiTCP:$port -sTCP:LISTEN || true); do
+            comm=$(basename "$(ps -o comm= -p "$pid")")
+            # 開発用 (go run の server と pnpm dev の node) 以外は何か分からないので止めない
+            case "$comm" in
+                server|node) echo "kill :$port $comm ($pid)"; kill "$pid" ;;
+                *) echo "skip :$port $comm ($pid)" >&2 ;;
+            esac
+        done
+    done
 
 # Serve the OpenAPI reference (Redoc) at http://api-docs.<repo>.localhost:1355
 be-api-doc:
