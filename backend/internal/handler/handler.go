@@ -123,6 +123,39 @@ func (s *Server) ListRecentDigests(ctx context.Context, _ api.ListRecentDigestsR
 	return api.ListRecentDigests200JSONResponse{Digests: digests, Since: &openapi_types.Date{Time: since}}, nil
 }
 
+// ponytail: 数えるために全件の記事を引く。重くなったら表示の判定ごと数える SQL に替える
+func (s *Server) ListDigestIndex(ctx context.Context, _ api.ListDigestIndexRequestObject) (api.ListDigestIndexResponseObject, error) {
+	ds, err := s.q.ListAllPublishedDigests(ctx, s.adminLogin)
+	if err != nil {
+		return nil, err
+	}
+	digests, err := s.publishedWithArticles(ctx, ds)
+	if err != nil {
+		return nil, err
+	}
+	entries := make([]api.DigestIndexEntry, len(digests))
+	for i, d := range digests {
+		entries[i] = api.DigestIndexEntry{Id: d.Id, EntryDate: d.EntryDate, ArticleCount: countArticles(d.Articles)}
+	}
+	out := api.ListDigestIndex200JSONResponse{Digests: entries}
+	if len(ds) > 0 {
+		out.Since = &openapi_types.Date{Time: recentSince(ds[0].EntryDate)}
+	}
+	return out, nil
+}
+
+// 非公開記事は読める記事ではないので数えない。frontend の countArticles と同じ数え方
+func countArticles(articles []api.Article) int {
+	n := 0
+	for _, a := range articles {
+		if a.Concealed == nil || !*a.Concealed {
+			n++
+		}
+		n += len(a.Children)
+	}
+	return n
+}
+
 func (s *Server) publishedWithArticles(ctx context.Context, ds []db.Digest) ([]api.Digest, error) {
 	if len(ds) == 0 {
 		return []api.Digest{}, nil

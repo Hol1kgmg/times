@@ -175,6 +175,41 @@ func (q *Queries) GetLatestDigest(ctx context.Context, adminLogin string) (Diges
 	return i, err
 }
 
+const listAllPublishedDigests = `-- name: ListAllPublishedDigests :many
+SELECT id, entry_date, created_at, created_by, status, published_at FROM digests
+WHERE status = 'published'
+  AND created_by IN (SELECT id FROM users WHERE lower(login) = lower($1))
+ORDER BY entry_date DESC
+`
+
+// 索引は範囲に関係なく全件を出す (specs/016 FR-008)。並びと対象は ListPublishedDigests と同じ
+func (q *Queries) ListAllPublishedDigests(ctx context.Context, adminLogin string) ([]Digest, error) {
+	rows, err := q.db.Query(ctx, listAllPublishedDigests, adminLogin)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Digest
+	for rows.Next() {
+		var i Digest
+		if err := rows.Scan(
+			&i.ID,
+			&i.EntryDate,
+			&i.CreatedAt,
+			&i.CreatedBy,
+			&i.Status,
+			&i.PublishedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listArticlesByDigests = `-- name: ListArticlesByDigests :many
 WITH placed AS (
   SELECT da.digest_id, da.article_id, da.position, da.is_hot FROM digest_articles da

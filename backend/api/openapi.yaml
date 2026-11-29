@@ -87,6 +87,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RecentDigestPage"
+  /digests/index:
+    get:
+      operationId: listDigestIndex
+      description: 公開の Digest を全件、記事の中身を含めず識別子・日付・記事数だけを日付の新しい順に返す。未ログインに見せる (specs/016 FR-008)。since は /digests/recent の since と同じ値
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DigestIndex"
   /digests/published:
     get:
       operationId: listPublishedDigests
@@ -499,6 +510,32 @@ components:
           description: 範囲の始まりの日付 (含む)。公開の Digest が 1 件もなければ返さない
           type: string
           format: date
+    DigestIndex:
+      type: object
+      required: [digests]
+      properties:
+        digests:
+          type: array
+          items:
+            $ref: "#/components/schemas/DigestIndexEntry"
+        since:
+          description: 未ログインのタイムラインの範囲の始まりの日付 (含む)。公開の Digest が 1 件もなければ返さない
+          type: string
+          format: date
+    DigestIndexEntry:
+      type: object
+      required: [id, entryDate, articleCount]
+      properties:
+        id:
+          type: string
+          format: uuid
+        entryDate:
+          type: string
+          format: date
+        articleCount:
+          description: 公開ページに表示する親記事と子記事の合計
+          type: integer
+          minimum: 0
     DigestList:
       type: object
       required: [digests]
