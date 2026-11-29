@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { readAdminToken } from "#/shared/auth/index.server";
 import { backendFetch, unwrapBackend } from "./backend.server";
-import { loadRecentDigests, pageOf } from "./recent-digests";
+import { loadRecentDigests } from "./recent-digests";
 import { digestPage } from "./schemas";
 
 // 全期間を見られる人 (今は管理者だけ) は範囲をかけず、公開・非公開の切り替えがすぐ出るようキャッシュも通さない (specs/016 FR-011)
@@ -17,7 +17,8 @@ export const listPublishedDigests = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const token = readAdminToken();
     if (token === undefined) {
-      return pageOf(await loadRecentDigests(), data);
+      // 範囲はキャッシュ済みの 31 日分だけなので、ページに切らず 1 回で渡して続きを読ませない
+      return { ...(await loadRecentDigests()), complete: true };
     }
     const params = new URLSearchParams();
     if (data.before !== undefined) {
@@ -30,5 +31,5 @@ export const listPublishedDigests = createServerFn({ method: "GET" })
     const res = unwrapBackend(
       await backendFetch(`/digests/published?${params}`, undefined, { token }),
     );
-    return digestPage.parse(await res.json());
+    return { ...digestPage.parse(await res.json()), complete: false };
   });

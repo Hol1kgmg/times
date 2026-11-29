@@ -20,16 +20,21 @@ describe(prependPage, () => {
   it("puts a full page oldest first above the current posts and expects more", () => {
     const page = Array.from({ length: PAGE_SIZE }, (_, i) => day(PAGE_SIZE - i));
     const current = [day(20)];
-    expect(prependPage(current, page)).toStrictEqual({
+    expect(prependPage(current, { digests: page, complete: false })).toStrictEqual({
       digests: [...page.toReversed(), ...current],
       done: false,
     });
   });
 
   it("stops when a page is shorter than the page size", () => {
-    expect(prependPage([day(20)], [day(2), day(1)])).toStrictEqual({
+    expect(prependPage([day(20)], { digests: [day(2), day(1)], complete: false })).toStrictEqual({
       digests: [day(1), day(2), day(20)],
       done: true,
     });
+  });
+
+  it("stops after a range handed over at once, even when it fills a page", () => {
+    const range = Array.from({ length: PAGE_SIZE }, (_, i) => day(PAGE_SIZE - i));
+    expect(prependPage([], { digests: range, complete: true }).done).toBeTruthy();
   });
 });

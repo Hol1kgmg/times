@@ -24,7 +24,7 @@ export const TimelinePage = () => {
   const { viewer } = useRouteContext({ from: "__root__" });
   // 公開のプレビューは範囲内の記事に限る。管理者は範囲の外の記事も読むので任意の URL を取る (specs/016 FR-004・FR-011)
   const loadPreview = viewer.admin ? loadAnyLinkPreview : loadLinkPreview;
-  const [timeline, setTimeline] = useState(() => prependPage([], first.digests));
+  const [timeline, setTimeline] = useState(() => prependPage([], first));
   const { digests, done } = timeline;
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const [aiShown, setAiShown] = useState(false);
@@ -45,7 +45,7 @@ export const TimelinePage = () => {
       const page = await fetchPage({ data: { before: digests[0]?.entryDate, limit: PAGE_SIZE } });
       const gap = document.documentElement.scrollHeight - window.scrollY;
       flushSync(() => {
-        setTimeline(prependPage(digests, page.digests));
+        setTimeline(prependPage(digests, page));
       });
       // Safari は overflow-anchor に未対応で、上に足すと読んでいた投稿が下へずれる
       window.scrollTo(0, document.documentElement.scrollHeight - gap);
