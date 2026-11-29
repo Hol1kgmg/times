@@ -83,7 +83,7 @@ func (s *Server) ListPublishedDigests(ctx context.Context, req api.ListPublished
 	if req.Params.After == nil {
 		ds, err = s.q.ListPublishedDigests(ctx, db.ListPublishedDigestsParams{AdminLogin: s.adminLogin, Before: before, Lim: int32(lim)})
 	} else {
-		ds, err = s.q.ListPublishedDigestsAfter(ctx, db.ListPublishedDigestsAfterParams{AdminLogin: s.adminLogin, After: req.Params.After.Time, Before: before, Lim: int32(lim)})
+		ds, err = s.q.ListPublishedDigestsAfter(ctx, db.ListPublishedDigestsAfterParams{AdminLogin: s.adminLogin, After: req.Params.After.Time, Lim: int32(lim)})
 		slices.Reverse(ds)
 	}
 	if err != nil {

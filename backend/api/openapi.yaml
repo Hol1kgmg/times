@@ -90,7 +90,7 @@ paths:
   /digests/published:
     get:
       operationId: listPublishedDigests
-      description: 管理者が作成した公開の Digest を、記事ごと日付の新しい順に返す。limit は Digest の件数で数え、1 件の記事は切らない。before を渡すとその日付より前 (その日付を含まない) を返す。after を渡すとその日付より後 (その日付を含まない) を古い方から limit 件取り、同じく新しい順で返す。ログインユーザーなら誰でも使える (今ログインできるのは管理者だけ)
+      description: 管理者が作成した公開の Digest を、記事ごと日付の新しい順に返す。limit は Digest の件数で数え、1 件の記事は切らない。before を渡すとその日付より前 (その日付を含まない) を返す。after を渡すとその日付より後 (その日付を含まない) を古い方から limit 件取り、同じく新しい順で返す。after を渡したときは before を見ない。ログインユーザーなら誰でも使える (今ログインできるのは管理者だけ)
       security:
         - bearerAuth: []
       parameters:

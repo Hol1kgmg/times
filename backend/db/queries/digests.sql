@@ -21,7 +21,6 @@ SELECT * FROM digests
 WHERE status = 'published'
   AND created_by IN (SELECT id FROM users WHERE lower(login) = lower(sqlc.arg(admin_login)))
   AND entry_date > sqlc.arg(after)
-  AND (sqlc.narg(before)::date IS NULL OR entry_date < sqlc.narg(before))
 ORDER BY entry_date ASC LIMIT sqlc.arg(lim);
 
 -- name: ListDigests :many

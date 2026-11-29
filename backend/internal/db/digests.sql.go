@@ -384,25 +384,18 @@ SELECT id, entry_date, created_at, created_by, status, published_at FROM digests
 WHERE status = 'published'
   AND created_by IN (SELECT id FROM users WHERE lower(login) = lower($1))
   AND entry_date > $2
-  AND ($3::date IS NULL OR entry_date < $3)
-ORDER BY entry_date ASC LIMIT $4
+ORDER BY entry_date ASC LIMIT $3
 `
 
 type ListPublishedDigestsAfterParams struct {
 	AdminLogin string
 	After      time.Time
-	Before     *time.Time
 	Lim        int32
 }
 
 // 指定日から新しい方へ進むので古い順に取る。返すときに ListPublishedDigests と同じ新しい順へ並べ替える
 func (q *Queries) ListPublishedDigestsAfter(ctx context.Context, arg ListPublishedDigestsAfterParams) ([]Digest, error) {
-	rows, err := q.db.Query(ctx, listPublishedDigestsAfter,
-		arg.AdminLogin,
-		arg.After,
-		arg.Before,
-		arg.Lim,
-	)
+	rows, err := q.db.Query(ctx, listPublishedDigestsAfter, arg.AdminLogin, arg.After, arg.Lim)
 	if err != nil {
 		return nil, err
 	}
