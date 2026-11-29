@@ -9,6 +9,8 @@
 }
 
 .entries {
+  /* Favicon の img の width / height と同じ値 */
+  --favicon-size: 16px;
   grid-column: 2;
 }
 
@@ -246,6 +248,8 @@
 .hotLabel {
   display: inline-flex;
   transform-origin: left center;
+  /* 下ろす途中で折り返した上の行のタイトルに重なり、ホバーを奪って出し入れを繰り返すため */
+  pointer-events: none;
 }
 
 .hotLabel text {
@@ -393,6 +397,20 @@
 @media (--narrow) {
   .post {
     padding-inline: 0;
+  }
+
+  /* favicon の幅だけ左へ広げ、タイトルを名前の列にそろえる */
+  .entries {
+    margin-left: calc(-1 * (var(--favicon-size) + var(--space-1)));
+  }
+
+  /* favicon のない行と小さい行は、足りない幅を埋めて文字を名前の列にそろえる */
+  .row:has(> .concealed) {
+    padding-left: calc(var(--favicon-size) + var(--space-1));
+  }
+
+  .row:has(.thin) {
+    padding-left: calc(var(--favicon-size) - var(--space-2));
   }
 }
 
