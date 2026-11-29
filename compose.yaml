@@ -43,5 +43,24 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  # e2e 用。開発用の api (8080) と同時に動かせるよう別のポートと DB を使う
+  api-e2e:
+    profiles: [e2e]
+    build: ./backend
+    environment:
+      DATABASE_URL: postgres://times:times@db:5432/times_e2e?sslmode=disable
+      GIN_MODE: release
+      GITHUB_CLIENT_ID: test
+      GITHUB_CLIENT_SECRET: test
+      ADMIN_GITHUB_LOGIN: octocat
+      # Linux CI では `--add-host=host.docker.internal:host-gateway` が要る
+      GITHUB_BASE_URL: http://host.docker.internal:3100
+      GITHUB_API_URL: http://host.docker.internal:3100
+    ports:
+      - "8081:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
 volumes:
   pgdata:
