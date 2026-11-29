@@ -8,7 +8,7 @@ export const Route = createFileRoute("/digest/$date")({
     if (!z.iso.date().safeParse(params.date).success) {
       throw notFound();
     }
-    return { date: params.date, to: await checkFeedEntry({ data: params.date }) };
+    return { date: params.date, ...(await checkFeedEntry({ data: params.date })) };
   },
   head: ({ loaderData }) => (loaderData === undefined ? {} : digestShareHead(loaderData)),
   component: DigestSharePage,
