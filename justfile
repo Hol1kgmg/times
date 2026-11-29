@@ -284,33 +284,21 @@ be-og-font:
 be-up:
     docker compose up --build
 
-# Start the API in compose pointed at the e2e GitHub mock (frontend/e2e/github-mock.mjs). Linux CI needs `--add-host=host.docker.internal:host-gateway`
-be-dev-e2e:
+# Start the e2e API (8081) in compose pointed at the e2e GitHub mock (frontend/e2e/github-mock.ts)
+be-dev-e2e: e2e-free-port
     # 開発用の DB に書くとトップの「最新の Digest」が e2e のデータに置き換わるので、別の DB を使う
     docker compose up -d --wait db
     # 未来の日付は公開できない (specs/010) ので、前回の Digest より後の日付を毎回取れるよう空から始める
     docker compose exec db sh -c "dropdb -U times --if-exists --force times_e2e && createdb -U times times_e2e"
-    DB_NAME=times_e2e GITHUB_CLIENT_ID=test GITHUB_CLIENT_SECRET=test ADMIN_GITHUB_LOGIN=octocat \
-        GITHUB_BASE_URL=http://host.docker.internal:3100 GITHUB_API_URL=http://host.docker.internal:3100 \
-        docker compose up --build api
+    DB_NAME=times_e2e docker compose up --build api-e2e
 
-# 開発用 (backend 8080・3000 から押し出された pnpm dev 3001) は e2e と同じポートを使うので、e2e の前に止める
-# Stop whatever listens on 8080 and 3001 before running E2E tests
-e2e-free-ports:
+# Stop whatever listens on 8081 (the e2e API port; other worktrees' e2e API included)
+e2e-free-port:
     #!/usr/bin/env bash
-    set -euo pipefail
-    # compose の api が 8080 を持つと lsof には Docker の転送プロセスが出て、kill すると Docker ごと落ちる
-    docker compose stop api
-    for port in 8080 3001; do
-        for pid in $(lsof -tiTCP:$port -sTCP:LISTEN || true); do
-            comm=$(basename "$(ps -o comm= -p "$pid")")
-            # 開発用 (go run の server と pnpm dev の node) 以外は何か分からないので止めない
-            case "$comm" in
-                server|node) echo "kill :$port $comm ($pid)"; kill "$pid" ;;
-                *) echo "skip :$port $comm ($pid)" >&2 ;;
-            esac
-        done
-    done
+    set -uo pipefail
+    # Docker が持つポートは lsof に転送プロセスが出て、kill すると Docker ごと落ちるのでコンテナを止める
+    docker ps -q --filter publish=8081 2>/dev/null | xargs -r -t docker stop
+    lsof -tiTCP:8081 -sTCP:LISTEN | xargs -r -t kill || true
 
 # Serve the OpenAPI reference (Redoc) at http://api-docs.<repo>.localhost:1355
 be-api-doc:

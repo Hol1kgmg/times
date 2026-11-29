@@ -1,9 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { z } from "zod";
 import { boardOf, fillDate, loggedInState } from "./admin";
-
-// 索引はまだ画面に出さないので backend を直接読む。既定は dev server と同じ (backend-env.server.ts)
-const backend = process.env.BACKEND_URL ?? "http://localhost:8080";
+// 索引はまだ画面に出さないので backend を直接読む
+import { backendUrl as backend } from "./backend";
 
 // 同じ DB を使い回し、1 日 1 Digest なので実行ごとに別の日付を使う。webmcp.spec.ts (1500 年から) とぶつからないよう 1400 年から数え、1 回の実行で 2 日使うので 1500 年に届かない幅で回す
 const dayFrom = (n: number) =>

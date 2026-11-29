@@ -68,4 +68,4 @@ just be-dev-e2e      # GitHub モック (frontend/e2e/github-mock.ts) を向い�
 just fe-test-e2e     # Playwright がモックと dev server を起動する
 ```
 
-e2e 用の dev server は 3001 で起動する (開発用の 3000 と分けている)。変えるときは `E2E_PORT=<port> just fe-test-e2e`。
+e2e 用の dev server は 3201、backend は 8081 で起動する (開発用の 3000・8080 と分けている)。変えるときは `E2E_PORT=<port> just fe-test-e2e`。

@@ -7,9 +7,10 @@
 | ポート | 用途 | 起動 | 開く URL |
 |---|---|---|---|
 | 3000 | 開発用の dev server | `just fe-dev` | `http://localhost:3000` |
-| 3001 | e2e 用の dev server | `just fe-test-e2e` が起動 | 手では開かない |
+| 3201 | e2e 用の dev server | `just fe-test-e2e` が起動 | 手では開かない |
 | 3100 | e2e 用の GitHub モック | `just fe-test-e2e` が起動 | 手では開かない |
-| 8080 | backend | `just be-dev` または `just be-dev-e2e` | `http://localhost:8080/health` |
+| 8080 | 開発用の backend | `just be-dev` | `http://localhost:8080/health` |
+| 8081 | e2e 用の backend | `just be-dev-e2e` | `http://localhost:8081/health` |
 | 5432 | Postgres | `just db-up` | `psql` で接続 (4 章) |
 | 9323 | Playwright のレポート | 3 章のコマンド | `http://localhost:9323` |
 
@@ -18,17 +19,17 @@
 
 ## 2. 起動の組み合わせ
 
-backend は 8080 を 1 つしか使えない。目的に合わせてどちらかを起動する。
+開発用と e2e 用の backend はポートと DB が別なので、同時に起動できる。
 
 | 目的 | 起動するもの |
 |---|---|
 | 画面を手で確認する (実 GitHub) | `just db-up` → `just be-dev` → `just fe-dev` |
 | e2e を回す (GitHub モック) | `just db-up` → `just be-dev-e2e` → `just fe-test-e2e` |
 
-- `just be-dev` は `backend/.env` の値で起動する。`just be-dev-e2e` は GitHub モックを向いた compose の `api` を起動する。DB は同じ Postgres の中の別の DB (`times_e2e`) を使うので、e2e で登録した Digest は開発用のトップに出ない。
+- `just be-dev` は `backend/.env` の値で起動する。`just be-dev-e2e` は GitHub モックを向いた compose の `api-e2e` を起動する。起動の前に 8081 を使っているもの (ほかの worktree の `api-e2e` を含む) を止める。DB は同じ Postgres の中の別の DB (`times_e2e`) を使うので、e2e で登録した Digest は開発用のトップに出ない。
 - 環境変数を書き換えたら `direnv reload` と、dev server / backend の再起動が要る。起動時の値が使われる。
-- 開発用の dev server (3000) は起動したままで e2e を回せる。e2e は 3001 に別の dev server を立てる。
-- 起動の確認は `http://localhost:8080/health` (backend) と `http://localhost:3000/health` (frontend から backend への疎通)。
+- 開発用の dev server (3000) と backend (8080) は起動したままで e2e を回せる。e2e は 3201 に別の dev server を立て、8081 の backend を向く。
+- 起動の確認は `http://localhost:8080/health` (backend。e2e 用は 8081) と `http://localhost:3000/health` (frontend から backend への疎通)。
 
 ## 3. e2e (Playwright) の結果を見る
 
@@ -57,9 +58,8 @@ just fe-test-e2e-ui                               # UI モード (対話的に�
 
 | 症状 | 原因 | 対処 |
 |---|---|---|
-| 「GitHub でログイン」ボタンを待って 30 秒でタイムアウト | e2e 用ではない dev server を再利用している | 3001 (または `E2E_PORT` のポート) を使っているプロセスを止める |
-| 承認後にログイン画面へ戻り、通信失敗の表示になる | backend が GitHub モックを向いていない | `just be-dev` を止めて `just be-dev-e2e` を起動する |
-| `just be-dev-e2e` がポートの衝突で起動しない | 8080 を `just be-dev` か `just docs` が使っている | 先に止める |
+| 「GitHub でログイン」ボタンを待って 30 秒でタイムアウト | e2e 用ではない dev server を再利用している | 3201 (または `E2E_PORT` のポート) を使っているプロセスを止める |
+| 承認後にログイン画面へ戻り、通信失敗の表示になる | 8081 の backend が起動していない | `just be-dev-e2e` を起動する |
 | backend への接続で失敗する | DB か backend が起動していない | `just db-up` → `just be-dev-e2e` |
 
 ## 4. DB の中身を確認する
