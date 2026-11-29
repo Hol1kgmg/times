@@ -6,12 +6,15 @@ import (
 	"encoding/xml"
 	"errors"
 	"fmt"
+	"html"
+	"strings"
 	"time"
 
 	"github.com/Hol1kgmg/times/backend/internal/api"
 	"github.com/Hol1kgmg/times/backend/internal/apperr"
 	"github.com/Hol1kgmg/times/backend/internal/db"
 	"github.com/Hol1kgmg/times/backend/internal/feed"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -26,7 +29,21 @@ func (s *Server) GetFeed(ctx context.Context, _ api.GetFeedRequestObject) (api.G
 	if err != nil {
 		return nil, err
 	}
-	body, err := toRSS(rows)
+	ds := make([]db.Digest, len(rows))
+	ids := make([]uuid.UUID, len(rows))
+	for i, r := range rows {
+		ds[i] = db.Digest{ID: r.ID, EntryDate: r.EntryDate, Status: string(api.DigestStatusPublished)}
+		ids[i] = r.ID
+	}
+	articles, err := s.q.ListArticlesByDigests(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	hot := make(map[uuid.UUID][]string, len(rows))
+	for _, d := range toDigests(ds, articles) {
+		hot[d.Id] = hotTitles(d)
+	}
+	body, err := toRSS(rows, hot)
 	if err != nil {
 		return nil, err
 	}
@@ -104,7 +121,40 @@ type mediaContent struct {
 	Height int    `xml:"height,attr"`
 }
 
-func toRSS(rows []db.ListFeedDigestsRow) ([]byte, error) {
+// og-image にもその日の顔ぶれを載せるので、画像に収まる件数で切る
+const maxHotTitles = 3
+
+// 公開ページと同じ toDigest(public) を通した Digest から取るので、非公開の記事と再掲載の親は入らない
+func hotTitles(d api.Digest) []string {
+	var titles []string
+	add := func(hot bool, title *string) {
+		if hot && title != nil && len(titles) < maxHotTitles {
+			titles = append(titles, *title)
+		}
+	}
+	for _, a := range d.Articles {
+		add(a.Hot, a.Title)
+		for _, c := range a.Children {
+			add(c.Hot, &c.Title)
+		}
+	}
+	return titles
+}
+
+func description(img, label string, hot []string) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, `<img src="%s" alt="%s" width="1200" height="630">`, img, label)
+	if len(hot) > 0 {
+		b.WriteString("<ul>")
+		for _, t := range hot {
+			b.WriteString("<li>" + html.EscapeString(t) + "</li>")
+		}
+		b.WriteString("</ul>")
+	}
+	return b.String()
+}
+
+func toRSS(rows []db.ListFeedDigestsRow, hot map[uuid.UUID][]string) ([]byte, error) {
 	items := make([]rssItem, 0, len(rows))
 	for _, r := range rows {
 		date := r.EntryDate.UTC().Format(time.DateOnly)
@@ -116,7 +166,7 @@ func toRSS(rows []db.ListFeedDigestsRow) ([]byte, error) {
 			// 日付は変えられるので、Digest の ID で同じ通知を指す
 			GUID:        rssGUID{Value: "urn:uuid:" + r.ID.String()},
 			PubDate:     r.PublishedAt.In(jst).Format(time.RFC1123Z),
-			Description: cdata{fmt.Sprintf(`<img src="%s" alt="%s" width="1200" height="630">`, img, label)},
+			Description: cdata{description(img, label, hot[r.ID])},
 			Media:       mediaContent{URL: img, Type: "image/png", Medium: "image", Width: 1200, Height: 630},
 		})
 	}

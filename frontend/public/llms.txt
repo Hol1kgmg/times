@@ -13,7 +13,7 @@
 ## 取り方
 
 - [最新の Digest](https://z-times.dev/): `Accept: text/markdown` を付けて GET すると、画面と同じ最新の 1 日分を、元の記事へのリンクの一覧として Markdown で返します
-- [RSS](https://z-times.dev/feed.xml): Digest を公開したことのお知らせです。記事の一覧は入りません
+- [RSS](https://z-times.dev/feed.xml): Digest を公開したことのお知らせです。HOT の記事のタイトルが最大 3 件入りますが、記事の一覧は入りません
 - [サイトマップ](https://z-times.dev/sitemap.xml)
 
 ## サイトについて

@@ -2,9 +2,12 @@ package handler
 
 import (
 	"encoding/xml"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/Hol1kgmg/times/backend/internal/api"
 	"github.com/Hol1kgmg/times/backend/internal/db"
 	"github.com/google/uuid"
 )
@@ -15,17 +18,18 @@ func TestToRSS(t *testing.T) {
 		{ID: uuid.New(), EntryDate: time.Date(2026, 10, 20, 0, 0, 0, 0, time.UTC), PublishedAt: time.Date(2026, 11, 3, 12, 4, 5, 0, time.UTC)},
 		{ID: uuid.New(), EntryDate: time.Date(2026, 10, 30, 0, 0, 0, 0, time.UTC), PublishedAt: time.Date(2026, 11, 2, 12, 0, 0, 0, time.UTC)},
 	}
-	body, err := toRSS(rows)
+	body, err := toRSS(rows, map[uuid.UUID][]string{rows[0].ID: {"<A&B>"}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	var got struct {
 		Items []struct {
-			Title   string `xml:"title"`
-			Link    string `xml:"link"`
-			GUID    string `xml:"guid"`
-			PubDate string `xml:"pubDate"`
-			Media   struct {
+			Title       string `xml:"title"`
+			Link        string `xml:"link"`
+			GUID        string `xml:"guid"`
+			PubDate     string `xml:"pubDate"`
+			Description string `xml:"description"`
+			Media       struct {
 				URL string `xml:"url,attr"`
 			} `xml:"http://search.yahoo.com/mrss/ content"`
 		} `xml:"channel>item"`
@@ -49,7 +53,24 @@ func TestToRSS(t *testing.T) {
 	if first.PubDate != "Tue, 03 Nov 2026 21:04:05 +0900" {
 		t.Errorf("pubDate: got %q", first.PubDate)
 	}
+	if !strings.HasSuffix(first.Description, "<ul><li>&lt;A&amp;B&gt;</li></ul>") || strings.Contains(got.Items[1].Description, "<ul>") {
+		t.Errorf("description: got %q / %q", first.Description, got.Items[1].Description)
+	}
 	if first.Media.URL != "https://z-times.dev/feed/images/2026-10-20.png?v=1" {
 		t.Errorf("image: got %q", first.Media.URL)
+	}
+}
+
+// HOT のタイトルは親と子を合わせて並び順に 3 件までで、HOT でない記事は入らない
+func TestHotTitles(t *testing.T) {
+	title := func(s string) *string { return &s }
+	d := api.Digest{Articles: []api.Article{
+		{Hot: true, Title: title("a"), Children: []api.ChildArticle{{Title: "a1"}, {Hot: true, Title: "a2"}}},
+		{Title: title("b")},
+		{Hot: true, Title: title("c")},
+		{Hot: true, Title: title("d")},
+	}}
+	if got := hotTitles(d); !slices.Equal(got, []string{"a", "a2", "c"}) {
+		t.Errorf("got %q", got)
 	}
 }
