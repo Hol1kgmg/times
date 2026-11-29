@@ -40,6 +40,12 @@ const Choices = ({
           href={aiChatUrl(s.id, prompt)}
           rel="noopener noreferrer"
           target="_blank"
+          onAuxClick={(e) => {
+            // 中クリックは usePress が拾わず、onPress では数えられない
+            if (e.button === 1) {
+              onOpen(s.id);
+            }
+          }}
           onPress={() => {
             onOpen(s.id);
           }}
@@ -74,7 +80,18 @@ export const AskAi = ({
   const [mode, setMode] = useState<Mode | null>(null);
   // 閉じるアニメーションの間も開いたときの形を保つ。途中で Dialog を外すとフォーカスの戻り先が消える
   const [shape, setShape] = useState<Mode>("hover");
+  // カードは選んだ後も開いたままで、押し直しやコピー後の行き先選びを 1 回の依頼として数える
+  const asked = useRef(false);
+  const ask = (service: AskedService) => {
+    if (!asked.current) {
+      asked.current = true;
+      onAsk?.(service);
+    }
+  };
   const openAs = (m: Mode) => {
+    if (mode === null) {
+      asked.current = false;
+    }
     setMode(m);
     setShape(m);
   };
@@ -151,7 +168,7 @@ export const AskAi = ({
   const copy = async () => {
     if (await copyText(prompt)) {
       toast.show();
-      onAsk?.("other");
+      ask("other");
     }
   };
   const choices = (
@@ -162,7 +179,7 @@ export const AskAi = ({
         void copy();
       }}
       onOpen={(service) => {
-        onAsk?.(service);
+        ask(service);
         close();
       }}
     />

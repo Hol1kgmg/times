@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { AskedService } from "#/shared/lib/ai-chat";
+import { askedServices } from "#/shared/lib/ai-chat";
 import { articleId } from "./schemas";
 
 const ENDPOINT = "https://www.google-analytics.com/mp/collect";
@@ -19,7 +19,7 @@ const openEvent = z.discriminatedUnion("event", [
     event: z.literal("ask_ai"),
     clientId: z.uuid(),
     articleId,
-    service: z.enum(["claude", "chatgpt", "grok", "other"]) satisfies z.ZodType<AskedService>,
+    service: z.enum(askedServices),
     entryDate: z.iso.date(),
   }),
   z.object({

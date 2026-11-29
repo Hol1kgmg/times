@@ -1,6 +1,7 @@
-export type AiService = "claude" | "chatgpt" | "grok";
-// other はコピーして自分で貼った分。AiService に足すと aiChatUrl に行き先のない分岐が要る
-export type AskedService = AiService | "other";
+// other はコピーして自分で貼った分。AiService に入れると aiChatUrl に行き先のない分岐が要る
+export const askedServices = ["claude", "chatgpt", "grok", "other"] as const;
+export type AskedService = (typeof askedServices)[number];
+export type AiService = Exclude<AskedService, "other">;
 
 const base: Record<AiService, string> = {
   claude: "https://claude.ai/new",

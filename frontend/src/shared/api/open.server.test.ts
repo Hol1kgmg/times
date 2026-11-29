@@ -49,7 +49,7 @@ const sent = z.object({
 const sentEvent = (fetch: ReturnType<typeof vi.fn<typeof globalThis.fetch>>) =>
   sent.parse(JSON.parse(z.string().parse(fetch.mock.calls[0]?.[1]?.body)));
 
-describe("閲覧と記事を開いた記録の受付", () => {
+describe("閲覧・記事を開いた・AI に解説を頼んだ記録の受付", () => {
   let fetch: ReturnType<typeof vi.fn<typeof globalThis.fetch>>;
   beforeEach(() => {
     fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(null));
