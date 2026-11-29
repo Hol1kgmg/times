@@ -7,7 +7,7 @@ import { adminToken } from "#/shared/auth/admin-token";
 import { takeLoginState, writeAdminToken } from "#/shared/auth/index.server";
 import { callbackUrl } from "./callback-url.server";
 import { loginConfig } from "./login-config.server";
-import type { LoginError } from "./pick-login-error";
+import type { LoginError } from "./login-error";
 import { pickLoginError } from "./pick-login-error";
 
 // openapi.yaml と乖離したら typecheck で落ちる
