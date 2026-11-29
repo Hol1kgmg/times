@@ -248,6 +248,8 @@
 .hotLabel {
   display: inline-flex;
   transform-origin: left center;
+  /* 下ろす途中で折り返した上の行のタイトルに重なり、ホバーを奪って出し入れを繰り返すため */
+  pointer-events: none;
 }
 
 .hotLabel text {
