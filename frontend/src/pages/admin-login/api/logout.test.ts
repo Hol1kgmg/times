@@ -6,6 +6,7 @@ const cookies = vi.hoisted(() => new Map<string, string>());
 
 vi.mock(import("@tanstack/react-start/server"), () => ({
   getCookie: (name: string) => cookies.get(name),
+  getRequest: () => new Request("https://t.invalid"),
   setCookie: (name: string, value: string) => {
     cookies.set(name, value);
   },

@@ -2,23 +2,25 @@ import { isNotFound } from "@tanstack/react-router";
 import { beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import { SESSION_EXPIRED } from "./errors";
 import type { AdminUser, AdminViewer } from "./session.server";
-import { requireAdminToken } from "./session.server";
+import { clearAdminToken, readAdminToken, requireAdminToken } from "./session.server";
 
-const cookies = vi.hoisted(() => new Map<string, string>());
+const req = vi.hoisted(() => ({
+  cookies: new Map<string, string>(),
+  current: new Request("https://t.invalid"),
+}));
 
+// 本物と同じく、deleteCookie は応答に書くだけでリクエストの Cookie は変えない
 vi.mock(import("@tanstack/react-start/server"), () => ({
-  getCookie: (name: string) => cookies.get(name),
-  setCookie: (name: string, value: string) => {
-    cookies.set(name, value);
-  },
-  deleteCookie: (name: string) => {
-    cookies.delete(name);
-  },
+  getCookie: (name: string) => req.cookies.get(name),
+  getRequest: () => req.current,
+  setCookie: vi.fn<() => void>(),
+  deleteCookie: vi.fn<() => void>(),
 }));
 
 describe(requireAdminToken, () => {
   beforeEach(() => {
-    cookies.clear();
+    req.cookies.clear();
+    req.current = new Request("https://t.invalid");
   });
 
   it("treats a request without the session cookie as an expired login", () => {
@@ -33,8 +35,14 @@ describe(requireAdminToken, () => {
   });
 
   it("returns the token from the cookie", () => {
-    cookies.set("times_admin", "tok");
+    req.cookies.set("times_admin", "tok");
     expect(requireAdminToken()).toBe("tok");
+  });
+
+  it("does not read the session cookie again in the request that cleared it", () => {
+    req.cookies.set("times_admin", "tok");
+    clearAdminToken();
+    expect(readAdminToken()).toBeUndefined();
   });
 });
 

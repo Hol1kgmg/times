@@ -1,6 +1,6 @@
 import { Result } from "@praha/byethrow";
 import { notFound } from "@tanstack/react-router";
-import { deleteCookie, getCookie, setCookie } from "@tanstack/react-start/server";
+import { deleteCookie, getCookie, getRequest, setCookie } from "@tanstack/react-start/server";
 import { z } from "zod";
 import type { ApiResponse } from "#/shared/api";
 import { SessionExpiredError, backendFetch } from "#/shared/api/index.server";
@@ -16,12 +16,17 @@ const attrs = { httpOnly: true, secure: true, sameSite: "lax", path: "/" } as co
 const ADMIN_MAX_AGE = 30 * 24 * 60 * 60;
 const LOGIN_MAX_AGE = 10 * 60;
 
-export const readAdminToken = () => adminToken.safeParse(getCookie(ADMIN_COOKIE)).data;
+// deleteCookie は応答に書くだけで、同じリクエストの getCookie には消す前の値が残る
+const cleared = new WeakSet<Request>();
+
+export const readAdminToken = () =>
+  cleared.has(getRequest()) ? undefined : adminToken.safeParse(getCookie(ADMIN_COOKIE)).data;
 export const writeAdminToken = (token: AdminToken) => {
   setCookie(ADMIN_COOKIE, token, { ...attrs, maxAge: ADMIN_MAX_AGE });
 };
 export const clearAdminToken = () => {
   deleteCookie(ADMIN_COOKIE, attrs);
+  cleared.add(getRequest());
 };
 
 export const writeLoginState = (state: string) => {
