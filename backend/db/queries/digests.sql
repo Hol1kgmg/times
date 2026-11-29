@@ -15,6 +15,13 @@ WHERE status = 'published'
   AND (sqlc.narg(since)::date IS NULL OR entry_date >= sqlc.narg(since))
 ORDER BY entry_date DESC LIMIT sqlc.arg(lim);
 
+-- name: ListAllPublishedDigests :many
+-- 索引は範囲に関係なく全件を出す (specs/016 FR-008)。並びと対象は ListPublishedDigests と同じ
+SELECT * FROM digests
+WHERE status = 'published'
+  AND created_by IN (SELECT id FROM users WHERE lower(login) = lower(sqlc.arg(admin_login)))
+ORDER BY entry_date DESC;
+
 -- name: ListPublishedDigestsAfter :many
 -- 指定日から新しい方へ進むので古い順に取る。返すときに ListPublishedDigests と同じ新しい順へ並べ替える
 SELECT * FROM digests

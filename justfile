@@ -294,6 +294,12 @@ be-dev-e2e:
         GITHUB_BASE_URL=http://host.docker.internal:3100 GITHUB_API_URL=http://host.docker.internal:3100 \
         docker compose up --build api
 
+# 開発用 (backend 8080・3000 から押し出された pnpm dev 3001) は e2e と同じポートを使うので、e2e の前に止める
+# Stop whatever listens on 8080 and 3001 before running E2E tests
+e2e-free-ports:
+    lsof -tiTCP:8080 -sTCP:LISTEN | xargs -r kill
+    lsof -tiTCP:3001 -sTCP:LISTEN | xargs -r kill
+
 # Serve the OpenAPI reference (Redoc) at http://api-docs.<repo>.localhost:1355
 be-api-doc:
     redocly build-docs backend/api/openapi.yaml -o .cache/api-doc/index.html

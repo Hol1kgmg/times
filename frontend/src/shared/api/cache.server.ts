@@ -8,6 +8,7 @@ const openCache = async () => await (globalThis as { caches?: CacheStorage }).ca
 export const cacheKey = {
   latestDigest: "https://cache.times.invalid/digests/latest",
   recentDigests: "https://cache.times.invalid/digests/recent",
+  digestIndex: "https://cache.times.invalid/digests/index",
   feed: "https://cache.times.invalid/feed",
   feedImage: (date: string) => `https://cache.times.invalid/feed/images/${date}`,
 };
@@ -18,6 +19,7 @@ export const purgeDigestCaches = createServerOnlyFn(async (dates: string[]): Pro
   const keys = [
     cacheKey.latestDigest,
     cacheKey.recentDigests,
+    cacheKey.digestIndex,
     cacheKey.feed,
     ...[...new Set(dates)].map(cacheKey.feedImage),
   ];

@@ -38,6 +38,10 @@ func (s stub) ListRecentDigests(context.Context, api.ListRecentDigestsRequestObj
 	return api.ListRecentDigests200JSONResponse{Digests: []api.Digest{}}, nil
 }
 
+func (s stub) ListDigestIndex(context.Context, api.ListDigestIndexRequestObject) (api.ListDigestIndexResponseObject, error) {
+	return api.ListDigestIndex200JSONResponse{Digests: []api.DigestIndexEntry{}}, nil
+}
+
 // DeleteCurrentSession は DB を触るので差し替える。Principal が載っていることだけ確認する
 func (s stub) DeleteCurrentSession(ctx context.Context, _ api.DeleteCurrentSessionRequestObject) (api.DeleteCurrentSessionResponseObject, error) {
 	if _, ok := auth.PrincipalFrom(ctx); !ok {
@@ -86,6 +90,7 @@ func TestRouter(t *testing.T) {
 		{"GET", "/digests/latest", "", http.StatusNotFound, api.ProblemsnotFound}, // /digests/{entryDate} より静的な経路が先
 		// 未ログインに見せるのは latest と、タイムラインの 31 日分 (specs/016 FR-001)
 		{"GET", "/digests/recent", "", http.StatusOK, ""},
+		{"GET", "/digests/index", "", http.StatusOK, ""}, // 索引も未ログインに見せる (specs/016 FR-008)
 		{"GET", "/digests", "", http.StatusUnauthorized, api.Problemsunauthorized},
 		{"GET", "/articles/domains", "", http.StatusUnauthorized, api.Problemsunauthorized},
 		{"GET", "/articles/domains/all", "", http.StatusUnauthorized, api.Problemsunauthorized},

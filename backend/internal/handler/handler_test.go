@@ -388,6 +388,20 @@ func TestRecentSinceIncludes30DaysBefore(t *testing.T) {
 	}
 }
 
+// 索引の記事数は親と子の合計で、中身を隠した親は数えない (specs/016 FR-008)
+func TestCountArticlesSumsParentsAndChildren(t *testing.T) {
+	concealed := true
+	articles := []api.Article{
+		{Children: []api.ChildArticle{{}, {}}},
+		{Children: []api.ChildArticle{}},
+		{Children: []api.ChildArticle{}},
+		{Concealed: &concealed, Children: []api.ChildArticle{{}}},
+	}
+	if got := countArticles(articles); got != 6 {
+		t.Errorf("got %d, want 6", got)
+	}
+}
+
 // まとめて引いた記事は自分の Digest にだけ入り、記事のない Digest も並びに残る
 func TestToDigestsKeepsArticlesWithTheirDigest(t *testing.T) {
 	a, b, empty := db.Digest{ID: uuid.New()}, db.Digest{ID: uuid.New()}, db.Digest{ID: uuid.New()}

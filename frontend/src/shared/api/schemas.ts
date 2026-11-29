@@ -86,6 +86,13 @@ export const recentDigestPage = z.object({
   since: z.iso.date().optional(),
 }) satisfies z.ZodType<Schemas["RecentDigestPage"]>;
 
+export const digestIndex = z.object({
+  digests: z
+    .object({ id: digestId, entryDate: z.iso.date(), articleCount: z.number().int().min(0) })
+    .array(),
+  since: z.iso.date().optional(),
+}) satisfies z.ZodType<Schemas["DigestIndex"]>;
+
 export const digestList = z.object({
   digests: digestSummary.array(),
 }) satisfies z.ZodType<Schemas["DigestList"]>;
