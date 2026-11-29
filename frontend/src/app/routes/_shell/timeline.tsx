@@ -10,7 +10,8 @@ export const Route = createFileRoute("/_shell/timeline")({
   remountDeps: ({ search: { date } }) => ({ date }),
   // 一覧は loader の値で 1 回だけ作るので、残った値で開くと公開の切り替えが出ない
   gcTime: 0,
-  loader: async ({ deps: { date } }) => await loadTimeline({ data: { date } }),
+  loader: async ({ deps: { date }, context: { viewer } }) =>
+    await loadTimeline({ data: { date, admin: viewer.admin !== undefined } }),
   head: () => ({ meta: [{ title: `#timeline | ${SITE_NAME}` }] }),
   component: TimelinePage,
 });

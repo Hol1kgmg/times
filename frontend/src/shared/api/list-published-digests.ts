@@ -38,11 +38,12 @@ const nextDay = (date: string) => {
 };
 
 // 未ログインに見せる範囲は全員が同じキャッシュから読み、管理者にも公開と同じ画面を見せる。保存時に消すので自分の変更はすぐ出る (specs/016 FR-011)
-// ponytail: 範囲の外を見られるかはトークンの有無。登録・有料ユーザーに広げるときは、その人たちの判定を足す (#135)
+// ponytail: 範囲の外を見られるかは管理者の照合の結果。登録・有料ユーザーに広げるときは、その人たちの判定を足す (#135)
 export const loadTimeline = createServerFn({ method: "GET" })
-  .validator(z.object({ date: z.iso.date().optional() }))
-  .handler(async ({ data: { date } }) => {
-    const token = readAdminToken();
+  .validator(z.object({ date: z.iso.date().optional(), admin: z.boolean() }))
+  .handler(async ({ data: { date, admin } }) => {
+    // 照合で消した Cookie も同じリクエストの getCookie には残るので、照合が通ったときだけ読む。admin は狭める向きにしか効かない
+    const token = admin ? readAdminToken() : undefined;
     const { digests, since } = await loadRecentDigests();
     const notice = timelineNotice(digests, date, since);
     // 範囲より古い Digest があるかは管理者にしか分からないので、未ログインは続きを読ませない
