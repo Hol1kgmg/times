@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 	"time"
 
 	"github.com/Hol1kgmg/times/backend/internal/api"
@@ -77,7 +78,18 @@ func (s *Server) ListPublishedDigests(ctx context.Context, req api.ListPublished
 	if req.Params.Before != nil {
 		before = &req.Params.Before.Time
 	}
-	digests, err := s.publishedWithArticles(ctx, db.ListPublishedDigestsParams{AdminLogin: s.adminLogin, Before: before, Lim: int32(lim)})
+	var ds []db.Digest
+	var err error
+	if req.Params.After == nil {
+		ds, err = s.q.ListPublishedDigests(ctx, db.ListPublishedDigestsParams{AdminLogin: s.adminLogin, Before: before, Lim: int32(lim)})
+	} else {
+		ds, err = s.q.ListPublishedDigestsAfter(ctx, db.ListPublishedDigestsAfterParams{AdminLogin: s.adminLogin, After: req.Params.After.Time, Before: before, Lim: int32(lim)})
+		slices.Reverse(ds)
+	}
+	if err != nil {
+		return nil, err
+	}
+	digests, err := s.publishedWithArticles(ctx, ds)
 	if err != nil {
 		return nil, err
 	}
@@ -101,18 +113,18 @@ func (s *Server) ListRecentDigests(ctx context.Context, _ api.ListRecentDigestsR
 		return api.ListRecentDigests200JSONResponse{Digests: []api.Digest{}}, nil
 	}
 	since := recentSince(latest[0].EntryDate)
-	digests, err := s.publishedWithArticles(ctx, db.ListPublishedDigestsParams{AdminLogin: s.adminLogin, Since: &since, Lim: recentDays})
+	ds, err := s.q.ListPublishedDigests(ctx, db.ListPublishedDigestsParams{AdminLogin: s.adminLogin, Since: &since, Lim: recentDays})
 	if err != nil {
 		return nil, err
 	}
-	return api.ListRecentDigests200JSONResponse{Digests: digests}, nil
+	digests, err := s.publishedWithArticles(ctx, ds)
+	if err != nil {
+		return nil, err
+	}
+	return api.ListRecentDigests200JSONResponse{Digests: digests, Since: &openapi_types.Date{Time: since}}, nil
 }
 
-func (s *Server) publishedWithArticles(ctx context.Context, arg db.ListPublishedDigestsParams) ([]api.Digest, error) {
-	ds, err := s.q.ListPublishedDigests(ctx, arg)
-	if err != nil {
-		return nil, err
-	}
+func (s *Server) publishedWithArticles(ctx context.Context, ds []db.Digest) ([]api.Digest, error) {
 	if len(ds) == 0 {
 		return []api.Digest{}, nil
 	}

@@ -18,7 +18,7 @@ export interface Channel {
   resetScroll?: false;
 }
 
-// 未ログインにも直近 31 日を見せる (specs/016 FR-001)
+// specs/016 FR-001
 export const publicChannels: Channel[] = [
   { to: "/timeline", label: "timeline", mark: "#", resetScroll: false },
 ];

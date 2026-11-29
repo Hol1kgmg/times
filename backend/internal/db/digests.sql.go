@@ -375,6 +375,55 @@ func (q *Queries) ListPublishedDigests(ctx context.Context, arg ListPublishedDig
 	return items, nil
 }
 
+const listPublishedDigestsAfter = `-- name: ListPublishedDigestsAfter :many
+SELECT id, entry_date, created_at, created_by, status, published_at FROM digests
+WHERE status = 'published'
+  AND created_by IN (SELECT id FROM users WHERE lower(login) = lower($1))
+  AND entry_date > $2
+  AND ($3::date IS NULL OR entry_date < $3)
+ORDER BY entry_date ASC LIMIT $4
+`
+
+type ListPublishedDigestsAfterParams struct {
+	AdminLogin string
+	After      time.Time
+	Before     *time.Time
+	Lim        int32
+}
+
+// 指定日から新しい方へ進むので古い順に取る。返すときに ListPublishedDigests と同じ新しい順へ並べ替える
+func (q *Queries) ListPublishedDigestsAfter(ctx context.Context, arg ListPublishedDigestsAfterParams) ([]Digest, error) {
+	rows, err := q.db.Query(ctx, listPublishedDigestsAfter,
+		arg.AdminLogin,
+		arg.After,
+		arg.Before,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Digest
+	for rows.Next() {
+		var i Digest
+		if err := rows.Scan(
+			&i.ID,
+			&i.EntryDate,
+			&i.CreatedAt,
+			&i.CreatedBy,
+			&i.Status,
+			&i.PublishedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRegisteredArticles = `-- name: ListRegisteredArticles :many
 SELECT a.id, a.url, a.title, a.category, a.hidden,
   EXISTS (SELECT 1 FROM digest_articles da WHERE da.article_id = a.id AND da.digest_id = cur.id) AS placed,
