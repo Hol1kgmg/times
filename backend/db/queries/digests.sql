@@ -1,6 +1,10 @@
 -- name: GetLatestDigest :one
 -- 同じ日付が複数あれば後に登録したものを採用する (specs/002 Edge Cases)
-SELECT * FROM digests WHERE status = 'published' ORDER BY entry_date DESC, created_at DESC LIMIT 1;
+-- 対象は ListPublishedDigests と同じく管理者の Digest。トップと timeline の範囲を同じ行から決める
+SELECT * FROM digests
+WHERE status = 'published'
+  AND created_by IN (SELECT id FROM users WHERE lower(login) = lower(sqlc.arg(admin_login)))
+ORDER BY entry_date DESC, created_at DESC LIMIT 1;
 
 -- name: ListPublishedDigests :many
 -- ponytail: 管理者はユーザー名で判定する。同じ login の行が 2 つあれば混ざる (spec Assumptions)

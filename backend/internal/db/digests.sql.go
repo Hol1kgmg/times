@@ -153,12 +153,16 @@ func (q *Queries) GetFeedDigestByDate(ctx context.Context, arg GetFeedDigestByDa
 }
 
 const getLatestDigest = `-- name: GetLatestDigest :one
-SELECT id, entry_date, created_at, created_by, status, published_at FROM digests WHERE status = 'published' ORDER BY entry_date DESC, created_at DESC LIMIT 1
+SELECT id, entry_date, created_at, created_by, status, published_at FROM digests
+WHERE status = 'published'
+  AND created_by IN (SELECT id FROM users WHERE lower(login) = lower($1))
+ORDER BY entry_date DESC, created_at DESC LIMIT 1
 `
 
 // 同じ日付が複数あれば後に登録したものを採用する (specs/002 Edge Cases)
-func (q *Queries) GetLatestDigest(ctx context.Context) (Digest, error) {
-	row := q.db.QueryRow(ctx, getLatestDigest)
+// 対象は ListPublishedDigests と同じく管理者の Digest。トップと timeline の範囲を同じ行から決める
+func (q *Queries) GetLatestDigest(ctx context.Context, adminLogin string) (Digest, error) {
+	row := q.db.QueryRow(ctx, getLatestDigest, adminLogin)
 	var i Digest
 	err := row.Scan(
 		&i.ID,

@@ -48,7 +48,7 @@ func (s *Server) GetHealth(context.Context, api.GetHealthRequestObject) (api.Get
 }
 
 func (s *Server) GetLatestDigest(ctx context.Context, _ api.GetLatestDigestRequestObject) (api.GetLatestDigestResponseObject, error) {
-	d, err := s.q.GetLatestDigest(ctx)
+	d, err := s.q.GetLatestDigest(ctx, s.adminLogin)
 	if errors.Is(err, pgx.ErrNoRows) {
 		// DB の意味を知っているのは handler。配線層で pgx を見ない (adr/backend/0002)
 		return nil, apperr.NotFound("no digest registered")
@@ -104,7 +104,6 @@ func recentSince(latest time.Time) time.Time {
 }
 
 func (s *Server) ListRecentDigests(ctx context.Context, _ api.ListRecentDigestsRequestObject) (api.ListRecentDigestsResponseObject, error) {
-	// 範囲の起点も返す一覧と同じ条件 (管理者の公開済み) で取る。GetLatestDigest は作成者を問わない
 	latest, err := s.q.ListPublishedDigests(ctx, db.ListPublishedDigestsParams{AdminLogin: s.adminLogin, Lim: 1})
 	if err != nil {
 		return nil, err
