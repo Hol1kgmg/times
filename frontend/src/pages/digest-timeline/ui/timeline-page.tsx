@@ -12,10 +12,12 @@ import {
   reportAskAi,
   TIMELINE_PAGE_SIZE,
 } from "#/shared/api";
+import type { AdminViewer } from "#/shared/auth";
 import { AiToggle } from "#/shared/ui/ai-toggle";
 import { DigestPost } from "#/shared/ui/digest-post";
 import { toast } from "#/shared/ui/toast";
 import { appendNewer, noticeMessage, prependOlder, startTimeline } from "../model/timeline";
+import type { Timeline } from "../model/timeline";
 import styles from "./timeline-page.module.css";
 
 const route = getRouteApi("/_shell/timeline");
@@ -83,16 +85,18 @@ const Edge = ({ edge, children }: { edge: ReturnType<typeof useEdge>; children?:
   </output>
 );
 
+interface ViewProps {
+  first: Timeline;
+  date: string | undefined;
+  admin: AdminViewer | undefined;
+}
+
+// Storybook は Router を載せないので、route の hook を使わない形で描く
 // ponytail: 全件を DOM に積む。数百件で重くなったら仮想化する
-export const TimelinePage = () => {
+export const TimelineView = ({ first, date, admin }: ViewProps) => {
   const fetchPage = useServerFn(listPublishedDigests);
-  const first = route.useLoaderData();
-  const search = route.useSearch();
-  const { date } = search;
-  const unreadable = "unreadable" in search;
-  const { viewer } = useRouteContext({ from: "__root__" });
   // 公開のプレビューは範囲内の記事に限る。管理者は範囲の外の記事も読むので任意の URL を取る (specs/016 FR-004・FR-011)
-  const loadPreview = viewer.admin ? loadAnyLinkPreview : loadLinkPreview;
+  const loadPreview = admin === undefined ? loadLinkPreview : loadAnyLinkPreview;
   const [timeline, setTimeline] = useState(() => startTimeline(first));
   const { digests, olderDone, newerDone } = timeline;
   const [aiShown, setAiShown] = useState(false);
@@ -100,13 +104,6 @@ export const TimelinePage = () => {
   useLayoutEffect(() => {
     scrollToDate(date ?? null);
   }, [date]);
-
-  useEffect(() => {
-    const notice = unreadable ? "unreadable" : first.notice;
-    if (notice !== undefined) {
-      toast.error(noticeMessage[notice]);
-    }
-  }, [unreadable, first.notice]);
 
   const older = useEdge(
     useCallback(async () => {
@@ -143,7 +140,7 @@ export const TimelinePage = () => {
     <div className={styles.page}>
       <Edge edge={older}>
         {/* 範囲より古い Digest があるかは分からないので、遡れないことではなく範囲の決まりを伝える */}
-        {olderDone && !viewer.admin && "見られるのは最新から 1 か月分です"}
+        {olderDone && admin === undefined && "見られるのは最新から 1 か月分です"}
       </Edge>
       {digests.map((d) => (
         <section key={d.id} aria-labelledby={`digest-${d.id}`} id={`date-${d.entryDate}`}>
@@ -169,4 +166,20 @@ export const TimelinePage = () => {
       />
     </div>
   );
+};
+
+export const TimelinePage = () => {
+  const first = route.useLoaderData();
+  const search = route.useSearch();
+  const unreadable = "unreadable" in search;
+  const { viewer } = useRouteContext({ from: "__root__" });
+
+  useEffect(() => {
+    const notice = unreadable ? "unreadable" : first.notice;
+    if (notice !== undefined) {
+      toast.error(noticeMessage[notice]);
+    }
+  }, [unreadable, first.notice]);
+
+  return <TimelineView admin={viewer.admin} date={search.date} first={first} />;
 };

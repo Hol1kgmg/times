@@ -6,3 +6,8 @@ export * from "#/shared/api/schemas";
 export const listRepostCandidates = fn().mockResolvedValue({ articles: [] });
 export const loadAnyLinkPreview = fn().mockResolvedValue(null);
 export const translateTitle = fn().mockResolvedValue(null);
+export const listPublishedDigests = fn().mockResolvedValue([]);
+export const loadLinkPreview = fn().mockResolvedValue(null);
+export const reportArticleOpen = fn().mockReturnValue(fn());
+export const reportAskAi = fn().mockReturnValue(fn());
+export const TIMELINE_PAGE_SIZE = 7;
