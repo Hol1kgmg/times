@@ -37,6 +37,13 @@ describe(parseLinkPreview, () => {
     expect(parseLinkPreview(html, page)?.title).toBe("stin's Blog & &#x110000;");
   });
 
+  it("decodes named references common in titles and keeps unknown ones as text", () => {
+    const html = `<title>MCP &nbsp;|&nbsp; Google &mdash; Docs &unknown;</title>`;
+    expect(parseLinkPreview(html, page)?.title).toBe(
+      "MCP \u00A0|\u00A0 Google \u2014 Docs &unknown;",
+    );
+  });
+
   it("returns null when nothing usable is present", () => {
     expect(parseLinkPreview(`<meta charset="utf-8"><title> </title>`, page)).toBeNull();
     expect(parseLinkPreview(`<meta name="description" content="  ">`, page)).toBeNull();

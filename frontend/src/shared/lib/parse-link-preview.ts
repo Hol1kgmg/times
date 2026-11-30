@@ -7,10 +7,26 @@ export const linkPreview = z.object({
 });
 export type LinkPreview = z.infer<typeof linkPreview>;
 
-const named: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+// ponytail: タイトルに出やすいものだけ。表にない参照は文字のまま残るので、出たら足す
+const named: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: "\u00A0",
+  // 字をそのまま書くと UI の固定文字としてフォントのサブセットに入るのでエスケープで書く
+  mdash: "\u2014",
+  ndash: "\u2013",
+  hellip: "\u2026",
+  middot: "\u00B7",
+  copy: "\u00A9",
+  reg: "\u00AE",
+  trade: "\u2122",
+};
 
 export const decodeEntities = (s: string) =>
-  s.replaceAll(/&(?<ref>amp|lt|gt|quot|apos|#\d+|#x[\da-f]+);/giu, (match, ref: string) => {
+  s.replaceAll(/&(?<ref>[a-z]+|#\d+|#x[\da-f]+);/giu, (match, ref: string) => {
     if (!ref.startsWith("#")) {
       return named[ref.toLowerCase()] ?? match;
     }
