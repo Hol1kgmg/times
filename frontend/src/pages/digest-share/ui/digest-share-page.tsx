@@ -5,13 +5,13 @@ import styles from "./digest-share-page.module.css";
 
 // 題名はフィードの item と同じ形にする。fixed-chars の対象外に置き、表示しない字でトップのサブセットを太らせない
 // 日付の画像はフィードに載る日付にだけ作るので、載らない日付は root のトップと同じ og のままにする (specs/010 FR-010)
-const feedEntryOg = (date: string) => {
+const feedEntryOg = (date: string, imageAlt: string | undefined) => {
   const label = formatEntryDateWithoutYear(date);
   return [
     { property: "og:title", content: `${label}の times 投稿が公開されました` },
     // v は backend の feed.go の imageVersion と揃える。フィードの画像 URL と同じものを指すため
-    { property: "og:image", content: `${SITE_URL}/feed/images/${date}.png?v=1` },
-    { property: "og:image:alt", content: label },
+    { property: "og:image", content: `${SITE_URL}/feed/images/${date}.png?v=2` },
+    { property: "og:image:alt", content: imageAlt ?? label },
   ];
 };
 
@@ -19,15 +19,17 @@ export const digestShareHead = ({
   date,
   to,
   inFeed,
+  imageAlt,
 }: {
   date: string;
   to: string;
   inFeed: boolean;
+  imageAlt?: string | undefined;
 }) => ({
   meta: [
     { httpEquiv: "refresh", content: `0; url=${to}` },
     { name: "robots", content: "noindex" },
-    ...(inFeed ? feedEntryOg(date) : []),
+    ...(inFeed ? feedEntryOg(date, imageAlt) : []),
   ],
   links: [{ rel: "canonical", href: new URL(to, SITE_URL).href }],
 });

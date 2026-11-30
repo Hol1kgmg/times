@@ -125,6 +125,8 @@ test("トップを開くと閲覧の記録が送られ、URL を貼って集め�
     return [...xml.matchAll(/\/digest\/(?<date>[\d-]+)<\/link>/gu)].map((m) => m.groups?.date);
   };
   expect(await feedLinks()).toContain(date);
+  const image = await page.request.get(`/feed/images/${date}.png`);
+  expect(image.headers()["content-type"]).toBe("image/png");
 
   // 最新より前の日付は公開で登録できるが、フィードには載らない (issue #112)
   // タイムラインの範囲 (31 日) より前にし、範囲の外を前後だけ読む経路も通す。奇数日前なので、2 日おきに登録する前回までの日とぶつからない
