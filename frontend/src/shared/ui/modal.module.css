@@ -1,12 +1,12 @@
 .overlay {
   position: fixed;
-  inset: 0 0 auto;
-  /* モバイルのキーボードは visual viewport だけを縮め、inset: 0 の高さはその裏まで届いて中身が隠れる */
-  height: var(--visual-viewport-height, 100%);
+  inset: 0;
   z-index: var(--z-modal);
   display: grid;
   /* 既定の auto のトラックは中身の幅まで広がり、.modal の max-width の 100% が画面幅を指さなくなる */
-  grid-template: 100% / 100%;
+  /* 行はモバイルのキーボードが縮める visual viewport に合わせ、ぼかしは重なりごとキーボードの裏まで残す */
+  grid-template: var(--visual-viewport-height, 100%) / 100%;
+  align-content: start;
   place-items: center;
   backdrop-filter: var(--backdrop-floating);
   transition: opacity 0.2s ease-out;
