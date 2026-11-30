@@ -68,7 +68,7 @@ export const fromHtml = (title: string, terms: string[], html: string): string |
     return null;
   }
   // Cloud Translation v2 は訳の本文の文字参照を二重にエスケープして返す
-  // ponytail: 原文に `&amp;` の文字そのものがあると戻しすぎる。出たら送る前に印へ置き換える
+  // ponytail: 原文に `&amp;` や `&nbsp;` など文字参照の形の文字そのものがあると戻しすぎる。出たら送る前に印へ置き換える
   const decoded = decodeEntities(decodeEntities(text));
   return terms.every((t) => decoded.includes(t)) && !repeatsWords(title, decoded) ? decoded : null;
 };
