@@ -36,7 +36,11 @@ func TestRenderDrawsDateAndTitles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	base, _ := png.Decode(bytes.NewReader(basePNG))
+	a, err := load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := a.base
 	if b := img.Bounds(); b.Dx() != 1200 || b.Dy() != 630 {
 		t.Fatalf("size: got %v", b)
 	}
@@ -50,8 +54,14 @@ func TestRenderDrawsDateAndTitles(t *testing.T) {
 
 // 幅に収まらないタイトルは、収まるところまで削って「…」で終わる
 func TestEllipsis(t *testing.T) {
-	f, _ := opentype.Parse(fontTTF)
-	face, _ := opentype.NewFace(f, &opentype.FaceOptions{Size: titleSize, DPI: 72})
+	a, err := load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	face, err := opentype.NewFace(a.font, &opentype.FaceOptions{Size: titleSize, DPI: 72})
+	if err != nil {
+		t.Fatal(err)
+	}
 	max := fixed.I(boxWidth)
 	if got := ellipsis(face, "短い", max); got != "短い" {
 		t.Errorf("short: got %q", got)

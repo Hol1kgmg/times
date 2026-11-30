@@ -166,8 +166,9 @@ ORDER BY published_at DESC LIMIT 20;
 
 -- name: GetFeedDigestByDate :one
 -- フィードに載る Digest の日付にだけ画像を作る (specs/010 FR-010)
+-- 同じ日付が複数あれば GetLatestDigest と同じく後に登録したものを採用し、画像の記事をページと揃える
 SELECT id FROM digests
 WHERE status = 'published' AND published_at IS NOT NULL
   AND created_by IN (SELECT id FROM users WHERE lower(login) = lower(sqlc.arg(admin_login)))
   AND entry_date = sqlc.arg(entry_date)
-LIMIT 1;
+ORDER BY created_at DESC LIMIT 1;

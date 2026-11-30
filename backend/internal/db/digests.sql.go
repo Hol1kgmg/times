@@ -136,7 +136,7 @@ SELECT id FROM digests
 WHERE status = 'published' AND published_at IS NOT NULL
   AND created_by IN (SELECT id FROM users WHERE lower(login) = lower($1))
   AND entry_date = $2
-LIMIT 1
+ORDER BY created_at DESC LIMIT 1
 `
 
 type GetFeedDigestByDateParams struct {
@@ -145,6 +145,7 @@ type GetFeedDigestByDateParams struct {
 }
 
 // フィードに載る Digest の日付にだけ画像を作る (specs/010 FR-010)
+// 同じ日付が複数あれば GetLatestDigest と同じく後に登録したものを採用し、画像の記事をページと揃える
 func (q *Queries) GetFeedDigestByDate(ctx context.Context, arg GetFeedDigestByDateParams) (uuid.UUID, error) {
 	row := q.db.QueryRow(ctx, getFeedDigestByDate, arg.AdminLogin, arg.EntryDate)
 	var id uuid.UUID

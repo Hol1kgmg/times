@@ -6,6 +6,9 @@ import (
 	"encoding/xml"
 	"errors"
 	"fmt"
+	"html"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/Hol1kgmg/times/backend/internal/api"
@@ -27,7 +30,15 @@ func (s *Server) GetFeed(ctx context.Context, _ api.GetFeedRequestObject) (api.G
 	if err != nil {
 		return nil, err
 	}
-	body, err := toRSS(rows)
+	ids := make([]uuid.UUID, len(rows))
+	for i, r := range rows {
+		ids[i] = r.ID
+	}
+	articles, err := s.q.ListArticlesByDigests(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	body, err := toRSS(rows, articles)
 	if err != nil {
 		return nil, err
 	}
@@ -47,7 +58,7 @@ func (s *Server) GetFeedImage(ctx context.Context, req api.GetFeedImageRequestOb
 		return nil, err
 	}
 	titles, others := imageTitles(toDigest(db.Digest{ID: id, Status: string(api.DigestStatusPublished)}, rows, true))
-	img, err := feed.Render(fmt.Sprintf("%s(%c)", req.EntryDate.Time.UTC().Format("2006.01.02"), weekday(req.EntryDate.Time)), titles, others)
+	img, err := feed.Render(formatImageDate(req.EntryDate.Time), titles, others)
 	if err != nil {
 		return nil, err
 	}
@@ -60,13 +71,19 @@ func formatEntryDate(t time.Time) string {
 	return fmt.Sprintf("%d月%d日(%c)", t.Month(), t.Day(), weekday(t))
 }
 
+// 画像は年をまたいで見返されるので、題名と違い年を付ける
+func formatImageDate(t time.Time) string {
+	return fmt.Sprintf("%s(%c)", t.UTC().Format("2006.01.02"), weekday(t))
+}
+
 func weekday(t time.Time) rune {
 	return []rune("日月火水木金土")[t.UTC().Weekday()]
 }
 
-// imageTitles は画像に載せるタイトルと、載せなかった記事の数を返す。
-// HOT を並び順に feed.MaxTitles 件まで、HOT がない日は先頭の記事を 1 件出す。
-// 公開ページと同じ toDigest(public) を通した Digest から取るので、非公開の記事は入らない
+// openapi.yaml の Category の enum 順。生成コードは順を持たないので写す (TestCategoryOrderMatchesSpec)
+var categoryOrder = []api.Category{api.CategorySecurity, api.CategoryIT, api.CategoryUI, api.CategoryAI, api.CategoryTools, api.CategoryOther}
+
+// 公開ページと同じ toDigest(public) の Digest から取り、非公開の記事を載せない
 func imageTitles(d api.Digest) ([]string, int) {
 	var all, hot []string
 	add := func(isHot bool, title *string) {
@@ -78,7 +95,12 @@ func imageTitles(d api.Digest) ([]string, int) {
 			hot = append(hot, *title)
 		}
 	}
-	for _, a := range d.Articles {
+	// 「先頭」や「HOT の 2 件」をページで先に見える記事にするため、カテゴリの固定順 (specs/001 FR-007) に並べ直す
+	articles := slices.Clone(d.Articles)
+	slices.SortStableFunc(articles, func(a, b api.Article) int {
+		return slices.Index(categoryOrder, a.Category) - slices.Index(categoryOrder, b.Category)
+	})
+	for _, a := range articles {
 		add(a.Hot, a.Title)
 		for _, c := range a.Children {
 			add(c.Hot, &c.Title)
@@ -89,6 +111,20 @@ func imageTitles(d api.Digest) ([]string, int) {
 		shown = all[:1]
 	}
 	return shown, len(all) - len(shown)
+}
+
+func imageAlt(label string, titles []string, others int) string {
+	var b strings.Builder
+	for _, t := range titles {
+		b.WriteString("「" + t + "」")
+	}
+	if others > 0 {
+		fmt.Fprintf(&b, "ほか%d個の記事", others)
+	}
+	if b.Len() == 0 {
+		return label
+	}
+	return label + "。" + b.String()
 }
 
 // encoding/xml は名前空間の接頭辞を出せないので、atom: / media: は名前に直接書く
@@ -141,19 +177,26 @@ type mediaContent struct {
 	Height int    `xml:"height,attr"`
 }
 
-func toRSS(rows []db.ListFeedDigestsRow) ([]byte, error) {
+func toRSS(rows []db.ListFeedDigestsRow, articles []db.ListArticlesByDigestsRow) ([]byte, error) {
+	ds := make([]db.Digest, len(rows))
+	for i, r := range rows {
+		ds[i] = db.Digest{ID: r.ID, Status: string(api.DigestStatusPublished)}
+	}
+	digests := toDigests(ds, articles)
 	items := make([]rssItem, 0, len(rows))
-	for _, r := range rows {
+	for i, r := range rows {
 		date := r.EntryDate.UTC().Format(time.DateOnly)
 		label := formatEntryDate(r.EntryDate)
 		img := fmt.Sprintf("%s/feed/images/%s.png?v=%d", siteURL, date, imageVersion)
+		titles, others := imageTitles(digests[i])
+		alt := imageAlt(label, titles, others)
 		items = append(items, rssItem{
 			Title: label + "の times 投稿が公開されました",
 			Link:  siteURL + "/digest/" + date,
 			// 日付は変えられるので、Digest の ID で同じ通知を指す
 			GUID:        rssGUID{Value: "urn:uuid:" + r.ID.String()},
 			PubDate:     r.PublishedAt.In(jst).Format(time.RFC1123Z),
-			Description: cdata{fmt.Sprintf(`<img src="%s" alt="%s" width="1200" height="630">`, img, label)},
+			Description: cdata{fmt.Sprintf(`<img src="%s" alt="%s" width="1200" height="630">`, img, html.EscapeString(alt))},
 			Media:       mediaContent{URL: img, Type: "image/png", Medium: "image", Width: 1200, Height: 630},
 		})
 	}

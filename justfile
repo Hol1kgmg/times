@@ -269,7 +269,7 @@ be-format:
 be-tidy:
     cd backend && go mod tidy
 
-# Subset Klee One SemiBold to ASCII + JIS X 0208 for the feed image (backend/internal/feed/klee-one-600.ttf)
+# Subset Klee One SemiBold to ASCII + Latin + JIS X 0208 + full/half-width forms for the feed image (backend/internal/feed/klee-one-600.ttf)
 be-og-font:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -278,7 +278,8 @@ be-og-font:
     # fe-font-subset と同じコミットに固定し、サイトの日付と字形を揃える
     curl -fsSL https://raw.githubusercontent.com/google/fonts/130fcfb0ff422fec96b335616b2ca99f91914792/ofl/kleeone/KleeOne-SemiBold.ttf -o "$tmp/font.ttf"
     # 記事タイトルは何の字が来るか分からないので、JIS 第 1・2 水準 (EUC-JP の 2 バイト) をすべて入れる
-    python3 -c "print(''.join(chr(c) for c in range(0x20, 0x7f)) + ''.join(bytes([a, b]).decode('euc_jp', 'ignore') for a in range(0xa1, 0xff) for b in range(0xa1, 0xff)))" > "$tmp/chars.txt"
+    # EUC-JP に無いか別の符号位置になる字 (全角の ～、– ™ ©、é、半角カナ) は、範囲で足す
+    python3 -c "print(''.join(chr(c) for lo, hi in [(0x20, 0x7e), (0xa0, 0x17f), (0x2010, 0x205e), (0x2100, 0x214f), (0xff01, 0xffef)] for c in range(lo, hi + 1)) + ''.join(bytes([a, b]).decode('euc_jp', 'ignore') for a in range(0xa1, 0xff) for b in range(0xa1, 0xff)))" > "$tmp/chars.txt"
     # x/image の opentype は woff2 を読めないので TTF のまま書き出す
     pyftsubset "$tmp/font.ttf" --text-file="$tmp/chars.txt" --no-hinting --layout-features='' --output-file=backend/internal/feed/klee-one-600.ttf
 

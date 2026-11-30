@@ -17,7 +17,7 @@ func TestToRSS(t *testing.T) {
 		{ID: uuid.New(), EntryDate: time.Date(2026, 10, 20, 0, 0, 0, 0, time.UTC), PublishedAt: time.Date(2026, 11, 3, 12, 4, 5, 0, time.UTC)},
 		{ID: uuid.New(), EntryDate: time.Date(2026, 10, 30, 0, 0, 0, 0, time.UTC), PublishedAt: time.Date(2026, 11, 2, 12, 0, 0, 0, time.UTC)},
 	}
-	body, err := toRSS(rows)
+	body, err := toRSS(rows, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,6 +81,10 @@ func TestImageTitles(t *testing.T) {
 		{"中身を隠した親は数えない", []api.Article{
 			{Children: []api.ChildArticle{child("x1", false)}},
 		}, []string{"x1"}, 0},
+		{"HOT がない日の先頭はページで先に見えるカテゴリの記事", []api.Article{
+			{Title: title("other"), Category: api.CategoryOther},
+			{Title: title("security"), Category: api.CategorySecurity},
+		}, []string{"security"}, 1},
 		{"記事がない日は何も載せない", nil, nil, 0},
 	}
 	for _, tt := range tests {
@@ -90,5 +94,30 @@ func TestImageTitles(t *testing.T) {
 				t.Errorf("got %v, %d; want %v, %d", titles, others, tt.titles, tt.others)
 			}
 		})
+	}
+}
+
+// 画像の alt は画像に描いた日付・タイトル・残りの数を読み上げる。記事がなければ日付だけ (#294)
+func TestImageAlt(t *testing.T) {
+	if got := imageAlt("10月20日(火)", []string{"A", "B"}, 3); got != "10月20日(火)。「A」「B」ほか3個の記事" {
+		t.Errorf("with titles: got %q", got)
+	}
+	if got := imageAlt("10月20日(火)", nil, 0); got != "10月20日(火)" {
+		t.Errorf("empty: got %q", got)
+	}
+}
+
+// 画像のタイトルを選ぶカテゴリの順は、openapi.yaml の Category の enum 順と同じにする
+func TestCategoryOrderMatchesSpec(t *testing.T) {
+	spec, err := api.GetSwagger()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var want []api.Category
+	for _, v := range spec.Components.Schemas["Category"].Value.Enum {
+		want = append(want, api.Category(v.(string)))
+	}
+	if !slices.Equal(categoryOrder, want) {
+		t.Errorf("got %v, want %v", categoryOrder, want)
 	}
 }

@@ -71,9 +71,10 @@ const OgImage = ({
           gap: 16,
         }}
       >
-        {titles.slice(0, MAX_TITLES).map((t) => (
+        {titles.slice(0, MAX_TITLES).map((t, i) => (
           <p
-            key={t}
+            // 同じタイトルの記事が並ぶ日もあるので、並び順で見分ける
+            key={i}
             style={{
               margin: 0,
               fontSize: 30,
