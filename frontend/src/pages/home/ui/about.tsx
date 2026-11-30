@@ -119,7 +119,12 @@ const faqs: { q: string; a: ReactNode; figure?: ReactNode }[] = [
   },
   {
     q: "過去の分は見られる？",
-    a: "今はまだ見られません。いちばん新しい 1 日分だけ出してます。",
+    a: (
+      <>
+        1 か月分なら見られます。<RouterLink to="/timeline">#timeline</RouterLink>{" "}
+        で、いちばん新しい日からさかのぼって読めます。
+      </>
+    ),
   },
   {
     q: "どのくらい更新される？",
