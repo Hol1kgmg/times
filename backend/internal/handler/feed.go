@@ -207,7 +207,7 @@ func toRSS(rows []db.ListFeedDigestsRow, articles []db.ListArticlesByDigestsRow)
 		Channel: rssChannel{
 			Title:       "z_times.dev",
 			Link:        siteURL + "/",
-			Description: "見かけて気になった技術や趣味の記事を、日ごとにゆるくまとめてます。",
+			Description: "Web アプリ開発者が見かけて気になった技術や趣味の記事を、日ごとにゆるくまとめてます。",
 			Language:    "ja",
 			Self:        atomLink{Href: siteURL + "/feed.xml", Rel: "self", Type: "application/rss+xml"},
 			Items:       items,

@@ -14,9 +14,9 @@ const LINK = [
   `</>; rel="alternate"; type="text/markdown"`,
 ].join(", ");
 
-const TITLE = "Web アプリ開発者が気になった技術記事まとめ";
+const TITLE = "Web アプリ開発者が気になった技術や趣味の記事まとめ";
 // 画面のヒーローとカテゴリ一覧に出ている内容だけで書く
-const DESCRIPTION = `${SITE_DESCRIPTION}${category.options.join("・")}のカテゴリに分けて、元の記事へのリンクを並べてます。`;
+const DESCRIPTION = `${SITE_DESCRIPTION}${category.options.map((c) => `「${c}」`).join("")}のカテゴリに分けて、元の記事へのリンクを並べてます。`;
 
 // ロゴの綴りは z_times.dev だが、検索で引かれるのはドメインの z-times.dev
 const JSON_LD = {
