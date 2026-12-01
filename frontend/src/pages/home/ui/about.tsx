@@ -157,7 +157,7 @@ const faqs: { q: string; a: ReactNode; figure?: ReactNode }[] = [
     q: "誰がやってる？",
     a: (
       <>
-        Hol1kgmg がひとりでやってます (
+        Web アプリ開発者の Hol1kgmg がひとりでやってます (
         <a href={AUTHOR_URL} rel="noopener noreferrer" target="_blank">
           GitHub
         </a>
