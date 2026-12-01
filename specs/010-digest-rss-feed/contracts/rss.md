@@ -6,7 +6,7 @@
   <channel>
     <title>z_times.dev</title>
     <link>https://z-times.dev/</link>
-    <description>見かけて気になった技術や趣味の記事を、日ごとにゆるくまとめてます。</description>
+    <description>Web アプリ開発者が見かけて気になった技術や趣味の記事を、日ごとにゆるくまとめてます。</description>
     <language>ja</language>
     <atom:link href="https://z-times.dev/feed.xml" rel="self" type="application/rss+xml"/>
     <item>

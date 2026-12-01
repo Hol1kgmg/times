@@ -3,5 +3,5 @@ export const SITE_NAME = "z_times.dev";
 export const SITE_URL = "https://z-times.dev";
 export const FEED_PATH = "/feed.xml";
 export const SITE_DESCRIPTION =
-  "見かけて気になった技術や趣味の記事を、日ごとにゆるくまとめてます。";
+  "Web アプリ開発者が見かけて気になった技術や趣味の記事を、日ごとにゆるくまとめてます。";
 export const AUTHOR_URL = "https://github.com/Hol1kgmg";

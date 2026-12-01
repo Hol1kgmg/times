@@ -68,13 +68,12 @@ const Contact = () => (
 export const AboutPage = () => (
   <Page title={SITE_INFO.about.title}>
     <P>
-      z-times.dev (ロゴでは z_times.dev)
-      は、見かけて気になった技術や趣味の記事を、日ごとにゆるくまとめてる個人サイトです。ニュースサイトや会社の公式サイトではなく、ひとりで読んだものを残しておく場所として続けてます。
+      z-times.dev (ロゴでは z_times.dev) は、Web
+      アプリ開発者が見かけて気になった技術や趣味の記事を、日ごとにゆるくまとめてる個人サイトです。ニュースサイトや会社の公式サイトではなく、ひとりで読んだものを残しておく場所として続けてます。
     </P>
     <Section title="何を載せてる？">
       <P>
-        記事のリンクを日付ごとの Digest にまとめて、{category.options.join("・")}の{" "}
-        {category.options.length}{" "}
+        記事のリンクを日付ごとにまとめて、{category.options.join("・")}の {category.options.length}{" "}
         つのカテゴリに分けて並べてます。個人的にホットな話題の記事には炎を付けてます。載せてるのはタイトルとリンクだけで、記事の中身は写してません。続きは元のページで読んでください。
       </P>
     </Section>
@@ -100,7 +99,7 @@ export const AboutPage = () => (
     </Section>
     <Section title="誰がやってる？">
       <P>
-        Hol1kgmg がひとりでやってます (<GitHub>GitHub</GitHub>
+        Web アプリ開発者の Hol1kgmg がひとりでやってます (<GitHub>GitHub</GitHub>
         )。載せた記事のことやサイトの不具合は、
         <Contact /> に書いた方法で知らせてもらえると助かります。
       </P>

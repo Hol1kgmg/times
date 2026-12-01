@@ -24,7 +24,8 @@ const page = (frameCss: string, body: string) => `<!doctype html><meta charset="
 </style>
 <div class="frame">${body}</div>`;
 
-const description = "見かけて気になった技術や趣味の記事を、<br>日ごとにゆるくまとめてます。";
+const description =
+  "Web アプリ開発者が見かけて気になった<br>技術や趣味の記事を、日ごとにゆるくまとめてます。";
 const LOGO_PNG = "public/logo.png";
 // 日付と記事のタイトルは backend/internal/feed が描くので、下地は写真とロゴだけにする。配置は shared/ui/og-image.stories.tsx で決めた
 const feedBase = `<!doctype html><body style="margin: 0; width: 1200px; height: 630px;

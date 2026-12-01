@@ -1,6 +1,6 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { Link } from "react-aria-components";
-import { FEED_PATH } from "#/shared/config/site";
+import { FEED_PATH, SITE_DESCRIPTION } from "#/shared/config/site";
 import { LineIcon } from "#/shared/ui/icons/line-icon";
 import { Logo } from "#/shared/ui/logo";
 import { useLatestDigestTool } from "../model/latest-digest-tool";
@@ -24,12 +24,11 @@ export const HomePage = () => {
     <div className={styles.page}>
       <div className={styles.hero}>
         <div className={styles.fit}>
-          <h1 className={styles.site}>
+          <div className={styles.site}>
             <Logo variant="hero" />
-          </h1>
-          <p className={styles.intro}>
-            見かけて気になった技術や趣味の記事を、日ごとにゆるくまとめてます。
-          </p>
+          </div>
+          {/* 検索エンジンは見出しから検索結果のタイトルを作り直すので、サイト名のロゴではなく説明を h1 にする */}
+          <h1 className={styles.intro}>{SITE_DESCRIPTION}</h1>
           <DigestCard digest={digest} />
           <p className={styles.hint}>記事にカーソルを合わせると中身をちょっと覗けます</p>
         </div>

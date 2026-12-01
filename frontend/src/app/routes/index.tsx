@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { HomePage, latestDigestMarkdown } from "#/pages/home";
 import { getLatestDigest } from "#/shared/api";
+// バレルは server function も再エクスポートしていて、head の定数のために引き込む必要がないため
+import { category } from "#/shared/api/schemas";
 import { loadLatestDigest } from "#/shared/api/index.server";
 import { AUTHOR_URL, FEED_PATH, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "#/shared/config/site";
 import { RootLayout } from "../layout/root-layout";
@@ -12,6 +14,10 @@ const LINK = [
   `</>; rel="alternate"; type="text/markdown"`,
 ].join(", ");
 
+const TITLE = "Web アプリ開発者が気になった技術や趣味の記事まとめ";
+// 画面のヒーローとカテゴリ一覧に出ている内容だけで書く
+const DESCRIPTION = `${SITE_DESCRIPTION}${category.options.map((c) => `「${c}」`).join("")}のカテゴリに分けて、元の記事へのリンクを並べてます。`;
+
 // ロゴの綴りは z_times.dev だが、検索で引かれるのはドメインの z-times.dev
 const JSON_LD = {
   "@context": "https://schema.org",
@@ -19,13 +25,14 @@ const JSON_LD = {
   name: new URL(SITE_URL).host,
   alternateName: SITE_NAME,
   url: `${SITE_URL}/`,
-  description: SITE_DESCRIPTION,
+  description: DESCRIPTION,
   inLanguage: "ja",
   // 検索の語に使われるので、ページの本文に出ている語だけにする
   keywords: "記事, セキュリティ, AI, ホットトピック",
   author: {
     "@type": "Person",
     name: "Hol1kgmg",
+    jobTitle: "Web アプリ開発者",
     description: "z-times.dev をひとりでやってます。",
     url: AUTHOR_URL,
     sameAs: [AUTHOR_URL],
@@ -55,7 +62,13 @@ export const Route = createFileRoute("/")({
   },
   loader: async () => await getLatestDigest(),
   head: () => ({
-    meta: [{ property: "og:url", content: `${SITE_URL}/` }],
+    meta: [
+      { title: `${TITLE} | ${SITE_NAME}` },
+      { name: "description", content: DESCRIPTION },
+      { property: "og:title", content: TITLE },
+      { property: "og:description", content: DESCRIPTION },
+      { property: "og:url", content: `${SITE_URL}/` },
+    ],
     links: [{ rel: "canonical", href: `${SITE_URL}/` }],
     scripts: [{ type: "application/ld+json", children: JSON.stringify(JSON_LD) }],
   }),
