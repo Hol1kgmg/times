@@ -24,3 +24,6 @@ apm_modules/
 
 # just be-api-doc の生成物
 /.cache/
+
+# apm install が apm.yml の mcp から作る
+/.mcp.json
