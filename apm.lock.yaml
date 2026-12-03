@@ -2950,7 +2950,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:9b8d93af2c587dceab56fcfc8bcc734a7db08ab814c58e07ee11ff6685d98a42
+  content_hash: sha256:6aa5b263a4428fd3cd5cd35aef688b0b4ce4cf782feff243d9648f8763e313be
 mcp_servers:
 - google-developer-knowledge
 mcp_configs:
@@ -2959,7 +2959,7 @@ mcp_configs:
     transport: http
     registry: false
     headers:
-      X-Goog-Api-Key: ${GOOGLE_DEVELOPER_KNOWLEDGE_API_KEY}
+      X-Goog-Api-Key: ${GOOGLE_DEVELOPER_KNOWLEDGE_API_KEY:-}
     url: https://developerknowledge.googleapis.com/mcp
 mcp_target_servers:
   claude:

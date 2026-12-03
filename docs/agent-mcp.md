@@ -14,26 +14,21 @@ Google Cloud・Firebase・Chrome・Google Analytics など、Google の開発者
 
 ### API key を作る
 
-各自の Google Cloud プロジェクトで作る。鍵はリポジトリ・`.env` にコミットしない。
+各自の Google Cloud プロジェクトで、コンソールから作る。鍵はリポジトリ・`.env` にコミットしない。
 
-```sh
-gcloud services enable developerknowledge.googleapis.com --project=PROJECT_ID
-gcloud services api-keys create --project=PROJECT_ID --display-name="DK API Key"
-# 出力の name (projects/.../keys/...) を KEY_NAME に入れ、Developer Knowledge API だけに制限する
-gcloud services api-keys update KEY_NAME --api-target=service=developerknowledge.googleapis.com
-```
-
-コンソールで作るときは、[API を有効化](https://console.cloud.google.com/start/api?id=developerknowledge.googleapis.com)し、認証情報で API キーを作って「キーを制限」で Developer Knowledge API を選ぶ。
+1. [Developer Knowledge API を有効化](https://console.cloud.google.com/start/api?id=developerknowledge.googleapis.com)する
+2. 「API とサービス」→「認証情報」→「認証情報を作成」→「API キー」で鍵を作る
+3. 作った鍵の「キーを制限」で、API の制限に Developer Knowledge API だけを選んで保存する
 
 ### 鍵を渡す
 
-`.mcp.json` は `X-Goog-Api-Key: ${GOOGLE_DEVELOPER_KNOWLEDGE_API_KEY}` を読む。Claude Code を起動するシェルで環境変数を設定する (シェルの設定ファイルなど、リポジトリの外に置く)。
+`.mcp.json` は `X-Goog-Api-Key: ${GOOGLE_DEVELOPER_KNOWLEDGE_API_KEY:-}` を読む。Claude Code を起動するシェルで環境変数を設定する (シェルの設定ファイルなど、リポジトリの外に置く)。
 
 ```sh
 export GOOGLE_DEVELOPER_KNOWLEDGE_API_KEY=...
 ```
 
-未設定でも Claude Code はほかの作業を続けられる (このサーバーだけが使えない)。
+未設定なら空の鍵を送り、このサーバーだけが接続に失敗する。既定値の `:-` を外すと、Claude Code が `.mcp.json` 全体を読み込めなくなる。
 
 ### Codex
 
