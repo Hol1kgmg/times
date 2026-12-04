@@ -4,6 +4,11 @@
 
 設定は `apm.yml` の `dependencies.mcp` に置き、`just apm` が Claude Code 用の `.mcp.json` を作る (`.mcp.json` は生成物なのでコミットしない)。対象は Claude Code だけ (`apm.yml` の `targets`)。
 
+| サーバー | 調べるもの | 鍵 | 普段の状態 |
+|---|---|---|---|
+| `google-developer-knowledge` | Google の製品 | 要る (1Password) | Disable |
+| `mdn` | Web 仕様・ブラウザー互換性 | 要らない | Enable |
+
 ## Google Developer Knowledge MCP
 
 Google Cloud・Firebase・Chrome・Google Analytics など、Google の開発者向け公式ドキュメント (英語・公開分のみ) を検索・取得する。
@@ -57,3 +62,32 @@ claude mcp add --scope local --transport http google-developer-knowledge \
 - `404` / `403 ... has not been used`: プロジェクトで API が有効になっていない
 - `403 PERMISSION_DENIED: API target restriction`: 鍵の制限に Developer Knowledge API が入っていない
 - `429 RESOURCE_EXHAUSTED`: 割り当てを使い切った
+
+## MDN MCP
+
+MDN の Web 技術のドキュメント (HTML・CSS・JavaScript・Web API) とブラウザー互換性データ (BCD) を検索・取得する。鍵も 1Password の承認も要らないので、普段から Enable のままでよい。
+
+- endpoint: `https://mcp.mdn.mozilla.net/` (HTTP)
+- ツール: `search` (ページの検索)、`get-doc` (ページを Markdown で取得。frontmatter に BCD のキーが入る)、`get-compat` (BCD の JSON。キーは `api.fetch` の形)
+- 公式: <https://developer.mozilla.org/en-US/mcp>、<https://github.com/mdn/mcp>
+
+### 実験的なサービスであること
+
+- MDN は実験として運用しており、予告なく止めることがある。止まったら Web の MDN で確かめ、`apm.yml` から外す。
+- 実験の間、MDN は受け取ったクエリを保存する。利用者を特定する情報とは結び付けないとしているが、エージェントに渡した内容がクエリに入りうる。検索語・パスに秘密情報・個人情報 (鍵、メールアドレス、非公開の URL、データベースの中身など) を入れない。
+- 扱いは [Mozilla Websites Privacy Notice](https://www.mozilla.org/en-US/privacy/websites/) と [Acceptable Use Policy](https://www.mozilla.org/en-US/about/legal/acceptable-use/) に従う。
+- `apm.yml` で `X-Moz-1st-Party-Data-Opt-Out: 1` ヘッダーを付け、MDN の first-party の分析から外している。クエリの保存まで止まるとは書かれていないので、上の注意はそのまま守る。
+
+### 動作確認
+
+1. `just apm` の後に Claude Code を起動し直し、`/mcp` で `mdn` が connected になっている
+2. 「MDN MCP で `Promise.withResolvers` のブラウザー対応を調べて」と頼み、`get-compat` (キー `javascript.builtins.Promise.withResolvers`) が各ブラウザーの対応バージョンを返す。`search` と `get-doc` でページの本文が取れる
+
+接続できないときは、次で応答を確かめる。`tools/list` の JSON が返れば、サーバー側は動いている。
+
+```sh
+curl -s -X POST https://mcp.mdn.mozilla.net/ \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -H 'X-Moz-1st-Party-Data-Opt-Out: 1' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
