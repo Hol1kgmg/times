@@ -42,12 +42,12 @@ dependencies:
     .agents/skills/speckit-tasks/SKILL.md: sha256:acfcac20cdf9af065fff3497fb7a2eebe75acbb6bba02abbac7631e0a2d33346
     .agents/skills/speckit-taskstoissues/SKILL.md: sha256:76a6ec1fcc2d4f2f4ae4d1a70e59eca034fd9a3f97c5454094b023ed3da65151
     .claude/rules/frontend-ui-design.md: sha256:ed86264e519721c2a5b394346b2762690983c1e17ecf9edb37ceddea9a1e25fe
-    .claude/rules/official-docs.md: sha256:666943e7511297e38950223e326159f724833fafc8e7dabf58fdcbea51ec6a68
+    .claude/rules/official-docs.md: sha256:20949175b6ec5835188718b1009aabf231dfb8f9489a7fc5e96fd30bafe59dce
     .claude/rules/quality.md: sha256:cfa9b77dd8568b476a528abcb370eb7363735ca853cf417be0613d1868ec7f29
     .claude/rules/typescript-app.md: sha256:170bee6c6e1ccdbf68104d6be76825c891aec05c98190a563992c9632abc9ff8
   source: local
   local_path: ./packages/project
-  content_hash: sha256:f109bed9a6861ec9f93ba5373bdbdfba7be83b6441222d4c05195919833af41c
+  content_hash: sha256:e451749e5eb28a44dab7bf5d4084f80e55f9f738fff1ec0a3adec25842173bab
 - repo_url: _local/template
   name: template
   version: 0.0.0
@@ -2914,7 +2914,7 @@ deployments:
   owners:
   - ./packages/project
   active_owner: ./packages/project
-  content_hash: sha256:666943e7511297e38950223e326159f724833fafc8e7dabf58fdcbea51ec6a68
+  content_hash: sha256:20949175b6ec5835188718b1009aabf231dfb8f9489a7fc5e96fd30bafe59dce
 - kind: project-relative
   target: claude
   value: .claude/rules/orca-worktree.md
@@ -2951,8 +2951,18 @@ deployments:
   - .
   active_owner: .
   content_hash: sha256:76424f027ed169f9d39d9bcc970d49874c2118359bf6844eca7bf634aee9fc5c
+- kind: uri
+  target: mcp
+  value: mdn
+  runtime: claude
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:8bdb5b85028c1124a0c6dcc134f07c9b87b363f0be5de9229e4fc05251ba7ea9
 mcp_servers:
 - google-developer-knowledge
+- mdn
 mcp_configs:
   google-developer-knowledge:
     name: google-developer-knowledge
@@ -2961,6 +2971,14 @@ mcp_configs:
     url: https://developerknowledge.googleapis.com/mcp
     headersHelper: key=$(op read 'op://Personal/Google Developer Knowledge API/credential')
       && printf '{"X-Goog-Api-Key":"%s"}' "$key"
+  mdn:
+    name: mdn
+    transport: http
+    registry: false
+    headers:
+      X-Moz-1st-Party-Data-Opt-Out: '1'
+    url: https://mcp.mdn.mozilla.net/
 mcp_target_servers:
   claude:
   - google-developer-knowledge
+  - mdn
