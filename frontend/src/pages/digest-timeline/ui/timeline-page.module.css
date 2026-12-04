@@ -59,3 +59,25 @@
   backdrop-filter: var(--backdrop-floating);
   box-shadow: var(--shadow-floating);
 }
+
+/* 下端のトーストと重なると隠れるが、片手で届く位置を優先する */
+@media (--narrow) {
+  /* 最後の記事が下端のボタンに隠れたまま読めなくならないよう、ボタンの分だけ下へ送れるようにする */
+  .page {
+    padding-bottom: calc(var(--space-4) * 2 + var(--mobile-bar-height));
+  }
+
+  .searchBar {
+    position: fixed;
+    top: auto;
+    right: var(--space-4);
+    bottom: var(--space-4);
+    height: auto;
+    margin-bottom: 0;
+  }
+
+  .searchButton {
+    width: var(--mobile-bar-height);
+    height: var(--mobile-bar-height);
+  }
+}
