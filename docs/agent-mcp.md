@@ -39,9 +39,15 @@ claude mcp add --scope local --transport http google-developer-knowledge \
 
 公式: <https://code.claude.com/docs/en/mcp> (Use dynamic headers for custom authentication)
 
+### 普段は Disable にしておく
+
+セッションを開くたびに 1Password の承認を求められないよう、`/mcp` で `google-developer-knowledge` を Disable にしておき、使うときだけ Enable にする。Enable にした時点で接続し、承認を求められる。切り替えた状態はプロジェクトごとに `~/.claude.json` に残るので、使い終わったら Disable に戻す。
+
+`MCP_DISCOVERY_CACHE=1` (ツール一覧を保存して初回の呼び出しで接続する) では、起動時の接続と承認は止まらなかった。
+
 ### 動作確認
 
-1. `just apm` の後に Claude Code を起動し、`/mcp` で `google-developer-knowledge` が connected になっている
+1. `just apm` の後に Claude Code を起動し、`/mcp` で `google-developer-knowledge` を Enable にして connected になっている
 2. 「Developer Knowledge MCP で Cloud Run の最小インスタンス数の設定方法を調べて」と頼み、`search_documents` が抜粋を返す。続けて `get_documents` で全文が取れる
 
 エラーの見方:
