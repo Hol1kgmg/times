@@ -23,7 +23,7 @@ import (
 const siteURL = "https://z-times.dev"
 
 // 画像のデザインを変えたら上げる。リーダーや SNS に残った古い画像の URL を切り替えるため
-const imageVersion = 2
+const imageVersion = 3
 
 func (s *Server) GetFeed(ctx context.Context, _ api.GetFeedRequestObject) (api.GetFeedResponseObject, error) {
 	rows, err := s.q.ListFeedDigests(ctx, s.adminLogin)
@@ -57,8 +57,8 @@ func (s *Server) GetFeedImage(ctx context.Context, req api.GetFeedImageRequestOb
 	if err != nil {
 		return nil, err
 	}
-	titles, others := imageTitles(toDigest(db.Digest{ID: id, Status: string(api.DigestStatusPublished)}, rows, true))
-	img, err := feed.Render(formatImageDate(req.EntryDate.Time), titles, others)
+	titles, more := imageTitles(toDigest(db.Digest{ID: id, Status: string(api.DigestStatusPublished)}, rows, true))
+	img, err := feed.Render(formatImageDate(req.EntryDate.Time), titles, more)
 	if err != nil {
 		return nil, err
 	}
@@ -84,7 +84,7 @@ func weekday(t time.Time) rune {
 var categoryOrder = []api.Category{api.CategorySecurity, api.CategoryIT, api.CategoryUI, api.CategoryAI, api.CategoryTools, api.CategoryOther}
 
 // 公開ページと同じ toDigest(public) の Digest から取り、非公開の記事を載せない
-func imageTitles(d api.Digest) ([]string, int) {
+func imageTitles(d api.Digest) ([]string, bool) {
 	var all, hot []string
 	add := func(isHot bool, title *string) {
 		if title == nil {
@@ -110,16 +110,16 @@ func imageTitles(d api.Digest) ([]string, int) {
 	if len(hot) == 0 && len(all) > 0 {
 		shown = all[:1]
 	}
-	return shown, len(all) - len(shown)
+	return shown, len(all) > len(shown)
 }
 
-func imageAlt(label string, titles []string, others int) string {
+func imageAlt(label string, titles []string, more bool) string {
 	var b strings.Builder
 	for _, t := range titles {
 		b.WriteString("「" + t + "」")
 	}
-	if others > 0 {
-		fmt.Fprintf(&b, "ほか%d個の記事", others)
+	if more {
+		b.WriteString("など")
 	}
 	if b.Len() == 0 {
 		return label
@@ -188,8 +188,8 @@ func toRSS(rows []db.ListFeedDigestsRow, articles []db.ListArticlesByDigestsRow)
 		date := r.EntryDate.UTC().Format(time.DateOnly)
 		label := formatEntryDate(r.EntryDate)
 		img := fmt.Sprintf("%s/feed/images/%s.png?v=%d", siteURL, date, imageVersion)
-		titles, others := imageTitles(digests[i])
-		alt := imageAlt(label, titles, others)
+		titles, more := imageTitles(digests[i])
+		alt := imageAlt(label, titles, more)
 		items = append(items, rssItem{
 			Title: label + "の times 投稿が公開されました",
 			Link:  siteURL + "/digest/" + date,

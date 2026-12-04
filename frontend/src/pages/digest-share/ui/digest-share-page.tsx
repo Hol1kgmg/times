@@ -10,7 +10,7 @@ const feedEntryOg = (date: string, imageAlt: string | undefined) => {
   return [
     { property: "og:title", content: `${label}の times 投稿が公開されました` },
     // v は backend の feed.go の imageVersion と揃える。フィードの画像 URL と同じものを指すため
-    { property: "og:image", content: `${SITE_URL}/feed/images/${date}.png?v=2` },
+    { property: "og:image", content: `${SITE_URL}/feed/images/${date}.png?v=3` },
     { property: "og:image:alt", content: imageAlt ?? label },
   ];
 };

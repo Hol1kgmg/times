@@ -4,7 +4,6 @@ package feed
 import (
 	"bytes"
 	_ "embed"
-	"fmt"
 	"image"
 	"image/color"
 	"image/draw"
@@ -48,22 +47,30 @@ const (
 	boxWidth  = width * 90 / 100
 	boxBottom = height * 90 / 100
 
-	dateSize   = 70
+	dateSize   = 91
 	titleSize  = 30
 	othersSize = 24
 	lineHeight = 1.4
 	lineGap    = 16
+	// 日付は line-height 1 で、タイトルの行の上下の余りがないぶん広めに空ける
+	dateGap = lineGap + 28
 )
 
 const MaxTitles = 2
 
 type line struct {
-	text string
-	face font.Face
-	size float64
+	text       string
+	face       font.Face
+	size       float64
+	lineHeight float64
+	gap        float64
+	bold       bool
 }
 
-func Render(date string, titles []string, others int) ([]byte, error) {
+// Klee One は 600 より太い字を持たないので、Storybook の 1px の縁と同じく半 px ずらして重ねて太らせる
+var boldOffsets = []fixed.Point26_6{{}, {X: 32}, {X: -32}, {Y: 32}, {Y: -32}}
+
+func Render(date string, titles []string, more bool) ([]byte, error) {
 	a, err := load()
 	if err != nil {
 		return nil, err
@@ -91,34 +98,37 @@ func Render(date string, titles []string, others int) ([]byte, error) {
 	draw.Draw(img, img.Bounds(), a.base, image.Point{}, draw.Src)
 	d := font.Drawer{Dst: img, Src: image.NewUniform(color.White)}
 
-	d.Face = dateFace
-	m := dateFace.Metrics()
-	d.Dot = fixed.Point26_6{X: fixed.I(boxLeft), Y: (fixed.I(height) + m.Ascent - m.Descent) / 2}
-	d.DrawString(date)
-
-	var lines []line
+	lines := []line{{text: date, face: dateFace, size: dateSize, lineHeight: 1}}
 	for _, t := range titles {
-		lines = append(lines, line{ellipsis(titleFace, drawable(titleFace, t), fixed.I(boxWidth)), titleFace, titleSize})
+		lines = append(lines, line{ellipsis(titleFace, drawable(titleFace, t), fixed.I(boxWidth)), titleFace, titleSize, lineHeight, lineGap, true})
 	}
-	if others > 0 {
-		lines = append(lines, line{fmt.Sprintf("ほか%d個の記事", others), othersFace, othersSize})
+	if more {
+		lines = append(lines, line{text: "など", face: othersFace, size: othersSize, lineHeight: lineHeight, gap: lineGap})
+	}
+	if len(lines) > 1 {
+		lines[1].gap = dateGap
 	}
 	top := float64(boxBottom)
-	for i, l := range lines {
-		top -= l.size * lineHeight
-		if i > 0 {
-			top -= lineGap
-		}
+	for _, l := range lines {
+		top -= l.size*l.lineHeight + l.gap
 	}
 	for _, l := range lines {
 		m := l.face.Metrics()
-		h := l.size * lineHeight
+		h := l.size * l.lineHeight
+		top += l.gap
 		// CSS の line-height と同じく、字の高さの余りを上下に等しく振る
 		half := (fixed.Int26_6(h*64) - m.Ascent - m.Descent) / 2
 		d.Face = l.face
-		d.Dot = fixed.Point26_6{X: fixed.I(boxLeft), Y: fixed.Int26_6(top*64) + half + m.Ascent}
-		d.DrawString(l.text)
-		top += h + lineGap
+		dot := fixed.Point26_6{X: fixed.I(boxLeft), Y: fixed.Int26_6(top*64) + half + m.Ascent}
+		offsets := boldOffsets[:1]
+		if l.bold {
+			offsets = boldOffsets
+		}
+		for _, o := range offsets {
+			d.Dot = dot.Add(o)
+			d.DrawString(l.text)
+		}
+		top += h
 	}
 
 	var buf bytes.Buffer

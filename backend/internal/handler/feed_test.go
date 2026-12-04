@@ -51,12 +51,12 @@ func TestToRSS(t *testing.T) {
 	if first.PubDate != "Tue, 03 Nov 2026 21:04:05 +0900" {
 		t.Errorf("pubDate: got %q", first.PubDate)
 	}
-	if first.Media.URL != "https://z-times.dev/feed/images/2026-10-20.png?v=2" {
+	if first.Media.URL != "https://z-times.dev/feed/images/2026-10-20.png?v=3" {
 		t.Errorf("image: got %q", first.Media.URL)
 	}
 }
 
-// 画像には HOT を並び順に 2 件まで (子の HOT も含む) 載せ、HOT がない日は先頭の記事を載せる。残りは HOT 以外も含めて数える (#294)
+// 画像には HOT を並び順に 2 件まで (子の HOT も含む) 載せ、HOT がない日は先頭の記事を載せる。載せきれない記事があれば「など」を付ける (#294)
 func TestImageTitles(t *testing.T) {
 	title := func(s string) *string { return &s }
 	article := func(s string, hot bool, children ...api.ChildArticle) api.Article {
@@ -67,42 +67,42 @@ func TestImageTitles(t *testing.T) {
 		name     string
 		articles []api.Article
 		titles   []string
-		others   int
+		more     bool
 	}{
 		{"HOT は子も含めて並び順に 2 件まで", []api.Article{
 			article("a", false, child("a1", true)),
 			article("b", true),
 			article("c", true),
-		}, []string{"a1", "b"}, 2},
+		}, []string{"a1", "b"}, true},
 		{"HOT がない日は先頭の記事", []api.Article{
 			article("a", false, child("a1", false)),
 			article("b", false),
-		}, []string{"a"}, 2},
+		}, []string{"a"}, true},
 		{"中身を隠した親は数えない", []api.Article{
 			{Children: []api.ChildArticle{child("x1", false)}},
-		}, []string{"x1"}, 0},
+		}, []string{"x1"}, false},
 		{"HOT がない日の先頭はページで先に見えるカテゴリの記事", []api.Article{
 			{Title: title("other"), Category: api.CategoryOther},
 			{Title: title("security"), Category: api.CategorySecurity},
-		}, []string{"security"}, 1},
-		{"記事がない日は何も載せない", nil, nil, 0},
+		}, []string{"security"}, true},
+		{"記事がない日は何も載せない", nil, nil, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			titles, others := imageTitles(api.Digest{Articles: tt.articles})
-			if !slices.Equal(titles, tt.titles) || others != tt.others {
-				t.Errorf("got %v, %d; want %v, %d", titles, others, tt.titles, tt.others)
+			titles, more := imageTitles(api.Digest{Articles: tt.articles})
+			if !slices.Equal(titles, tt.titles) || more != tt.more {
+				t.Errorf("got %v, %t; want %v, %t", titles, more, tt.titles, tt.more)
 			}
 		})
 	}
 }
 
-// 画像の alt は画像に描いた日付・タイトル・残りの数を読み上げる。記事がなければ日付だけ (#294)
+// 画像の alt は画像に描いた日付・タイトル・「など」を読み上げる。記事がなければ日付だけ (#294)
 func TestImageAlt(t *testing.T) {
-	if got := imageAlt("10月20日(火)", []string{"A", "B"}, 3); got != "10月20日(火)。「A」「B」ほか3個の記事" {
+	if got := imageAlt("10月20日(火)", []string{"A", "B"}, true); got != "10月20日(火)。「A」「B」など" {
 		t.Errorf("with titles: got %q", got)
 	}
-	if got := imageAlt("10月20日(火)", nil, 0); got != "10月20日(火)" {
+	if got := imageAlt("10月20日(火)", nil, false); got != "10月20日(火)" {
 		t.Errorf("empty: got %q", got)
 	}
 }

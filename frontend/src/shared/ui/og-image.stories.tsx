@@ -37,7 +37,7 @@ const OgImage = ({
         color: "#fff",
         fontFamily: '"Klee One"',
         fontWeight: 600,
-        background: `linear-gradient(rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.5)), url(${background}) center / cover`,
+        background: `linear-gradient(rgb(255 255 255 / 0.45), rgb(0 0 0 / 0.5) 50%, rgb(0 0 0 / 0.8)), url(${background}) center / cover`,
       }}
     >
       <img
@@ -47,19 +47,6 @@ const OgImage = ({
         style={{ position: "absolute", top: 16, right: 16, filter: outline }}
         width={336}
       />
-      <p
-        style={{
-          position: "absolute",
-          left: box.left,
-          top: H / 2,
-          translate: "0 -50%",
-          margin: 0,
-          fontSize: 70,
-          lineHeight: 1,
-        }}
-      >
-        {date}
-      </p>
       <div
         style={{
           position: "absolute",
@@ -71,6 +58,7 @@ const OgImage = ({
           gap: 16,
         }}
       >
+        <p style={{ margin: "0 0 28px", fontSize: 91, lineHeight: 1 }}>{date}</p>
         {titles.slice(0, MAX_TITLES).map((t, i) => (
           <p
             // 同じタイトルの記事が並ぶ日もあるので、並び順で見分ける
@@ -79,6 +67,8 @@ const OgImage = ({
               margin: 0,
               fontSize: 30,
               lineHeight: 1.4,
+              // Klee One は 600 より太い字を持たないので、縁で太らせる
+              WebkitTextStroke: "1px #fff",
               whiteSpace: "nowrap",
               overflow: "hidden",
               textOverflow: "ellipsis",
@@ -87,9 +77,7 @@ const OgImage = ({
             {t}
           </p>
         ))}
-        {others > 0 && (
-          <p style={{ margin: 0, fontSize: 24, lineHeight: 1.4 }}>ほか{others}個の記事</p>
-        )}
+        {others > 0 && <p style={{ margin: 0, fontSize: 24, lineHeight: 1.4 }}>など</p>}
       </div>
     </div>
   );
