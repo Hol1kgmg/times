@@ -29,6 +29,13 @@ pre-commit:
       root: "backend/"
       glob: "**/*.{go,sql,yaml,mod,sum}"
       run: go test ./...
+    be-gen-go:
+      glob: "backend/{api/openapi.yaml,api/oapi-codegen.yaml,sqlc.yaml,db/migrations/*.sql,db/queries/*.sql}"
+      # 生成物をステージし忘れると main の CI まで気付けないので、index と比べる
+      run: >-
+        just be-gen-go
+        && git diff --exit-code --stat -- backend/internal/api backend/internal/db
+        && test -z "$(git ls-files -o --exclude-standard -- backend/internal/api backend/internal/db)"
     # dotenvx が .envrc も検査してしまうため、サブディレクトリに限定する
     dotenvx:
       glob: "**/.env*"

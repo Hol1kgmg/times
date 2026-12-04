@@ -17,6 +17,8 @@ permissions:
 
 jobs:
   check:
+    # 人の PR は pre-commit で確かめ、main の push で全件回す (#316)。bot の PR は手元を通らない
+    if: github.event_name != 'pull_request' || github.event.pull_request.user.login == 'dependabot[bot]' || github.head_ref == 'template-sync'
     runs-on: ubuntu-latest
     # jactionlint はバイナリキャッシュが無く、毎回ソースからビルドする
     timeout-minutes: 30

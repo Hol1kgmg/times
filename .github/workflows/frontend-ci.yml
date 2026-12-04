@@ -17,6 +17,8 @@ jobs:
   # flake.lock（Nix 環境）を Node.js バージョンの単一の真実にするための解決ジョブ。
   # 後続ジョブは setup-node にこの出力を渡すため、CI と手元の devShell が乖離しない。
   node-version:
+    # 人の PR は pre-commit で確かめ、main の push で全件回す (#316)。bot の PR は手元を通らない
+    if: github.event_name != 'pull_request' || github.event.pull_request.user.login == 'dependabot[bot]' || github.head_ref == 'template-sync'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
