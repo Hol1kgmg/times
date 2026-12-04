@@ -54,4 +54,4 @@ dependencies:
       registry: false
       transport: http
       url: https://developerknowledge.googleapis.com/mcp
-      headersHelper: printf '{"X-Goog-Api-Key":"%s"}' "$(op read 'op://Personal/Google Developer Knowledge API/credential')"
+      headersHelper: key=$(op read 'op://Personal/Google Developer Knowledge API/credential') && printf '{"X-Goog-Api-Key":"%s"}' "$key"

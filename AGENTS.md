@@ -15,7 +15,7 @@ Setup instructions and basic usage are documented in [README.md](./README.md).
 3. Start implementation
 
 # Official Docs
-Google 製品の API・設定は記憶で判断せず、公式ドキュメントで確かめる ([.claude/rules/official-docs.md](./.claude/rules/official-docs.md)、MCP の設定は [docs/agent-mcp.md](./docs/agent-mcp.md))。
+Google 製品の API・設定は記憶で判断せず、公式ドキュメントで確かめる ([official-docs.instructions.md](./packages/project/.apm/instructions/official-docs.instructions.md)、MCP の設定は [docs/agent-mcp.md](./docs/agent-mcp.md))。
 
 # Comment Policy
 - Code: How

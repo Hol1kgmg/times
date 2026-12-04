@@ -2950,7 +2950,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:2589ee49836e872b259b60bee69ccd63afe3e92aff3295fbb239d97c79de4324
+  content_hash: sha256:76424f027ed169f9d39d9bcc970d49874c2118359bf6844eca7bf634aee9fc5c
 mcp_servers:
 - google-developer-knowledge
 mcp_configs:
@@ -2959,8 +2959,8 @@ mcp_configs:
     transport: http
     registry: false
     url: https://developerknowledge.googleapis.com/mcp
-    headersHelper: printf '{"X-Goog-Api-Key":"%s"}' "$(op read 'op://Personal/Google
-      Developer Knowledge API/credential')"
+    headersHelper: key=$(op read 'op://Personal/Google Developer Knowledge API/credential')
+      && printf '{"X-Goog-Api-Key":"%s"}' "$key"
 mcp_target_servers:
   claude:
   - google-developer-knowledge

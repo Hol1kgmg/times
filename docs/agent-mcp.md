@@ -2,7 +2,7 @@
 
 開発時に AI エージェントが公式ドキュメントを引くための MCP サーバー (issue #284)。本番アプリには組み込まない。
 
-設定は `apm.yml` の `dependencies.mcp` に置き、`just apm` が Claude Code 用の `.mcp.json` を作る (`.mcp.json` は生成物なのでコミットしない)。対象は Claude Code だけ (`apm.yml` の `targets`)。Codex で使うときは下の「Codex」を各自の `~/.codex/config.toml` に書く。
+設定は `apm.yml` の `dependencies.mcp` に置き、`just apm` が Claude Code 用の `.mcp.json` を作る (`.mcp.json` は生成物なのでコミットしない)。対象は Claude Code だけ (`apm.yml` の `targets`)。
 
 ## Google Developer Knowledge MCP
 
@@ -28,7 +28,7 @@ Google Cloud・Firebase・Chrome・Google Analytics など、Google の開発者
 
 - 承認は 10 秒以内に済ませる (Claude Code が helper を打ち切る)
 - helper はプロジェクトのフォルダーを信頼したときだけ動く
-- 鍵を読めなければ鍵なしで接続し、このサーバーだけが失敗する
+- 鍵を読めなければこのサーバーだけが接続に失敗する
 
 別の保管庫・項目に置くときや `op` を使わないときは、同じ名前のサーバーをローカルスコープに足す (プロジェクトの設定より優先される)。
 
@@ -39,20 +39,14 @@ claude mcp add --scope local --transport http google-developer-knowledge \
 
 公式: <https://code.claude.com/docs/en/mcp> (Use dynamic headers for custom authentication)
 
-### Codex
-
-```toml
-[mcp_servers.google-developer-knowledge]
-url = "https://developerknowledge.googleapis.com/mcp"
-env_http_headers = { "X-Goog-Api-Key" = "GOOGLE_DEVELOPER_KNOWLEDGE_API_KEY" }
-```
-
 ### 動作確認
 
 1. `just apm` の後に Claude Code を起動し、`/mcp` で `google-developer-knowledge` が connected になっている
 2. 「Developer Knowledge MCP で Cloud Run の最小インスタンス数の設定方法を調べて」と頼み、`search_documents` が抜粋を返す。続けて `get_documents` で全文が取れる
 
 エラーの見方:
+
+- `Incompatible auth server: does not support dynamic client registration` などの OAuth のエラー: 鍵が送られていない。`op read 'op://Personal/Google Developer Knowledge API/credential'` が通るか (1Password の承認・CLI 連携・項目の場所) を確かめ、`/mcp` で再接続する
 
 - `404` / `403 ... has not been used`: プロジェクトで API が有効になっていない
 - `403 PERMISSION_DENIED: API target restriction`: 鍵の制限に Developer Knowledge API が入っていない
