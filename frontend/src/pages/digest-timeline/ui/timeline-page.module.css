@@ -81,3 +81,12 @@
     height: var(--mobile-bar-height);
   }
 }
+
+/* AI のトグルで全行を計算し直してスマホで遅れる。paint containment がホバーの記事カードを切るので、カードの出ない環境に限る */
+@media not (--hover) {
+  .page > section {
+    content-visibility: auto;
+    /* 1 日分の箱の高さの中央値。見積もりがずれても、描いた後は auto で実際の高さを覚える */
+    contain-intrinsic-size: auto 1000px;
+  }
+}
