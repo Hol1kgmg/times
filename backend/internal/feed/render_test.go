@@ -26,9 +26,9 @@ func changed(t *testing.T, img, base image.Image, r image.Rectangle) bool {
 	return false
 }
 
-// 画像は OG と同じ 1200×630 で、上下中央の左に日付、左下にタイトルと残りの件数が描かれる (specs/010 FR-009、#294)
+// 画像は OG と同じ 1200×630 で、左下に日付・タイトル・「など」が上から順に描かれる (specs/010 FR-009、#294)
 func TestRenderDrawsDateAndTitles(t *testing.T) {
-	out, err := Render("2026.11.27(金)", []string{"記事のタイトル"}, 3)
+	out, err := Render("2026.11.27(金)", []string{"記事のタイトル"}, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,8 +44,8 @@ func TestRenderDrawsDateAndTitles(t *testing.T) {
 	if b := img.Bounds(); b.Dx() != 1200 || b.Dy() != 630 {
 		t.Fatalf("size: got %v", b)
 	}
-	if !changed(t, img, base, image.Rect(60, 280, 400, 350)) {
-		t.Error("no date around the vertical center")
+	if !changed(t, img, base, image.Rect(60, 340, 400, 430)) {
+		t.Error("no date above the title")
 	}
 	if !changed(t, img, base, image.Rect(60, 480, 400, 567)) {
 		t.Error("no title near the bottom left")

@@ -29,7 +29,7 @@ const description =
 const LOGO_PNG = "public/logo.png";
 // 日付と記事のタイトルは backend/internal/feed が描くので、下地は写真とロゴだけにする。配置は shared/ui/og-image.stories.tsx で決めた
 const feedBase = `<!doctype html><body style="margin: 0; width: 1200px; height: 630px;
-  background: linear-gradient(rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.5)), url(file://${path.resolve("scripts/og-bg.jpg")}) center / cover">
+  background: linear-gradient(rgb(255 255 255 / 0.45), rgb(0 0 0 / 0.5) 50%, rgb(0 0 0 / 0.8)), url(file://${path.resolve("scripts/og-bg.jpg")}) center / cover">
 <img src="file://${path.resolve(LOGO_PNG)}" width="336" style="position: absolute; top: 16px; right: 16px;
   filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff)">`;
 const outputs = {
