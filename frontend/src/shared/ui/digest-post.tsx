@@ -19,7 +19,7 @@ import styles from "./digest-post.module.css";
 // 取得先は呼び出し側が決める。公開ページは Digest 内の URL に限り、管理画面は任意の URL を取る
 type LoadPreview = (url: string) => Promise<LinkPreview | null>;
 type Open = (url: string) => void;
-// 渡したときだけ AI のアイコンを置く。shown はホバーできない環境でも出すかどうか
+// 渡したときだけ AI のアイコンを置く。shown はホバーできない環境でも出すかどうかで、祖先の data-ai-shown でも出せる
 interface Ai {
   shown: boolean;
 }
@@ -69,7 +69,7 @@ const ArticleLink = ({
   // タップでもフォーカスは来るので、動かすのはキーボードのフォーカスだけにする
   const pointed = isHovered || (linkFocused && isFocusVisible);
   return (
-    <div className={styles.row} data-ai-shown={ai?.shown === true ? "" : undefined}>
+    <div className={styles.row}>
       <Favicon className={styles.favicon} url={article.url} />
       <span className={thin ? `${styles.text} ${styles.thin}` : styles.text}>
         {repost && <span className={styles.repostMark}>再掲載</span>}
@@ -237,7 +237,11 @@ export const DigestPost = (props: DigestPostProps) => {
     });
   const count = `${countArticles(digest.articles)} 件`;
   return (
-    <div className={styles.root} data-sticky-date={props.stickyDate === true ? "" : undefined}>
+    <div
+      className={styles.root}
+      data-ai-shown={ai?.shown === true ? "" : undefined}
+      data-sticky-date={props.stickyDate === true ? "" : undefined}
+    >
       <div className={styles.divider}>
         <h2 className={styles.center} id={headingId}>
           {/* 年明けをまたぐと、サーバーとブラウザで今年かどうかの判定が分かれうる */}

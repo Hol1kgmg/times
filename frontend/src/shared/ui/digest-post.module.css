@@ -80,8 +80,9 @@
 }
 
 /* タップでもフォーカスは来るので、:focus-within ではなくキーボードのフォーカスだけを見る */
+/* 出すかどうかは祖先の属性で見る。行ごとに付けると、切り替えるたびに全行を描き直すことになる */
 .row:is(
-  [data-ai-shown],
+  [data-ai-shown] *,
   :has(
     .zone[data-hovered],
     .zone [data-focus-visible],
