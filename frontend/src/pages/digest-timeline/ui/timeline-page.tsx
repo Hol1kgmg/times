@@ -1,6 +1,15 @@
 import { getRouteApi, useRouteContext } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { ReactNode } from "react";
 import { Button } from "react-aria-components";
 import { flushSync } from "react-dom";
@@ -24,6 +33,21 @@ import { TimelineSearch } from "./timeline-search";
 import styles from "./timeline-page.module.css";
 
 const route = getRouteApi("/_shell/timeline");
+
+// トグルは日付ごとに置くが、状態はページの全日付で共有する
+const AiShown = createContext<readonly [boolean, (shown: boolean) => void] | undefined>(undefined);
+
+const SharedAiToggle = () => {
+  const state = use(AiShown);
+  if (state === undefined) {
+    throw new Error("SharedAiToggle は AiShown の中で使う");
+  }
+  const [shown, setShown] = state;
+  return <AiToggle isSelected={shown} onChange={setShown} />;
+};
+
+// 出し入れは .page の data-ai-shown で切り替え、押すたびに全記事行を描き直さない
+const aiByPage = { shown: false };
 
 // SSR では文字列にして <script> で流すので、外の変数を参照しない
 const scrollToDate = (date: string | null) => {
@@ -112,8 +136,28 @@ export const TimelineView = ({ first, date, admin }: ViewProps) => {
   const [timeline, setTimeline] = useState(() => startTimeline(first));
   const { digests, olderDone, newerDone } = timeline;
   const [aiShown, setAiShown] = useState(false);
+  const ai = useMemo(() => [aiShown, setAiShown] as const, [aiShown]);
   const [searching, setSearching] = useState(false);
   const picked = useRef<TitleHit>(undefined);
+
+  const posts = useMemo(
+    () =>
+      digests.map((d) => (
+        <section key={d.id} aria-labelledby={`digest-${d.id}`} id={`date-${d.entryDate}`}>
+          <DigestPost
+            action={<SharedAiToggle />}
+            ai={aiByPage}
+            digest={d}
+            headingId={`digest-${d.id}`}
+            loadPreview={loadPreview}
+            stickyDate
+            onAsk={reportAskAi(d.entryDate)}
+            onOpen={reportArticleOpen(d.entryDate)}
+          />
+        </section>
+      )),
+    [digests, loadPreview],
+  );
 
   useLayoutEffect(() => {
     scrollToDate(date ?? null);
@@ -151,7 +195,7 @@ export const TimelineView = ({ first, date, admin }: ViewProps) => {
     );
   }
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-ai-shown={aiShown ? "" : undefined}>
       <div className={styles.searchBar}>
         <Button
           aria-label="読み込んだ記事を探す"
@@ -185,20 +229,7 @@ export const TimelineView = ({ first, date, admin }: ViewProps) => {
         {/* 範囲より古い Digest があるかは分からないので、遡れないことではなく範囲の決まりを伝える */}
         {olderDone && admin === undefined && "見られるのは最新から 1 か月分です"}
       </Edge>
-      {digests.map((d) => (
-        <section key={d.id} aria-labelledby={`digest-${d.id}`} id={`date-${d.entryDate}`}>
-          <DigestPost
-            action={<AiToggle isSelected={aiShown} onChange={setAiShown} />}
-            ai={{ shown: aiShown }}
-            digest={d}
-            headingId={`digest-${d.id}`}
-            loadPreview={loadPreview}
-            stickyDate
-            onAsk={reportAskAi(d.entryDate)}
-            onOpen={reportArticleOpen(d.entryDate)}
-          />
-        </section>
-      ))}
+      <AiShown value={ai}>{posts}</AiShown>
       {!newerDone && <Edge edge={newer} />}
       {/* SSR の HTML は hydration まで先頭で描かれ、古い日付を見せてから飛ぶので、描く前に動かす */}
       <script
