@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { TIMELINE_PAGE_SIZE } from "#/shared/api";
-import type { Digest, TimelineNotice } from "#/shared/api";
+import type { Category, Digest, TimelineNotice } from "#/shared/api";
 
 const isoDate = z.iso.date();
 
@@ -37,6 +37,26 @@ export const appendNewer = (timeline: Timeline, page: Digest[]): Timeline => ({
   digests: [...timeline.digests, ...page.toReversed()],
   newerDone: page.length < TIMELINE_PAGE_SIZE,
 });
+
+export interface TitleHit {
+  entryDate: string;
+  url: string;
+  title: string;
+  category: Category;
+}
+
+export const findByTitle = (digests: Digest[], q: string): TitleHit[] => {
+  const needle = q.trim().toLowerCase();
+  if (needle === "") {
+    return [];
+  }
+  return digests.toReversed().flatMap(({ entryDate, articles }) =>
+    articles
+      .flatMap((a) => (a.concealed === true ? a.children : [a, ...a.children]))
+      .filter((a) => a.title.toLowerCase().includes(needle))
+      .map(({ url, title, category }) => ({ entryDate, url, title, category })),
+  );
+};
 
 export const noticeMessage: Record<TimelineNotice | "unreadable", string> = {
   unreadable: "日付は YYYY-MM-DD の形で入れてください。最新の記事を表示してます",

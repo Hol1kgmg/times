@@ -15,9 +15,12 @@ import {
 import type { AdminViewer } from "#/shared/auth";
 import { AiToggle } from "#/shared/ui/ai-toggle";
 import { DigestPost } from "#/shared/ui/digest-post";
+import { searchIcon } from "#/shared/ui/icons/search";
+import { LineIcon } from "#/shared/ui/icons/line-icon";
 import { toast } from "#/shared/ui/toast";
 import { appendNewer, noticeMessage, prependOlder, startTimeline } from "../model/timeline";
-import type { Timeline } from "../model/timeline";
+import type { Timeline, TitleHit } from "../model/timeline";
+import { TimelineSearch } from "./timeline-search";
 import styles from "./timeline-page.module.css";
 
 const route = getRouteApi("/_shell/timeline");
@@ -30,6 +33,15 @@ const scrollToDate = (date: string | null) => {
   } else {
     target.scrollIntoView();
   }
+};
+
+const moveTo = ({ entryDate, url }: TitleHit) => {
+  const link = document.querySelector<HTMLElement>(
+    `#date-${entryDate} a[href="${CSS.escape(url)}"]`,
+  );
+  link?.focus({ preventScroll: true });
+  // 上端に止まる日付のピルと検索ボタンに隠れないよう中ほどへ
+  link?.scrollIntoView({ block: "center" });
 };
 
 type EdgeStatus = "idle" | "loading" | "error";
@@ -100,6 +112,8 @@ export const TimelineView = ({ first, date, admin }: ViewProps) => {
   const [timeline, setTimeline] = useState(() => startTimeline(first));
   const { digests, olderDone, newerDone } = timeline;
   const [aiShown, setAiShown] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const picked = useRef<TitleHit>(undefined);
 
   useLayoutEffect(() => {
     scrollToDate(date ?? null);
@@ -138,6 +152,35 @@ export const TimelineView = ({ first, date, admin }: ViewProps) => {
   }
   return (
     <div className={styles.page}>
+      <div className={styles.searchBar}>
+        <Button
+          aria-label="読み込んだ記事を探す"
+          className={styles.searchButton}
+          onPress={() => {
+            setSearching(true);
+          }}
+        >
+          <LineIcon d={searchIcon} size={20} />
+        </Button>
+      </div>
+      {searching && (
+        <TimelineSearch
+          digests={digests}
+          onClose={() => {
+            // FocusScope が外れる前に移すと引き戻され、rAF で開くボタンへ戻された後だと上端へスクロールが引かれる
+            flushSync(() => {
+              setSearching(false);
+            });
+            if (picked.current !== undefined) {
+              moveTo(picked.current);
+              picked.current = undefined;
+            }
+          }}
+          onPick={(hit) => {
+            picked.current = hit;
+          }}
+        />
+      )}
       <Edge edge={older}>
         {/* 範囲より古い Digest があるかは分からないので、遡れないことではなく範囲の決まりを伝える */}
         {olderDone && admin === undefined && "見られるのは最新から 1 か月分です"}

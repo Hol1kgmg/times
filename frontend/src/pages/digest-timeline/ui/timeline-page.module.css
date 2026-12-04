@@ -36,3 +36,26 @@
 .edge:not([data-error]) .retry {
   visibility: hidden;
 }
+
+/* 高さを取らずに日付のピルと同じ高さで止め、下の投稿を押し下げない。.page の gap も打ち消す */
+.searchBar {
+  position: sticky;
+  top: calc(var(--header-offset) + var(--space-2));
+  /* 止まった日付のピル (z-index: 1) と重なっても上に出す */
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  height: 0;
+  margin-bottom: calc(var(--space-4) * -1);
+}
+
+.searchButton {
+  composes: icon-button from global;
+  justify-content: center;
+  height: max-content;
+  padding: var(--space-1);
+  border-radius: 9999px;
+  background: var(--color-surface-floating);
+  backdrop-filter: var(--backdrop-floating);
+  box-shadow: var(--shadow-floating);
+}
