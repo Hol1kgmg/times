@@ -1,5 +1,5 @@
 lockfile_version: '1'
-apm_version: 0.35.0
+apm_version: 0.34.0
 dependencies:
 - repo_url: _local/project
   name: project-local
@@ -47,7 +47,6 @@ dependencies:
     .claude/rules/typescript-app.md: sha256:170bee6c6e1ccdbf68104d6be76825c891aec05c98190a563992c9632abc9ff8
   source: local
   local_path: ./packages/project
-  content_hash: sha256:8cdf65bb17fc12ab4b2e77b63f714cde245fb3556891990a2653574f8ca4651c
 - repo_url: _local/template
   name: template
   version: 0.0.0
@@ -65,7 +64,6 @@ dependencies:
     .agents/skills/template-sync-review/SKILL.md: sha256:deda8f9dfa60bd112fd51e50192cf049ab10f95bd0871adcd3bf2681a747c47a
   source: local
   local_path: ./packages/template
-  content_hash: sha256:20bb8c95e9bc282a0def2bc61dfed53870a416f48de995938f2d3f8562e2f403
 - repo_url: addyosmani/web-quality-skills
   name: accessibility
   host: github.com
@@ -443,7 +441,7 @@ dependencies:
 - repo_url: google/skills
   name: google-cloud-recipe-auth
   host: github.com
-  resolved_commit: 4bb21ebfa085f6307d5d62bc21765e1d3433f11d
+  resolved_commit: 65da4bfd8ff33d3be421deb219fb50501c09a826
   resolved_ref: main
   version: unknown
   virtual_path: skills/cloud/google-cloud-recipe-auth
@@ -456,7 +454,7 @@ dependencies:
   deployed_file_hashes:
     .agents/skills/google-cloud-recipe-auth/SKILL.md: sha256:ecc4a5a8b52de9962633abda668b38dcf88036058b7d89e582db5bee650d0a28
     .agents/skills/google-cloud-recipe-auth/references/attribution.md: sha256:088a215373cfef7827688fc5f1e99c902d24616614cb978c0b0abf172480fb86
-  content_hash: sha256:629c53c381539c2306b968db858522407aadb0156870570b2ce18963237f27c5
+  content_hash: sha256:46cc8f2256d61a5c8d9c624ef5ffcb663cb85f0f842d2938836c642874f207c9
 - repo_url: googlechromelabs/webmcp-tools
   materialization_repo_url: GoogleChromeLabs/webmcp-tools
   name: build-webmcp-tools
@@ -2950,7 +2948,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:76424f027ed169f9d39d9bcc970d49874c2118359bf6844eca7bf634aee9fc5c
+  content_hash: null
 - kind: uri
   target: mcp
   value: mdn
@@ -2959,7 +2957,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:8bdb5b85028c1124a0c6dcc134f07c9b87b363f0be5de9229e4fc05251ba7ea9
+  content_hash: null
 mcp_servers:
 - google-developer-knowledge
 - mdn
