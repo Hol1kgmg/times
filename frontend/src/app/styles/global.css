@@ -141,6 +141,11 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* WebKit 既定のクリアボタンはトークン外の青で描かれ、色を差し替えられない */
+input[type="search"]::-webkit-search-cancel-button {
+  appearance: none;
+}
+
 /* RAC はホバーや開閉でもフォーカスを移し、ブラウザがそれを :focus-visible と見なすので、部品の判定に従う */
 [data-rac]:not([data-focus-visible]) {
   outline: none;

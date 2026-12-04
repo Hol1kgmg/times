@@ -110,6 +110,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+export const Searching: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "読み込んだ記事を探す" }));
+  },
+};
 export const Empty: Story = {
   args: { first: { digests: [], olderDone: true, newerDone: true } },
 };

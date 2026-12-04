@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { digest, TIMELINE_PAGE_SIZE } from "#/shared/api";
-import { appendNewer, prependOlder, timelineSearch } from "./timeline";
+import { appendNewer, findByTitle, prependOlder, timelineSearch } from "./timeline";
 
 describe("the date in the timeline URL", () => {
   it("opens without a date and marks it unreadable instead of failing to open", () => {
@@ -47,5 +47,63 @@ describe(appendNewer, () => {
       olderDone: true,
       newerDone: true,
     });
+  });
+});
+
+const flags = { hot: false, repost: false, hidden: false, originalStatus: "published" } as const;
+const child = (n: number, title: string) => ({
+  ...flags,
+  id: `1b2a2f3e-0000-4000-8000-${String(n).padStart(12, "0")}`,
+  category: "IT系",
+  title,
+  url: `https://example.com/${n}`,
+});
+const parent = (n: number, title: string, children: ReturnType<typeof child>[] = []) => ({
+  ...child(n, title),
+  listed: true,
+  children,
+});
+const posted = (n: number, articles: unknown[]) => digest.parse({ ...day(n), articles });
+
+describe(findByTitle, () => {
+  it("matches part of a title regardless of letter case", () => {
+    const digests = [posted(1, [parent(1, "TypeScript 7 released"), parent(2, "Rust news")])];
+    expect(findByTitle(digests, "typescript").map((h) => h.url)).toStrictEqual([
+      "https://example.com/1",
+    ]);
+  });
+
+  it("matches child articles but not concealed parents", () => {
+    const concealed = { ...parent(1, ""), concealed: true, children: [child(2, "React tips")] };
+    const digests = [posted(1, [concealed, parent(3, "React docs", [child(4, "React hooks")])])];
+    expect(findByTitle(digests, "react").map((h) => h.url)).toStrictEqual([
+      "https://example.com/2",
+      "https://example.com/3",
+      "https://example.com/4",
+    ]);
+  });
+
+  it("finds nothing for a blank query", () => {
+    expect(findByTitle([posted(1, [parent(1, "a b")])], "  ")).toStrictEqual([]);
+  });
+
+  it("lists newer dates first", () => {
+    const digests = [posted(1, [parent(1, "Go")]), posted(2, [parent(2, "Go")])];
+    expect(findByTitle(digests, "go").map((h) => h.entryDate)).toStrictEqual([
+      "2026-10-02",
+      "2026-10-01",
+    ]);
+  });
+
+  it("finds articles of digests loaded at either edge, and not of digests not loaded", () => {
+    const start = { digests: [posted(5, [parent(5, "Deno")])], olderDone: false, newerDone: false };
+    const loaded = appendNewer(prependOlder(start, [posted(4, [parent(4, "Deno")])]), [
+      posted(6, [parent(6, "Deno")]),
+    ]);
+    expect(findByTitle(loaded.digests, "deno").map((h) => h.entryDate)).toStrictEqual([
+      "2026-10-06",
+      "2026-10-05",
+      "2026-10-04",
+    ]);
   });
 });
