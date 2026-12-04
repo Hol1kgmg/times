@@ -125,9 +125,10 @@
   color: var(--color-text-muted);
 }
 
+/* flex の子の先頭の空白は詰められ、URL と区切りの間だけ空かなくなる */
 .metaRest {
   flex-shrink: 0;
-  white-space: nowrap;
+  white-space: pre;
 }
 
 .item[data-blocked] .meta {
