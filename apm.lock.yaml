@@ -41,13 +41,13 @@ dependencies:
     .agents/skills/speckit-specify/SKILL.md: sha256:42fe016b9183bb8fa7ce7c65e04ea8d382f7f2abfc94849aeead999247675886
     .agents/skills/speckit-tasks/SKILL.md: sha256:acfcac20cdf9af065fff3497fb7a2eebe75acbb6bba02abbac7631e0a2d33346
     .agents/skills/speckit-taskstoissues/SKILL.md: sha256:76a6ec1fcc2d4f2f4ae4d1a70e59eca034fd9a3f97c5454094b023ed3da65151
-    .claude/rules/frontend-ui-design.md: sha256:59ea36db08502add3150349a08d2f2e511a4707e2a52dfc7606039ee95b7d103
+    .claude/rules/frontend-ui-design.md: sha256:ed86264e519721c2a5b394346b2762690983c1e17ecf9edb37ceddea9a1e25fe
     .claude/rules/official-docs.md: sha256:666943e7511297e38950223e326159f724833fafc8e7dabf58fdcbea51ec6a68
     .claude/rules/quality.md: sha256:cfa9b77dd8568b476a528abcb370eb7363735ca853cf417be0613d1868ec7f29
     .claude/rules/typescript-app.md: sha256:170bee6c6e1ccdbf68104d6be76825c891aec05c98190a563992c9632abc9ff8
   source: local
   local_path: ./packages/project
-  content_hash: sha256:3942f853ba56fc1957aa9e69d0a0ff3f725cafb04fca082ca34f5542eba6d6d4
+  content_hash: sha256:f109bed9a6861ec9f93ba5373bdbdfba7be83b6441222d4c05195919833af41c
 - repo_url: _local/template
   name: template
   version: 0.0.0
@@ -2905,7 +2905,7 @@ deployments:
   owners:
   - ./packages/project
   active_owner: ./packages/project
-  content_hash: sha256:59ea36db08502add3150349a08d2f2e511a4707e2a52dfc7606039ee95b7d103
+  content_hash: sha256:ed86264e519721c2a5b394346b2762690983c1e17ecf9edb37ceddea9a1e25fe
 - kind: project-relative
   target: claude
   value: .claude/rules/official-docs.md
