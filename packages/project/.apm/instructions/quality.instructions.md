@@ -74,4 +74,4 @@ just fe-test-e2e       # サーバー関数と backend の受け渡し・SQL・�
 - 新しい画面: route + page + サーバー関数 (zod)。e2e は新しいつながりを作ったときだけ 1 本。
 - 新しい業務ルール: DB 制約 (可能なら) + handler のエラー写像 + そのテスト。
 - テストが落ちたまま、または飛ばしたまま報告しない。落ちたら出力を添えて報告する。
-- 人が出す PR では CI が回らない (Dependabot と template-sync の PR だけ回る)。PR の時点で確かめるのは上のコマンドと pre-commit だけで、CI の全件は main への push で回る。`build`・`db-doc`・`nix flake check` は main で初めて回るので、ビルド設定・マイグレーション・flake を触ったときは手元で `just fe-build` / `just db-doc` / `nix flake check` も回す。
+- 人が出す PR では CI が回らない (Dependabot と template-sync の PR だけ回る)。PR の時点で確かめるのは上のコマンドと pre-commit だけで、CI の全件は main への push で回る。生成物 (`be-gen-go`)・`db-doc`・`just lint-actions`・`apm install --frozen` は該当するファイルをステージしたときに pre-commit が確かめる (`db-doc` は Docker が要る)。`build` と `nix flake check` は main で初めて回るので、ビルド設定・flake を触ったときは手元で `just fe-build` / `nix flake check` も回す。
