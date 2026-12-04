@@ -48,11 +48,10 @@ dependencies:
     # adr/frontend/0014 の次の段階のツール設計用
     - GoogleChromeLabs/webmcp-tools/webmcp-skills/skills/build-webmcp-tools#main
 
-  # 派生先が管理。鍵はコミットせず各自の環境変数から読む（docs/agent-mcp.md）
+  # 派生先が管理。鍵はコミットせず接続時に 1Password から読む（docs/agent-mcp.md）
   mcp:
     - name: google-developer-knowledge
       registry: false
       transport: http
       url: https://developerknowledge.googleapis.com/mcp
-      headers:
-        X-Goog-Api-Key: ${GOOGLE_DEVELOPER_KNOWLEDGE_API_KEY:-}
+      headersHelper: printf '{"X-Goog-Api-Key":"%s"}' "$(op read 'op://Personal/Google Developer Knowledge API/credential')"

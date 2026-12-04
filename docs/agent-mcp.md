@@ -22,13 +22,22 @@ Google Cloud・Firebase・Chrome・Google Analytics など、Google の開発者
 
 ### 鍵を渡す
 
-`.mcp.json` は `X-Goog-Api-Key: ${GOOGLE_DEVELOPER_KNOWLEDGE_API_KEY:-}` を読む。Claude Code を起動するシェルで環境変数を設定する (シェルの設定ファイルなど、リポジトリの外に置く)。
+鍵は 1Password の `op://Personal/Google Developer Knowledge API/credential` に入れる。1Password アプリの設定で CLI 連携を有効にしておく。
+
+`.mcp.json` の `headersHelper` が、Claude Code の接続時 (セッション開始・再接続・401 / 403 の後) にだけ `op read` で鍵を読む。シェルの読み込みのたびに 1Password の承認を求めないため、また鍵を環境変数に置いて Claude Code が実行するコマンドに渡さないため。
+
+- 承認は 10 秒以内に済ませる (Claude Code が helper を打ち切る)
+- helper はプロジェクトのフォルダーを信頼したときだけ動く
+- 鍵を読めなければ鍵なしで接続し、このサーバーだけが失敗する
+
+別の保管庫・項目に置くときや `op` を使わないときは、同じ名前のサーバーをローカルスコープに足す (プロジェクトの設定より優先される)。
 
 ```sh
-export GOOGLE_DEVELOPER_KNOWLEDGE_API_KEY=...
+claude mcp add --scope local --transport http google-developer-knowledge \
+  https://developerknowledge.googleapis.com/mcp --header "X-Goog-Api-Key: $KEY"
 ```
 
-未設定なら空の鍵を送り、このサーバーだけが接続に失敗する。既定値の `:-` を外すと、Claude Code が `.mcp.json` 全体を読み込めなくなる。
+公式: <https://code.claude.com/docs/en/mcp> (Use dynamic headers for custom authentication)
 
 ### Codex
 
