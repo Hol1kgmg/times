@@ -69,7 +69,8 @@
             pkgs.oapi-codegen
             pkgs.tbls
             pkgs.redocly
-            # pkgs.google-cloud-sdk # ビルドが重かったので、一旦コメントアウト
+            # devenv-nixpkgs 版は cache.nixos.org に無くソースからビルドになるため
+            nixpkgs-unstable.legacyPackages.${system}.google-cloud-sdk
           ];
 
           shellHook = ''

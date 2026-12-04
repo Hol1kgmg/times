@@ -168,3 +168,4 @@ just update    # flake.lock を更新して検証する
 - 管理者ログインの運用（GitHub OAuth App、環境変数、失効）: [docs/admin-login.md](docs/admin-login.md)
 - 公開ページの用語と文章（内部名の言い換え、文体）: [docs/product/user-facing-language.md](docs/product/user-facing-language.md)
 - 動作確認とテストの手引き（ポート、e2e の結果の見方、DB と API の確認）: [docs/testing.md](docs/testing.md)
+- 開発用 AI エージェントの MCP（Google Developer Knowledge の鍵の作り方と動作確認）: [docs/agent-mcp.md](docs/agent-mcp.md)

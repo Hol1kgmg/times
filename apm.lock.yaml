@@ -27,6 +27,7 @@ dependencies:
   - .agents/skills/speckit-taskstoissues
   - .agents/skills/speckit-taskstoissues/SKILL.md
   - .claude/rules/frontend-ui-design.md
+  - .claude/rules/official-docs.md
   - .claude/rules/quality.md
   - .claude/rules/typescript-app.md
   deployed_file_hashes:
@@ -41,11 +42,12 @@ dependencies:
     .agents/skills/speckit-tasks/SKILL.md: sha256:acfcac20cdf9af065fff3497fb7a2eebe75acbb6bba02abbac7631e0a2d33346
     .agents/skills/speckit-taskstoissues/SKILL.md: sha256:76a6ec1fcc2d4f2f4ae4d1a70e59eca034fd9a3f97c5454094b023ed3da65151
     .claude/rules/frontend-ui-design.md: sha256:59ea36db08502add3150349a08d2f2e511a4707e2a52dfc7606039ee95b7d103
+    .claude/rules/official-docs.md: sha256:666943e7511297e38950223e326159f724833fafc8e7dabf58fdcbea51ec6a68
     .claude/rules/quality.md: sha256:3507723db6b2abb8f1950027308b7052c99279a04726b54fce4467b934853122
     .claude/rules/typescript-app.md: sha256:170bee6c6e1ccdbf68104d6be76825c891aec05c98190a563992c9632abc9ff8
   source: local
   local_path: ./packages/project
-  content_hash: sha256:4861d8519acce30a9e0271890edbd31535c70deb6fd458e0859cafa617bb1427
+  content_hash: sha256:f137a473da480cd8e6627996f7f45f80ffc7b9e8d66915b3e086d121970210ff
 - repo_url: _local/template
   name: template
   version: 0.0.0
@@ -2906,6 +2908,15 @@ deployments:
   content_hash: sha256:59ea36db08502add3150349a08d2f2e511a4707e2a52dfc7606039ee95b7d103
 - kind: project-relative
   target: claude
+  value: .claude/rules/official-docs.md
+  runtime: null
+  scope: project
+  owners:
+  - ./packages/project
+  active_owner: ./packages/project
+  content_hash: sha256:666943e7511297e38950223e326159f724833fafc8e7dabf58fdcbea51ec6a68
+- kind: project-relative
+  target: claude
   value: .claude/rules/orca-worktree.md
   runtime: null
   scope: project
@@ -2931,3 +2942,25 @@ deployments:
   - ./packages/project
   active_owner: ./packages/project
   content_hash: sha256:170bee6c6e1ccdbf68104d6be76825c891aec05c98190a563992c9632abc9ff8
+- kind: uri
+  target: mcp
+  value: google-developer-knowledge
+  runtime: claude
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: sha256:76424f027ed169f9d39d9bcc970d49874c2118359bf6844eca7bf634aee9fc5c
+mcp_servers:
+- google-developer-knowledge
+mcp_configs:
+  google-developer-knowledge:
+    name: google-developer-knowledge
+    transport: http
+    registry: false
+    url: https://developerknowledge.googleapis.com/mcp
+    headersHelper: key=$(op read 'op://Personal/Google Developer Knowledge API/credential')
+      && printf '{"X-Goog-Api-Key":"%s"}' "$key"
+mcp_target_servers:
+  claude:
+  - google-developer-knowledge
