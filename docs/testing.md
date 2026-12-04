@@ -196,6 +196,12 @@ just fe-typecheck
 just fe-test-e2e       # サーバー関数と backend の受け渡し・SQL・セッションと Cookie に触れたとき
 ```
 
-- pre-commit (lefthook) は lint、markuplint、typecheck、Vitest、gofmt、go vet、go test、gitleaks を実行する。
-- e2e と `be-gen` の差分確認は pre-commit に含まれない。e2e は CI でも実行されないので、手元で回す。
+- pre-commit (lefthook) は lint、markuplint、typecheck、Vitest、gofmt、go vet、go test、gitleaks を実行する。次のファイルをステージしたときは、それぞれの確認も回す。
+  - OpenAPI・sqlc の設定・SQL・生成物: index を一時ディレクトリに出して `be-gen-go` を回し、生成物 (`backend/internal/api`・`internal/db`) がステージした内容と違えば止める。
+  - マイグレーション・`.tbls.yml`・`docs/schema`: `just db-doc` で作り直し、`docs/schema` に差分が出たら止める。DB を起動するので Docker が要る。
+  - workflow・`actions.lock`・`dependabot.yml`: `just lint-actions`。
+  - `apm.yml`・`apm.lock.yaml`・`packages/project/.apm`: `apm install --frozen`。
+- e2e と frontend の `openapi.gen.ts` の生成は pre-commit に含まれない。e2e は CI でも実行されないので、手元で回す。
+- 人が出す PR では `ci` / `frontend-ci` / `backend-ci` のジョブは skip され、main への push で全件回る (#316)。Dependabot と template-sync の PR は手元の pre-commit を通らないので、PR でも回る。PR のブランチで回したいときは Actions の画面から `workflow_dispatch` で起動する。
+- main で初めて回るのは frontend の `build` と `nix flake check`。ビルド設定・flake を触ったときは手元でも回す。main の CI が落ちたら、GitHub の通知を見て直す PR をすぐ出す。
 - `just fe-lint-markup` は既存の `__root.tsx` への指摘で落ちる。

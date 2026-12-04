@@ -29,6 +29,31 @@ pre-commit:
       root: "backend/"
       glob: "**/*.{go,sql,yaml,mod,sum}"
       run: go test ./...
+    be-gen-go:
+      glob: "backend/{api/openapi.yaml,api/oapi-codegen.yaml,sqlc.yaml,db/migrations/*.sql,db/queries/*.sql,internal/api/**,internal/db/**}"
+      # 作業ツリーで生成すると並列の go vet / go test が書きかけを読み、未ステージ分も混ざるので、index を一時ディレクトリに出して生成し比べる
+      run: |
+        command -v oapi-codegen >/dev/null && command -v sqlc >/dev/null || { echo "oapi-codegen / sqlc が見つからない。nix の devShell (direnv) の中でコミットする" >&2; exit 1; }
+        tmp=$(mktemp -d) && trap 'rm -rf "$tmp"' EXIT
+        git ls-files -- .gitignore backend | git checkout-index --stdin --prefix="$tmp/"
+        (cd "$tmp/backend" && oapi-codegen -config api/oapi-codegen.yaml api/openapi.yaml && sqlc generate) || exit 1
+        g() { git --git-dir="$(git rev-parse --absolute-git-dir)" --work-tree="$tmp" -C "$tmp" "$@"; }
+        g diff --exit-code --stat -- backend/internal/api backend/internal/db || exit 1
+        untracked=$(g ls-files -o --exclude-standard -- backend/internal/api backend/internal/db)
+        [ -z "$untracked" ] || { echo "ステージされていない生成物: $untracked" >&2; exit 1; }
+    db-doc:
+      glob: "{backend/db/migrations/*.sql,.tbls.yml,docs/schema/**}"
+      # main の CI の tbls diff まで気付けないので、作り直して docs/schema の差分を見る。DB を起動するので Docker が要る
+      run: >-
+        just db-doc
+        && git diff --exit-code --stat -- docs/schema
+        && test -z "$(git ls-files -o --exclude-standard -- docs/schema)"
+    lint-actions:
+      glob: ".github/{workflows/**,actions.lock,dependabot.yml}"
+      run: just lint-actions
+    apm-frozen:
+      glob: "{apm.yml,apm.lock.yaml,packages/project/.apm/**}"
+      run: apm install --frozen
     # dotenvx が .envrc も検査してしまうため、サブディレクトリに限定する
     dotenvx:
       glob: "**/.env*"
