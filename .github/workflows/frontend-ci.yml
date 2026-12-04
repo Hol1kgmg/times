@@ -50,7 +50,7 @@ jobs:
         with:
           # pnpm のバージョンはルート package.json の packageManager が唯一の定義箇所
           package_json_file: package.json
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{ needs.node-version.outputs.version }}
           cache: pnpm
