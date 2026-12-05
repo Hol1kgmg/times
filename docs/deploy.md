@@ -73,9 +73,11 @@ Cloud Build → リポジトリ で GitHub の `Hol1kgmg/times` を接続する 
 
 | 項目 | 値 | 確かめる場所 |
 |---|---|---|
-| Cloud Run の最大インスタンス数 | 3 (1 vCPU、256 MiB) | Cloud Run → `times-api` → 新しいリビジョンの編集とデプロイ → スケーリング |
-| Cloud SQL の `max_connections` | 25 (フラグなし。1 vCPU・628.74 MB のマシンの既定値) | Cloud SQL → `times-db` → 概要 (マシンタイプ) とフラグ |
+| Cloud Run の最大インスタンス数 | 3 (サービス単位。1 vCPU、256 MiB) | Cloud Run → `times-api` → スケーリング → サービスのスケーリング |
+| Cloud SQL の `max_connections` | 25 (フラグなし。db-f1-micro (1 vCPU・628.74 MB) の既定値) | Cloud SQL → `times-db` → 概要 (マシンタイプとデータベース フラグ) |
 | 使う接続数の上限 | 3 × 4 + 1 = 13 (使えるのは 25 − 3 = 22) | |
+
+最大インスタンス数はサービス単位で設定する。リビジョン単位の上限はリビジョンごとに数えるので、デプロイ中に旧と新のリビジョンが並ぶと合計が上限を超えるため ([Cloud Run のドキュメント](https://docs.cloud.google.com/run/docs/about-instance-autoscaling))。
 
 最大インスタンス数かマシンタイプを変えたら、この表を直す。この構成で最大インスタンス数を上げられるのは 5 (4 × 5 + 1 = 21) まで。実際の接続数は Cloud SQL → `times-db` → 概要 のグラフ (PostgreSQL の接続数) で見る。
 
