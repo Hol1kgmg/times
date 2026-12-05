@@ -147,3 +147,11 @@ WebMCP は、ページが `document.modelContext` (古い草案では `navigator
 - `execute` は 2 つ目の引数に `{ signal }` を受け取る。Playwright の `callTool` の `timeout` は呼んだ側で諦めるだけで、この `signal` は abort されない (取り消しの起こし方は未確認)
 - 同じ名前をもう一度登録すると `InvalidStateError: Duplicate tool name` で reject される。`abort()` の直後に同じ名前で登録し直すと通る (外すのは同期)。abort 済みの `signal` を渡すと `AbortError` で reject される
 - `document.modelContext.getTools()` は登録済みのツールを返す
+
+2026-12-04、Chrome の公式ドキュメントと照らした (#315):
+
+- 行き先の説明はツールの `description` から `navigate` の引数 `to` の `description` (`.describe()`) へ移した。ツールの説明に enum の値を繰り返さず、値の説明は引数に書くのが推奨のため。文字数は推奨の上限 (ツールの説明 500 字、引数の説明 150 字) に収める ([WebMCP](https://developer.chrome.com/docs/modern-web-guidance/guides/webmcp/webmcp)、[secure-tools](https://developer.chrome.com/docs/ai/webmcp/secure-tools))
+- React では `use-webmcp-tool` の `useWebMCP` を使い、部品から `registerTool()` を呼ばないことが推奨されている。採らない。`shared/lib/webmcp.ts` は effect で登録して `AbortSignal` で外し、Zod の検証と `isError` の返事 (Decision 5) を持つので、依存を足して得るものがないため
+- `execute` の 2 つ目の引数の `{ signal }` (Chrome 153)、`registerTool` が Promise を返すこと (Chrome 151)、`navigator.modelContext` の削除 (Chrome 152) は今の実装と合っている ([updates](https://developer.chrome.com/docs/ai/webmcp/updates))
+- 今は採らないもの: `outputSchema` (Chrome 159、返事は Markdown の文なので要らない)、`waitForToolsUntil` (Chrome 160、どの時点まで待つかが仕様で決まっていない。issue #328)
+- 有効にする flag は `chrome://flags/#enable-webmcp-testing` になり、Origin Trial も始まっている。Revisit の「フラグなしで動く」に当たるかは、Origin Trial に登録するかを別に決める

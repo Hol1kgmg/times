@@ -1,18 +1,19 @@
 import { useNavigate, useRouteContext } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { z } from "zod";
-import type { Channel, ChannelPath } from "#/shared/config/channels";
+import type { ChannelPath } from "#/shared/config/channels";
 import { channelsFor } from "#/shared/config/channels";
 import { defineTool, registerTool } from "#/shared/lib/webmcp";
 
 const descriptions: Record<ChannelPath, string> = {
   "/timeline": "過去の Digest を古い順に読む",
   "/admin/digests/new": "新しい Digest を登録する",
-  "/admin/digests": "登録済みの Digest を日付から選んで編集する",
+  "/admin/digests": "日付を選んで Digest を編集する",
   "/admin/articles/search": "過去の記事をタイトルと URL から探す",
 };
 
-const line = (channel: Channel) => `- ${channel.to}: ${descriptions[channel.to]}`;
+export const describeDestinations = (paths: readonly ChannelPath[]) =>
+  paths.map((to) => `${to}: ${descriptions[to]}`).join("\n");
 
 // adr/frontend/0014
 export const useNavigateTool = () => {
@@ -26,10 +27,13 @@ export const useNavigateTool = () => {
       void registerTool(
         defineTool({
           name: "navigate",
-          description: ["z_times.dev の中のページへ移る。行き先:", ...channels.map(line)].join(
-            "\n",
-          ),
-          input: z.object({ to: z.enum([first.to, ...rest.map((c) => c.to)]) }),
+          description: "z_times.dev の中のページへ移る",
+          // 選択肢の説明はツールではなく引数に書く (developer.chrome.com/docs/modern-web-guidance/guides/webmcp/webmcp)
+          input: z.object({
+            to: z
+              .enum([first.to, ...rest.map((c) => c.to)])
+              .describe(describeDestinations(channels.map((c) => c.to))),
+          }),
           execute: async ({ to }) => {
             const channel = channels.find((c) => c.to === to);
             await navigate({ to, resetScroll: channel?.resetScroll });
