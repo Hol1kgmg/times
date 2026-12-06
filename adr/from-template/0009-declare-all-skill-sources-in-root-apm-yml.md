@@ -68,6 +68,7 @@ skill / rules の取得元と配置を APM に移す。0007 の構成のうち�
 
 - 置き換え: [skill / rules の取得元を flake input に戻す](0008-revert-skill-sources-to-flake-inputs.md)
 - 前提: [skill / rules を Nix から APM に移す](0007-manage-skills-and-rules-with-apm.md)
+- 一部置き換えられた: [rules を .agents/rules に配置し、.claude/rules を symlink で参照する](0011-deploy-rules-via-agents-dir-symlink.md)（`.claude/rules`（symlink）の削除）
 - 一部置き換え: [skill / rules の取得元を flake input にして Dependabot で更新する](0003-update-skill-sources-via-dependabot.md)、[skill / rules 以外の Dependabot PR を auto-merge する](0004-auto-merge-non-skill-dependabot-prs.md)、[テンプレート管理と派生先管理の宣言を別ファイル・別区画に分ける](0005-separate-template-and-project-files.md)（0007 で置き換え、0008 で戻した部分）
 - 検証の記録: https://github.com/Hol1kgmg/claude-temp/issues/49
 - 調査の詳細: [apm.yml から apm.yml を呼び出すと Dependabot で更新できなくなる](research/apm-nested-dependencies.md)

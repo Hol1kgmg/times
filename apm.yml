@@ -1,6 +1,7 @@
 name: project
 version: 0.0.0
-targets: [agent-skills, claude]
+# claude target は使わない（adr/from-template/0011）
+targets: [agent-skills, antigravity]
 dependencies:
   apm:
     # テンプレート管理（派生先は末尾の区画を編集）。Dependabot は ref 付きの直接の依存しか更新しない（adr/from-template/0009）
