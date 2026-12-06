@@ -2,7 +2,7 @@
 
 開発時に AI エージェントが公式ドキュメントを引くための MCP サーバー (issue #284)。本番アプリには組み込まない。
 
-設定は `apm.yml` の `dependencies.mcp` に置き、`just apm` が Claude Code 用の `.mcp.json` を作る (`.mcp.json` は生成物なのでコミットしない)。対象は Claude Code だけ (`apm.yml` の `targets`)。
+設定はリポジトリ直下の `.mcp.json` に直接書いてコミットする。apm は `claude` target を使わず (adr/from-template/0011) Claude Code 用の `.mcp.json` を作れないので、apm では管理しない。鍵は書かず、接続時に 1Password から読む (下の「鍵を渡す」)。
 
 | サーバー | 調べるもの | 鍵 | 普段の状態 |
 |---|---|---|---|
@@ -52,7 +52,7 @@ claude mcp add --scope local --transport http google-developer-knowledge \
 
 ### 動作確認
 
-1. `just apm` の後に Claude Code を起動し、`/mcp` で `google-developer-knowledge` を Enable にして connected になっている
+1. Claude Code を起動し、`/mcp` で `google-developer-knowledge` を Enable にして connected になっている
 2. 「Developer Knowledge MCP で Cloud Run の最小インスタンス数の設定方法を調べて」と頼み、`search_documents` が抜粋を返す。続けて `get_documents` で全文が取れる
 
 エラーの見方:
@@ -73,14 +73,14 @@ MDN の Web 技術のドキュメント (HTML・CSS・JavaScript・Web API) と�
 
 ### 実験的なサービスであること
 
-- MDN は実験として運用しており、予告なく止めることがある。止まったら Web の MDN で確かめ、`apm.yml` から外す。
+- MDN は実験として運用しており、予告なく止めることがある。止まったら Web の MDN で確かめ、`.mcp.json` から外す。
 - 実験の間、MDN は受け取ったクエリを保存する。利用者を特定する情報とは結び付けないとしているが、エージェントに渡した内容がクエリに入りうる。検索語・パスに秘密情報・個人情報 (鍵、メールアドレス、非公開の URL、データベースの中身など) を入れない。
 - 扱いは [Mozilla Websites Privacy Notice](https://www.mozilla.org/en-US/privacy/websites/) と [Acceptable Use Policy](https://www.mozilla.org/en-US/about/legal/acceptable-use/) に従う。
-- `apm.yml` で `X-Moz-1st-Party-Data-Opt-Out: 1` ヘッダーを付け、MDN の first-party の分析から外している。クエリの保存まで止まるとは書かれていないので、上の注意はそのまま守る。
+- `.mcp.json` で `X-Moz-1st-Party-Data-Opt-Out: 1` ヘッダーを付け、MDN の first-party の分析から外している。クエリの保存まで止まるとは書かれていないので、上の注意はそのまま守る。
 
 ### 動作確認
 
-1. `just apm` の後に Claude Code を起動し直し、`/mcp` で `mdn` が connected になっている
+1. Claude Code を起動し直し、`/mcp` で `mdn` が connected になっている
 2. 「MDN MCP で `Promise.withResolvers` のブラウザー対応を調べて」と頼み、`get-compat` (キー `javascript.builtins.Promise.withResolvers`) が各ブラウザーの対応バージョンを返す。`search` と `get-doc` でページの本文が取れる
 
 接続できないときは、次で応答を確かめる。`tools/list` の JSON が返れば、サーバー側は動いている。

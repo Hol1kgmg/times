@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "google-developer-knowledge": {
+      "type": "http",
+      "url": "https://developerknowledge.googleapis.com/mcp",
+      "headersHelper": "key=$(op read 'op://Personal/Google Developer Knowledge API/credential') && printf '{\"X-Goog-Api-Key\":\"%s\"}' \"$key\""
+    },
+    "mdn": {
+      "type": "http",
+      "url": "https://mcp.mdn.mozilla.net/",
+      "headers": {
+        "X-Moz-1st-Party-Data-Opt-Out": "1"
+      }
+    }
+  }
+}
