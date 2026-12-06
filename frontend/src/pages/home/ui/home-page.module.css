@@ -87,6 +87,16 @@
   grid-column: 2;
 }
 
+.feedback {
+  justify-self: start;
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.feedback[data-hovered] {
+  color: var(--color-accent);
+}
+
 .feed {
   justify-self: end;
   display: inline-flex;
@@ -94,6 +104,24 @@
   gap: var(--space-1);
   color: var(--color-text-muted);
   text-decoration: none;
+}
+
+@media (--narrow) {
+  .footer {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: var(--space-3);
+  }
+
+  .footer > svg {
+    grid-column: auto;
+    order: -1;
+  }
+
+  .feedback,
+  .feed {
+    justify-self: center;
+  }
 }
 
 .feed svg {

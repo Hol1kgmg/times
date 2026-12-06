@@ -1,1 +1,7 @@
-export { AboutPage, ContactPage, PrivacyPage, siteInfoHead } from "./ui/site-info-pages";
+export {
+  AboutPage,
+  ContactPage,
+  FeedbackPage,
+  PrivacyPage,
+  siteInfoHead,
+} from "./ui/site-info-pages";

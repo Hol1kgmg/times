@@ -3,6 +3,7 @@ import { Link } from "react-aria-components";
 import { FEED_PATH, SITE_DESCRIPTION } from "#/shared/config/site";
 import { LineIcon } from "#/shared/ui/icons/line-icon";
 import { Logo } from "#/shared/ui/logo";
+import { RouterLink } from "#/shared/ui/router-link";
 import { useLatestDigestTool } from "../model/latest-digest-tool";
 import { useNavigateTool } from "../model/navigate-tool";
 import { About } from "./about";
@@ -35,6 +36,9 @@ export const HomePage = () => {
       </div>
       <About />
       <footer className={styles.footer}>
+        <RouterLink className={styles.feedback} to="/feedback">
+          フィードバックを送る
+        </RouterLink>
         <Logo />
         {/* フィードは server route なので、router の Link だと画面として描こうとする */}
         <Link className={styles.feed} href={FEED_PATH}>

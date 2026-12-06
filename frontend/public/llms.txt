@@ -20,4 +20,5 @@
 
 - [このサイトについて](https://z-times.dev/about)
 - [お問い合わせ](https://z-times.dev/contact)
+- [フィードバックを送る](https://z-times.dev/feedback): 返事を前提としない意見・不具合の受付フォームです
 - [プライバシーポリシー](https://z-times.dev/privacy)

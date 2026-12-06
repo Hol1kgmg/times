@@ -48,3 +48,31 @@
 .link {
   color: var(--color-accent);
 }
+
+.form {
+  display: block;
+  width: 100%;
+  border: 0;
+}
+
+.formFrame {
+  position: relative;
+}
+
+/* iframe の上に重ねて、消えたときにフォームの位置を動かさない */
+.formLoading {
+  composes: t-body from global;
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-4) 0;
+  color: var(--color-text-muted);
+}
+
+.spinner {
+  composes: spinner from global;
+}

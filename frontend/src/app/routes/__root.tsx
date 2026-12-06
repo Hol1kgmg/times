@@ -31,6 +31,7 @@ const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
   "/_shell/timeline",
   "/about",
   "/contact",
+  "/feedback",
   "/privacy",
 ] satisfies (keyof FileRoutesById)[]);
 

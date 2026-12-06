@@ -165,6 +165,15 @@ const faqs: { q: string; a: ReactNode; figure?: ReactNode }[] = [
       </>
     ),
   },
+  {
+    q: "意見や不具合を伝えたい",
+    a: (
+      <>
+        <RouterLink to="/feedback">フィードバックを送る</RouterLink>{" "}
+        からどうぞ。お返事はしてません。
+      </>
+    ),
+  },
 ];
 
 // <details> は閉じると中身が描画されず、閉じる側のアニメーションを CSS だけで付けられない
