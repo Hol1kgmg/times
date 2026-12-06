@@ -61,6 +61,7 @@ skill と rules の宣言と配置を APM に移し、agent-skills-nix / agent-r
 ## More Information
 
 - 置き換えられた: [skill / rules の取得元を flake input に戻す](0008-revert-skill-sources-to-flake-inputs.md)
+- 一部置き換えられた: [rules を .agents/rules に配置し、.claude/rules を symlink で参照する](0011-deploy-rules-via-agents-dir-symlink.md)（rules を `claude` target で配置する部分）
 - 一部置き換え: [skill / rules の取得元を flake input にして Dependabot で更新する](0003-update-skill-sources-via-dependabot.md)（取得元を flake input にする部分）
 - 一部置き換え: [テンプレート管理と派生先管理の宣言を別ファイル・別区画に分ける](0005-separate-template-and-project-files.md)（`skills*.nix` / `rules*.nix` / `sources*.nix` の部分）
 - Dependabot の apm 対応: https://github.blog/changelog/2026-11-03-dependabot-version-updates-support-agent-package-manager/

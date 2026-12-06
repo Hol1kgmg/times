@@ -63,7 +63,7 @@ just be-dev    # backend:  http://localhost:8080
 | jactionlint / gh-actions-lock | workflow と `dependabot.yml` の検査、`actions.lock` の生成と検証（下の「GitHub Actions の lockfile」） |
 
 エージェント用のスキルとルールは [APM](https://github.com/microsoft/apm) で管理し、`apm.yml` の宣言から devShell 起動時に
-スキルは `.agents/skills`、ルールは `.claude/rules` へ同期されます（`just apm` / `just apm-list`）。
+スキルは `.agents/skills`、ルールは `.agents/rules` へ同期されます（`just apm` / `just apm-list`）。Claude Code は symlink の `.claude/skills` と `.claude/rules` から読みます。
 取得元の版は `apm.lock.yaml` に固定し、独自スキルは `packages/project/.apm/skills/<id>/`、独自ルールは `packages/project/.apm/instructions/<id>.instructions.md` に置きます。
 
 ### テンプレート管理と派生先管理の分離

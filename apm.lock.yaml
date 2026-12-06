@@ -1,11 +1,18 @@
-lockfile_version: '1'
-apm_version: 0.35.0
+lockfile_version: '4'
+apm_version: 0.38.0
+manifest_targets:
+- agent-skills
+- antigravity
 dependencies:
 - repo_url: _local/project
   name: project-local
   version: 0.0.0
   package_type: apm_package
   deployed_files:
+  - .agents/rules/frontend-ui-design.md
+  - .agents/rules/official-docs.md
+  - .agents/rules/quality.md
+  - .agents/rules/typescript-app.md
   - .agents/skills/speckit-analyze
   - .agents/skills/speckit-analyze/SKILL.md
   - .agents/skills/speckit-checklist
@@ -26,11 +33,11 @@ dependencies:
   - .agents/skills/speckit-tasks/SKILL.md
   - .agents/skills/speckit-taskstoissues
   - .agents/skills/speckit-taskstoissues/SKILL.md
-  - .claude/rules/frontend-ui-design.md
-  - .claude/rules/official-docs.md
-  - .claude/rules/quality.md
-  - .claude/rules/typescript-app.md
   deployed_file_hashes:
+    .agents/rules/frontend-ui-design.md: sha256:51db2bf4b11422a1dbc847d5b24e5a482aa22e1e63852b96f2e4de59bd0a23e1
+    .agents/rules/official-docs.md: sha256:7dcf0365ac134858bd6d7697fa403a51e9d686ee54541f36370befd0340884e5
+    .agents/rules/quality.md: sha256:37b070ad9b83b6e63b1ab742d0e8687ae270c555ccb9e136e99c20f3ee2973b8
+    .agents/rules/typescript-app.md: sha256:13c0a3141995e5b04b033bb0962972fb4be44aa984a418824a02bae1c154b064
     .agents/skills/speckit-analyze/SKILL.md: sha256:72a6e6ff794e3099debe70e492433b94e6c8da57e49e03e8711b506ecfc3e608
     .agents/skills/speckit-checklist/SKILL.md: sha256:34c8c681f5472f2790d65ac29ca01e23f4f32ab6f06c9dca1b38fc89e2cfba86
     .agents/skills/speckit-clarify/SKILL.md: sha256:f4b3f2c95087ac2343c0b67faff67f7223d34213ca1816aa25908db5b9aff0ac
@@ -41,13 +48,9 @@ dependencies:
     .agents/skills/speckit-specify/SKILL.md: sha256:42fe016b9183bb8fa7ce7c65e04ea8d382f7f2abfc94849aeead999247675886
     .agents/skills/speckit-tasks/SKILL.md: sha256:acfcac20cdf9af065fff3497fb7a2eebe75acbb6bba02abbac7631e0a2d33346
     .agents/skills/speckit-taskstoissues/SKILL.md: sha256:76a6ec1fcc2d4f2f4ae4d1a70e59eca034fd9a3f97c5454094b023ed3da65151
-    .claude/rules/frontend-ui-design.md: sha256:ed86264e519721c2a5b394346b2762690983c1e17ecf9edb37ceddea9a1e25fe
-    .claude/rules/official-docs.md: sha256:6c33c3c3e995566eaf8532b53488668767dbe574ac7a38e188341cec79901c75
-    .claude/rules/quality.md: sha256:cfa9b77dd8568b476a528abcb370eb7363735ca853cf417be0613d1868ec7f29
-    .claude/rules/typescript-app.md: sha256:170bee6c6e1ccdbf68104d6be76825c891aec05c98190a563992c9632abc9ff8
   source: local
   local_path: ./packages/project
-  content_hash: sha256:8cdf65bb17fc12ab4b2e77b63f714cde245fb3556891990a2653574f8ca4651c
+  content_hash: sha256:e21a6165d1c68e80b09704390e522bdcde5a66ea7e31609410d118ce36e15a60
 - repo_url: _local/template
   name: template
   version: 0.0.0
@@ -65,7 +68,7 @@ dependencies:
     .agents/skills/template-sync-review/SKILL.md: sha256:deda8f9dfa60bd112fd51e50192cf049ab10f95bd0871adcd3bf2681a747c47a
   source: local
   local_path: ./packages/template
-  content_hash: sha256:20bb8c95e9bc282a0def2bc61dfed53870a416f48de995938f2d3f8562e2f403
+  content_hash: sha256:59a138e6ffa067d347506dc451efe1ce5681e3751334cb8bbd19fde5dfff3555
 - repo_url: addyosmani/web-quality-skills
   name: accessibility
   host: github.com
@@ -77,14 +80,20 @@ dependencies:
   package_type: claude_skill
   deployed_files:
   - .agents/skills/accessibility
+  - .agents/skills/accessibility/LICENSE
   - .agents/skills/accessibility/SKILL.md
   - .agents/skills/accessibility/references/A11Y-PATTERNS.md
   - .agents/skills/accessibility/references/WCAG.md
   deployed_file_hashes:
+    .agents/skills/accessibility/LICENSE: sha256:c122223ac43e86421958e18623979942c21b642951e2e3736dcb63eff13587c3
     .agents/skills/accessibility/SKILL.md: sha256:267fb2a0707d6142f2871f22688203a42ba21291a2aa200fb740936e41362b5d
     .agents/skills/accessibility/references/A11Y-PATTERNS.md: sha256:f10e238dd4dd3c4f51134c2056bc02d3dd4f8fb6ccc9145c2c1ba7aab4d58140
     .agents/skills/accessibility/references/WCAG.md: sha256:16683e025e3833d931c9d880645d98a448827f97e10189b6c8f12c832e7a2361
-  content_hash: sha256:48861fac56e62fd43f9c3a173cef9e35a1545637445c6bdb64c18f083af84a44
+  content_hash: sha256:c8d5c13c7beef6d3fec5b66d8d2da7ce92f62c801c7c880c035260b5efdc55ce
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:c122223ac43e86421958e18623979942c21b642951e2e3736dcb63eff13587c3
 - repo_url: addyosmani/web-quality-skills
   name: best-practices
   host: github.com
@@ -96,12 +105,18 @@ dependencies:
   package_type: claude_skill
   deployed_files:
   - .agents/skills/best-practices
+  - .agents/skills/best-practices/LICENSE
   - .agents/skills/best-practices/SKILL.md
   - .agents/skills/best-practices/references/SECURITY.md
   deployed_file_hashes:
+    .agents/skills/best-practices/LICENSE: sha256:c122223ac43e86421958e18623979942c21b642951e2e3736dcb63eff13587c3
     .agents/skills/best-practices/SKILL.md: sha256:9d1f10a08cd7a94176ce160ec860dbd3ecfadad75d46546001883f1f907c5c3e
     .agents/skills/best-practices/references/SECURITY.md: sha256:af021e5db37e921c79b8807d63e1cfc02dcf63614d2806cfba04ba44a1366178
-  content_hash: sha256:db1978cc5ae90bd7f89609fec10251a50c1191d8e5a6b79719219f71f87b6f93
+  content_hash: sha256:c494db5bb450fd8532e0c00f5bb7eddceba1bdad863f4ebcdb996c2387df64b3
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:c122223ac43e86421958e18623979942c21b642951e2e3736dcb63eff13587c3
 - repo_url: addyosmani/web-quality-skills
   name: core-web-vitals
   host: github.com
@@ -113,16 +128,22 @@ dependencies:
   package_type: claude_skill
   deployed_files:
   - .agents/skills/core-web-vitals
+  - .agents/skills/core-web-vitals/LICENSE
   - .agents/skills/core-web-vitals/SKILL.md
   - .agents/skills/core-web-vitals/references/CLS.md
   - .agents/skills/core-web-vitals/references/INP.md
   - .agents/skills/core-web-vitals/references/LCP.md
   deployed_file_hashes:
+    .agents/skills/core-web-vitals/LICENSE: sha256:c122223ac43e86421958e18623979942c21b642951e2e3736dcb63eff13587c3
     .agents/skills/core-web-vitals/SKILL.md: sha256:731aa78c0347e8b3e191b75962175bee058ce73817278e610ac0fe546e685914
     .agents/skills/core-web-vitals/references/CLS.md: sha256:c4fa0cd6311720b413018471a6ac9240e87db52af3b6e306ffb6684491f15898
     .agents/skills/core-web-vitals/references/INP.md: sha256:7d40cf6053e9bb8a8a77e02da7c6b25aa8e6c1c092b48d8f9c8f30e9b25cf3a7
     .agents/skills/core-web-vitals/references/LCP.md: sha256:522054d44b7a55409cbde511e8d365f7fa52399dd1e72b8d6b44a92ecddca81f
-  content_hash: sha256:2ce82f716569421bdffc8edf5c8abbbd7646ba115071d17aa2d538f5ee3424e8
+  content_hash: sha256:15eb8c98cfa5553882bea344bd6739d8fc2ee9583982a7daf78713ae316695aa
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:c122223ac43e86421958e18623979942c21b642951e2e3736dcb63eff13587c3
 - repo_url: addyosmani/web-quality-skills
   name: performance
   host: github.com
@@ -134,14 +155,20 @@ dependencies:
   package_type: claude_skill
   deployed_files:
   - .agents/skills/performance
+  - .agents/skills/performance/LICENSE
   - .agents/skills/performance/SKILL.md
   - .agents/skills/performance/references/MEASUREMENT.md
   - .agents/skills/performance/references/RUM.md
   deployed_file_hashes:
+    .agents/skills/performance/LICENSE: sha256:c122223ac43e86421958e18623979942c21b642951e2e3736dcb63eff13587c3
     .agents/skills/performance/SKILL.md: sha256:b0c220185d88c61f7770eb127d8facf86c86d2dd1fd82b86e15a4965a0137265
     .agents/skills/performance/references/MEASUREMENT.md: sha256:128f6f20c6c8fb55fcccd8b259cf680811022cf262dc55b03e9d623bcb555a99
     .agents/skills/performance/references/RUM.md: sha256:a2bdf660ecb23098afbadfb83254d39cef10c0da82938225f61271bad3f81b19
-  content_hash: sha256:0b39d050ba0d2abc7ae5ab31f5b52b80a4e9f250aa01a61357968819ca28de18
+  content_hash: sha256:f2353947aab0818c551c151100e1337d8c7a7c3405e29f5bd23454c23e63c09c
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:c122223ac43e86421958e18623979942c21b642951e2e3736dcb63eff13587c3
 - repo_url: addyosmani/web-quality-skills
   name: seo
   host: github.com
@@ -153,12 +180,18 @@ dependencies:
   package_type: claude_skill
   deployed_files:
   - .agents/skills/seo
+  - .agents/skills/seo/LICENSE
   - .agents/skills/seo/SKILL.md
   - .agents/skills/seo/references/STRUCTURED-DATA.md
   deployed_file_hashes:
+    .agents/skills/seo/LICENSE: sha256:c122223ac43e86421958e18623979942c21b642951e2e3736dcb63eff13587c3
     .agents/skills/seo/SKILL.md: sha256:57cd16566c2c706186b643644dec2884da89c42f296843364c65a40a4d566ae6
     .agents/skills/seo/references/STRUCTURED-DATA.md: sha256:3e03876f41d223c89dfdbc0a0fe3668454e5d8819aad5379f4541fbf0bd67e17
-  content_hash: sha256:a9f5f5a03f30917ebdaaccff436b7d0e0df68f0c19b273302863b9c5cdb9f20d
+  content_hash: sha256:a1d9c068fc1269766034c20151ccea2c8993717a8525e90ba9ad20a6a5a4eb66
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:c122223ac43e86421958e18623979942c21b642951e2e3736dcb63eff13587c3
 - repo_url: addyosmani/web-quality-skills
   name: web-quality-audit
   host: github.com
@@ -170,16 +203,22 @@ dependencies:
   package_type: claude_skill
   deployed_files:
   - .agents/skills/web-quality-audit
+  - .agents/skills/web-quality-audit/LICENSE
   - .agents/skills/web-quality-audit/SKILL.md
   - .agents/skills/web-quality-audit/scripts/analyze.sh
   deployed_file_hashes:
+    .agents/skills/web-quality-audit/LICENSE: sha256:c122223ac43e86421958e18623979942c21b642951e2e3736dcb63eff13587c3
     .agents/skills/web-quality-audit/SKILL.md: sha256:1903cfb4dcba987d50dc7a51f6c19ec43830ff924c2c8f78979d8775fbe20f91
     .agents/skills/web-quality-audit/scripts/analyze.sh: sha256:b1b28663af412f746baf5008618e3ae798e322b10ff5ab7ae1830826a6d8e4e2
-  content_hash: sha256:660e02ead2a84a67c83be7ee98ee778f1ebd9fc25e77be812a1179fc10aadaeb
+  content_hash: sha256:424187d7f328758ef4f67037cd00ef78573c3f421ffc6bfaf5e6520fc5c63d50
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:c122223ac43e86421958e18623979942c21b642951e2e3736dcb63eff13587c3
 - repo_url: anthropics/skills
   name: frontend-design
   host: github.com
-  resolved_commit: e4bb5d960d87126ff3b3a8af1a104b7db67560ba
+  resolved_commit: c82f95bc9d46711013adb11f692bcd915f559ce0
   resolved_ref: main
   version: unknown
   virtual_path: skills/frontend-design
@@ -192,11 +231,11 @@ dependencies:
   deployed_file_hashes:
     .agents/skills/frontend-design/LICENSE.txt: sha256:0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594
     .agents/skills/frontend-design/SKILL.md: sha256:d91970639e9f5c37682ac7ab60094d35f1c7c1f38d731bd56396563aee10c1d3
-  content_hash: sha256:89496d5dd00f4810205f351759594fc2742bf8eea85a2f2b2d1de59f4bd91576
+  content_hash: sha256:d43ace63d22e3502ab5c53b63138dafd0431ed5fd2fa63320285c8167ab27de6
 - repo_url: anthropics/skills
   name: skill-creator
   host: github.com
-  resolved_commit: e4bb5d960d87126ff3b3a8af1a104b7db67560ba
+  resolved_commit: c82f95bc9d46711013adb11f692bcd915f559ce0
   resolved_ref: main
   version: unknown
   virtual_path: skills/skill-creator
@@ -241,11 +280,11 @@ dependencies:
     .agents/skills/skill-creator/scripts/run_eval.py: sha256:43e3b8f80dbf69c343967ba77e268fae991d9fa3ed68b32a0ff02532cd48657f
     .agents/skills/skill-creator/scripts/run_loop.py: sha256:7bd6f674203168520517eec94c55f493c0d154339b061b4d7c0f0dad187d0f21
     .agents/skills/skill-creator/scripts/utils.py: sha256:3af8ae62c40c73ab712207436a0d9a981e845f25c5a7040229eb189cc8e45bb1
-  content_hash: sha256:b2bfe91d69ca99994c0566baede889e7d2b9bb8791c6b6106c5d387392f717f6
+  content_hash: sha256:412558e2d4103a965f8bd319273797a4787f1d4635c2b16f1df0d77d7e0680f4
 - repo_url: anthropics/skills
   name: webapp-testing
   host: github.com
-  resolved_commit: e4bb5d960d87126ff3b3a8af1a104b7db67560ba
+  resolved_commit: c82f95bc9d46711013adb11f692bcd915f559ce0
   resolved_ref: main
   version: unknown
   virtual_path: skills/webapp-testing
@@ -266,7 +305,7 @@ dependencies:
     .agents/skills/webapp-testing/examples/element_discovery.py: sha256:d63c89604a22f8845d724e95dda45db49b1bf57c25ce0a83afbb7b8da3d402f0
     .agents/skills/webapp-testing/examples/static_html_automation.py: sha256:9d533aafb875ee3ab8b8ebf8f5b9003ac8d999da3d09b285cce252e623140064
     .agents/skills/webapp-testing/scripts/with_server.py: sha256:b0dcf4918935b795f4eda9821579b9902119235ff4447f687a30286e7d0925fd
-  content_hash: sha256:8320d78c856340fa2f09a3ffb79b91de9427945abc18d36b6d7e9204120dad0a
+  content_hash: sha256:3ded4688bd2037c39fe7f604a7e0ae8abac53fd95861e6b3c829baad25b29482
 - repo_url: cloudflare/security-audit-skill
   name: security-audit
   host: github.com
@@ -285,6 +324,7 @@ dependencies:
   - .agents/skills/security-audit/DATA-ISOLATION-AND-LIFECYCLE.md
   - .agents/skills/security-audit/DESKTOP-MOBILE-AND-LOCAL-IPC.md
   - .agents/skills/security-audit/HUNTING.md
+  - .agents/skills/security-audit/LICENSE
   - .agents/skills/security-audit/MEMORY-SAFETY-AND-BINARY.md
   - .agents/skills/security-audit/PROTOCOLS-RPC-AND-MESSAGING.md
   - .agents/skills/security-audit/RECONNAISSANCE.md
@@ -306,6 +346,7 @@ dependencies:
     .agents/skills/security-audit/DATA-ISOLATION-AND-LIFECYCLE.md: sha256:307dcb3e24d292715c4a041190e7bb135646a37eb6187619ae01d000a634a4ad
     .agents/skills/security-audit/DESKTOP-MOBILE-AND-LOCAL-IPC.md: sha256:58eae8ee0ca6a46611c501ec5a3ab47fdff88dd7db0d8d74789bbf8bb19d8cb2
     .agents/skills/security-audit/HUNTING.md: sha256:71c121decea1322c47c718f6e110f1a892980bb4266bd7ac55ef043a213ade09
+    .agents/skills/security-audit/LICENSE: sha256:e598e694aa506650c7192d5ea3be0e50aca0d356ea00551c53429f0b01eb6391
     .agents/skills/security-audit/MEMORY-SAFETY-AND-BINARY.md: sha256:7c8b0dccfb35315cca2455509674d49632b2fe37e1f3aac16c1a496a7e9924a7
     .agents/skills/security-audit/PROTOCOLS-RPC-AND-MESSAGING.md: sha256:8b73816fa5b3697c9c40977f0c836b40f01d6e81929ff2720fe83ce089e9a619
     .agents/skills/security-audit/RECONNAISSANCE.md: sha256:02ca887aca84de8ae137f1891bd2f0a54f28d3fa6da92a27f54734382b3381a2
@@ -319,7 +360,11 @@ dependencies:
     .agents/skills/security-audit/validate-coverage-ledger.test.cjs: sha256:cfb9df26b03469a4279a70e7664a2a5434dd6f8c2c204e91f9b0aeb9dd71e648
     .agents/skills/security-audit/validate-findings.cjs: sha256:e85f232e36bfac0f866f244da50376692d6b45c690beadcb00608b0e6c8b5283
     .agents/skills/security-audit/validate-findings.test.cjs: sha256:b92001117a92c4161d43777a0ba2fa182a8a4d97f2304cc8c0cee5331497b73b
-  content_hash: sha256:ac796659de231c3ab76f6ee012836072bdc82928fb019199925c9062800e16c1
+  content_hash: sha256:872862c01c6a9ff003ec91b8fabc71cf994e27bd15f93790760e3cee533fa4d9
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:e598e694aa506650c7192d5ea3be0e50aca0d356ea00551c53429f0b01eb6391
 - repo_url: feature-sliced/skills
   name: feature-sliced-design
   host: github.com
@@ -356,7 +401,7 @@ dependencies:
     .agents/skills/feature-sliced-design/references/layer-structure.md: sha256:4b4813b364764622faa1f718bc091b243862ecb1af25584ec92cf162731979a7
     .agents/skills/feature-sliced-design/references/migration-guide.md: sha256:9a8fee41c12cf610eafbde22e6661465bc754d0d773fc63ccce6939fbaf55b53
     .agents/skills/feature-sliced-design/references/state-management.md: sha256:b85460b2f5538f56ba3f279723db317ae0e4e21d2e4218f78b8fe4460835f0f2
-  content_hash: sha256:d98ec1ed69f1b169c0cc4922e220c79301eee54b8a498fa64495e48a2021ff1e
+  content_hash: sha256:ae1d16f8c3f77033ffda7fcd819f691bec3c87a3da8e667f4fb5eeca6af95047
 - repo_url: google/skills
   name: cloud-run-basics
   host: github.com
@@ -368,6 +413,7 @@ dependencies:
   package_type: claude_skill
   deployed_files:
   - .agents/skills/cloud-run-basics
+  - .agents/skills/cloud-run-basics/LICENSE
   - .agents/skills/cloud-run-basics/SKILL.md
   - .agents/skills/cloud-run-basics/references/attribution.md
   - .agents/skills/cloud-run-basics/references/cli-usage.md
@@ -378,6 +424,7 @@ dependencies:
   - .agents/skills/cloud-run-basics/references/mcp-usage.md
   - .agents/skills/cloud-run-basics/references/networking.md
   deployed_file_hashes:
+    .agents/skills/cloud-run-basics/LICENSE: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
     .agents/skills/cloud-run-basics/SKILL.md: sha256:8bf95426fb0c74b7f4e1a66d906791f59c143959e8bc7205c9249ada00e24903
     .agents/skills/cloud-run-basics/references/attribution.md: sha256:98430e3a22ad85719cd51d6eae0ea04c9ecfd1cd424431e4a5c562ebbd803d70
     .agents/skills/cloud-run-basics/references/cli-usage.md: sha256:87a58f1c49b848f66fa6bf1e30882fe247232aa1bf76e90987abf5e8b031580e
@@ -387,7 +434,11 @@ dependencies:
     .agents/skills/cloud-run-basics/references/iam-security.md: sha256:9430085095a0d16243ef7b8eb5a875690df633f8626078d3b004387bae2a7721
     .agents/skills/cloud-run-basics/references/mcp-usage.md: sha256:ad9aecf215e01dc4384918b39457a118d15d16f3f6c7e10aa80a50a686eca780
     .agents/skills/cloud-run-basics/references/networking.md: sha256:8a62caf6ae07721c77d384ec30991df7349ebc674fb8152d58dcad216527866c
-  content_hash: sha256:e022f184eb194cc0dd605b215eaaf3b3a8d42bbe318552946d09179d9c9abaf5
+  content_hash: sha256:d8da32438f56316aeb50906ebb76b9861c3447718add0681bcf804bd3a569701
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
 - repo_url: google/skills
   name: cloud-sql-basics
   host: github.com
@@ -399,6 +450,7 @@ dependencies:
   package_type: claude_skill
   deployed_files:
   - .agents/skills/cloud-sql-basics
+  - .agents/skills/cloud-sql-basics/LICENSE
   - .agents/skills/cloud-sql-basics/SKILL.md
   - .agents/skills/cloud-sql-basics/references/attribution.md
   - .agents/skills/cloud-sql-basics/references/cli-usage.md
@@ -409,6 +461,7 @@ dependencies:
   - .agents/skills/cloud-sql-basics/references/iam-security.md
   - .agents/skills/cloud-sql-basics/references/mcp-usage.md
   deployed_file_hashes:
+    .agents/skills/cloud-sql-basics/LICENSE: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
     .agents/skills/cloud-sql-basics/SKILL.md: sha256:d5f511b7876db1c11301274c0b6bc1c6ec3f26bc42a99ad493341a4691f0d6d4
     .agents/skills/cloud-sql-basics/references/attribution.md: sha256:3b92915b1ec6ec501e52e7eeed79d3b0ad322eca3eec04500aca8afbbee4134d
     .agents/skills/cloud-sql-basics/references/cli-usage.md: sha256:9a53e5bc9df9b2b672d7301cc381740ba3dc4eceabb5df99a3ddaf2337037a13
@@ -418,7 +471,11 @@ dependencies:
     .agents/skills/cloud-sql-basics/references/iac-usage.md: sha256:e7755c5ea32aacaa5b9703d111e4c78a24f3667858af1dcfa2032caa52d64bc9
     .agents/skills/cloud-sql-basics/references/iam-security.md: sha256:3152c4d2a3af18eccaa2d7cb15bdf2b838dc701f2e07ab3b5f32a5988c0cd91c
     .agents/skills/cloud-sql-basics/references/mcp-usage.md: sha256:b20630471b59961d85b05c2116f58ed4f3f271146f65a3059f9b0b6a84da1143
-  content_hash: sha256:4feb06bbbd6994696eaf78a6a1d366f8c4daadb22de997650a6ff1646f13024c
+  content_hash: sha256:94e729f58d46148dbec788141ddfefeec787b4e61dd0a47aa2a8e778da121ac8
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
 - repo_url: google/skills
   name: gcloud
   host: github.com
@@ -430,16 +487,22 @@ dependencies:
   package_type: claude_skill
   deployed_files:
   - .agents/skills/gcloud
+  - .agents/skills/gcloud/LICENSE
   - .agents/skills/gcloud/SKILL.md
   - .agents/skills/gcloud/references/attribution.md
   - .agents/skills/gcloud/references/cli-usage.md
   - .agents/skills/gcloud/references/mcp-usage.md
   deployed_file_hashes:
+    .agents/skills/gcloud/LICENSE: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
     .agents/skills/gcloud/SKILL.md: sha256:a16e7688f5b64c155b2d8ca452f9196df259ef1bd3c0a35f23e4a5f941eb037b
     .agents/skills/gcloud/references/attribution.md: sha256:eb1fd36307c413d79d6030ff26f835c75f2f064f52d3277c8bad8d71acf72141
     .agents/skills/gcloud/references/cli-usage.md: sha256:7a8b5b2499a02cb397d1064663616d21c338c4b2a6fc6eeb77a6de749fc33e1b
     .agents/skills/gcloud/references/mcp-usage.md: sha256:04645f54167f5cd917baa2e5caab91a9db9f56451fef7145c1361cc7e050f5b1
-  content_hash: sha256:2a38da7c7bb5e4dcf474abeefbafa220b8806b0dce602598f10d8516da46cac6
+  content_hash: sha256:38ccda4a09a67f92e4a184e8356cf462dcaf9866a4fb321fcb579e16e74a6de2
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
 - repo_url: google/skills
   name: google-cloud-recipe-auth
   host: github.com
@@ -451,12 +514,18 @@ dependencies:
   package_type: claude_skill
   deployed_files:
   - .agents/skills/google-cloud-recipe-auth
+  - .agents/skills/google-cloud-recipe-auth/LICENSE
   - .agents/skills/google-cloud-recipe-auth/SKILL.md
   - .agents/skills/google-cloud-recipe-auth/references/attribution.md
   deployed_file_hashes:
+    .agents/skills/google-cloud-recipe-auth/LICENSE: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
     .agents/skills/google-cloud-recipe-auth/SKILL.md: sha256:ecc4a5a8b52de9962633abda668b38dcf88036058b7d89e582db5bee650d0a28
     .agents/skills/google-cloud-recipe-auth/references/attribution.md: sha256:088a215373cfef7827688fc5f1e99c902d24616614cb978c0b0abf172480fb86
-  content_hash: sha256:629c53c381539c2306b968db858522407aadb0156870570b2ce18963237f27c5
+  content_hash: sha256:a8665d9744340526c2d012437e808c23c23bb08fdd2e2c7fa06af3c3cd3f0eea
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
 - repo_url: googlechromelabs/webmcp-tools
   materialization_repo_url: GoogleChromeLabs/webmcp-tools
   name: build-webmcp-tools
@@ -469,6 +538,7 @@ dependencies:
   package_type: claude_skill
   deployed_files:
   - .agents/skills/build-webmcp-tools
+  - .agents/skills/build-webmcp-tools/LICENSE
   - .agents/skills/build-webmcp-tools/SKILL.md
   - .agents/skills/build-webmcp-tools/evals/evals.json
   - .agents/skills/build-webmcp-tools/evals/fixtures/hotel-app/schema.json
@@ -503,6 +573,7 @@ dependencies:
   - .agents/skills/build-webmcp-tools/references/use-case-template.md
   - .agents/skills/build-webmcp-tools/references/vanilla-patterns.md
   deployed_file_hashes:
+    .agents/skills/build-webmcp-tools/LICENSE: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
     .agents/skills/build-webmcp-tools/SKILL.md: sha256:40a1832abeef575044f28f18b7fed008d4d93812560fe0a9c7a1802da37caa7d
     .agents/skills/build-webmcp-tools/evals/evals.json: sha256:4e2569a71cc96e0d2b93b3704fba4143bfbca9deb25d9e22727ed4ecd1a3efd4
     .agents/skills/build-webmcp-tools/evals/fixtures/hotel-app/schema.json: sha256:abf3695392ea4130bb8ff28a3f9803bdee9781ee286993edb4099b1eea5f14f7
@@ -536,7 +607,11 @@ dependencies:
     .agents/skills/build-webmcp-tools/references/tool-design.md: sha256:def6a0ac875e23908707014083c3321f97407240f18289ed5e5b2ca89ced487c
     .agents/skills/build-webmcp-tools/references/use-case-template.md: sha256:3b9c0eebf0968d94ef8e75e14c6c1995b305382efe17c22fddfb844140dc6920
     .agents/skills/build-webmcp-tools/references/vanilla-patterns.md: sha256:723b7f1f413fef8c3b7f2dfe7b8ca81a14ccde433fcb3c522a304bb554b09658
-  content_hash: sha256:6c3670dcfc6f8218850fdcd2093cdbc7e541cf4f2b49be3df027ab6dcb535dd1
+  content_hash: sha256:02f3f8fa30e3be3ecf11d0d37723e4a8e075c8e8bb1680014a622e83a495ca5b
+  carried_licenses:
+  - path: LICENSE
+    source: webmcp-skills/LICENSE
+    hash: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
 - repo_url: hol1kgmg/rules
   materialization_repo_url: Hol1kgmg/rules
   name: rules-code-comment
@@ -548,10 +623,10 @@ dependencies:
   is_virtual: true
   package_type: apm_package
   deployed_files:
-  - .claude/rules/code-comment.md
+  - .agents/rules/code-comment.md
   deployed_file_hashes:
-    .claude/rules/code-comment.md: sha256:7e0212dac7d3abab133263f7216858b67afcf37a27f25f439e338914ecb6cfb7
-  content_hash: sha256:2ea2c0b6c0095f289040b58ecefca0e8e5b5b2770cca8517469dfcbba7f78e5b
+    .agents/rules/code-comment.md: sha256:7808e752bde96c812ebd6b546d3f4e5ba2e468a00b6c471edf3760a18254d813
+  content_hash: sha256:3d1c2c0fd35050df6dd070fa95fce38f62c9737d21c7ba3c1c2bb5b1ca0063ee
 - repo_url: hol1kgmg/rules
   materialization_repo_url: Hol1kgmg/rules
   name: rules-orca-worktree
@@ -563,10 +638,10 @@ dependencies:
   is_virtual: true
   package_type: apm_package
   deployed_files:
-  - .claude/rules/orca-worktree.md
+  - .agents/rules/orca-worktree.md
   deployed_file_hashes:
-    .claude/rules/orca-worktree.md: sha256:0fac71a864977bee34f44eecd93093e324616bdcea08fb3232b91217414605cb
-  content_hash: sha256:2d7a66e6fb486cad63cab80a5ebbbfaa1e64809ca82820f82af9970d1701820b
+    .agents/rules/orca-worktree.md: sha256:2f54d97de4ea99e07187ae3fbf412a5104d59ddec26779c3baaf8b19e116a241
+  content_hash: sha256:5077b208a2a046b8211dfdefeaa65faffd70a3734a5735cc3bb8661f6c83c914
 - repo_url: hol1kgmg/skills
   materialization_repo_url: Hol1kgmg/skills
   name: cognitive-rhythm-writing
@@ -579,10 +654,16 @@ dependencies:
   package_type: claude_skill
   deployed_files:
   - .agents/skills/cognitive-rhythm-writing
+  - .agents/skills/cognitive-rhythm-writing/LICENSE
   - .agents/skills/cognitive-rhythm-writing/SKILL.md
   deployed_file_hashes:
+    .agents/skills/cognitive-rhythm-writing/LICENSE: sha256:e66e8b0c48ddd3006a08e7983ad3ef3e2746eb05488279e221b77f130aab481f
     .agents/skills/cognitive-rhythm-writing/SKILL.md: sha256:65486e64f33ce2ab03c5db198b1f92e2838e71abfb1a80085d1b405340c11437
-  content_hash: sha256:c9bc3d89d327689176561ef4d73135685c73d90eca03f70403e4e21af3c68a3b
+  content_hash: sha256:67243c2d1a036e8299e834286f7b344a8ae858a283ae9f9c20ef0126b3a1d5ef
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:e66e8b0c48ddd3006a08e7983ad3ef3e2746eb05488279e221b77f130aab481f
 - repo_url: hol1kgmg/skills
   materialization_repo_url: Hol1kgmg/skills
   name: dependabot-review
@@ -595,16 +676,22 @@ dependencies:
   package_type: claude_skill
   deployed_files:
   - .agents/skills/dependabot-review
+  - .agents/skills/dependabot-review/LICENSE
   - .agents/skills/dependabot-review/SKILL.md
   - .agents/skills/dependabot-review/references/nix-content-input.md
   - .agents/skills/dependabot-review/references/nix-flake.md
   - .agents/skills/dependabot-review/references/semver.md
   deployed_file_hashes:
+    .agents/skills/dependabot-review/LICENSE: sha256:e66e8b0c48ddd3006a08e7983ad3ef3e2746eb05488279e221b77f130aab481f
     .agents/skills/dependabot-review/SKILL.md: sha256:fb54f40c20221b116a8b6e48d0b2dc1c312df1858ccfe77995e51558d9d94b1e
     .agents/skills/dependabot-review/references/nix-content-input.md: sha256:89c1d2b831700a51a6c5646e4022e4a75674857736c1f406147334022f02a3da
     .agents/skills/dependabot-review/references/nix-flake.md: sha256:aaecaa2315e2fea00257e40742a68036f26ec2ec8d67acaf8528729ce812f252
     .agents/skills/dependabot-review/references/semver.md: sha256:6082fd472ec9ccdadffc7a2b8bfb7d6037b2c0fdfdf7121549ec871813cdb868
-  content_hash: sha256:ec4edc6430a87fc1cc3246da9ec8e7b04152f0aae83faeca0f1e94535305d4ff
+  content_hash: sha256:270b4da4b9bcf2469d236489cd797252fa5d2302e08e2888d2be103133dc6fee
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:e66e8b0c48ddd3006a08e7983ad3ef3e2746eb05488279e221b77f130aab481f
 - repo_url: hol1kgmg/skills
   materialization_repo_url: Hol1kgmg/skills
   name: japanese-tech-writing
@@ -617,10 +704,16 @@ dependencies:
   package_type: claude_skill
   deployed_files:
   - .agents/skills/japanese-tech-writing
+  - .agents/skills/japanese-tech-writing/LICENSE
   - .agents/skills/japanese-tech-writing/SKILL.md
   deployed_file_hashes:
+    .agents/skills/japanese-tech-writing/LICENSE: sha256:e66e8b0c48ddd3006a08e7983ad3ef3e2746eb05488279e221b77f130aab481f
     .agents/skills/japanese-tech-writing/SKILL.md: sha256:ad350e0e6f5630fd94d8ab98a6aee194053b0096fdc944c23e271d6dfa09ee68
-  content_hash: sha256:9ddea7db32f38a243da9ff3c08f19fa1f4eb39f9cc27f3a966842cfb323376f3
+  content_hash: sha256:9ab4ebef4f2911953f4edc581369b41f7642c6cf9bac87096c4aacb50aa92fc4
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:e66e8b0c48ddd3006a08e7983ad3ef3e2746eb05488279e221b77f130aab481f
 - repo_url: hol1kgmg/skills
   materialization_repo_url: Hol1kgmg/skills
   name: speckit-explain
@@ -633,10 +726,16 @@ dependencies:
   package_type: claude_skill
   deployed_files:
   - .agents/skills/speckit-explain
+  - .agents/skills/speckit-explain/LICENSE
   - .agents/skills/speckit-explain/SKILL.md
   deployed_file_hashes:
+    .agents/skills/speckit-explain/LICENSE: sha256:e66e8b0c48ddd3006a08e7983ad3ef3e2746eb05488279e221b77f130aab481f
     .agents/skills/speckit-explain/SKILL.md: sha256:bb5d90ef999c37e085ab3672de7374b4fe8ae65dfd5d76987e3fa793ad3c0c5d
-  content_hash: sha256:b13a393c846adad9d60dc8075378888f97b3f459f3a8b2a84faa0febc82017e8
+  content_hash: sha256:e02687d311e6668e44c2216e98683d9c3187baee72696804e212d428f12ded34
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:e66e8b0c48ddd3006a08e7983ad3ef3e2746eb05488279e221b77f130aab481f
 - repo_url: nanaism/yomiyasu
   name: yomiyasu
   host: github.com
@@ -733,11 +832,11 @@ dependencies:
     .agents/skills/yomiyasu/scripts/yomiyasu_diff.py: sha256:275625a234f8b00b7dfcddb5084dd1a629a0d0213df02c348420987fd3c54ab1
     .agents/skills/yomiyasu/scripts/yomiyasu_hook.py: sha256:9ae600e4f04db0435c39830f65752f727e2db31918a2eaa005129015f0d9b854
     .agents/skills/yomiyasu/scripts/yomiyasu_lint.py: sha256:d536a6d2256c559e60ab4ca237eb9f6ac34f277e5b5c284bd5640b9c39171b53
-  content_hash: sha256:8d0b11a0960f8eddc0255f2e99dbeeab2548810344e0f97d6ef2a8530b798c49
+  content_hash: sha256:6b46a2555eb4bf80cac7fde0d29717ecd5bf10485b204c58ea635c3464f35e96
 - repo_url: vercel/ai
   name: adr-skill
   host: github.com
-  resolved_commit: 71aa4dd03a840c9a98bc7426402a96fb9fe147c2
+  resolved_commit: 768cd3ac4d4940cfe989a32d48dd3701d2ab835e
   resolved_ref: main
   version: unknown
   virtual_path: skills/adr-skill
@@ -745,6 +844,7 @@ dependencies:
   package_type: claude_skill
   deployed_files:
   - .agents/skills/adr-skill
+  - .agents/skills/adr-skill/LICENSE
   - .agents/skills/adr-skill/SKILL.md
   - .agents/skills/adr-skill/assets/templates/adr-readme.md
   - .agents/skills/adr-skill/assets/templates/adr-simple.md
@@ -754,6 +854,7 @@ dependencies:
   - .agents/skills/adr-skill/scripts/bootstrap_adr.js
   - .agents/skills/adr-skill/scripts/new_adr.js
   deployed_file_hashes:
+    .agents/skills/adr-skill/LICENSE: sha256:b4f9adb7c568904834d0dd6cc98d16c390d21ca32fc17ae7a267715269bd5529
     .agents/skills/adr-skill/SKILL.md: sha256:b55b16004610383b0e3ff12849cca5478794a7484927f2d6aa47942ebd42ee06
     .agents/skills/adr-skill/assets/templates/adr-readme.md: sha256:7ebbca88c9383023206ee58e5244742fe48fc2407621925cb497a6e39154b02a
     .agents/skills/adr-skill/assets/templates/adr-simple.md: sha256:e8f44904db2bf01b1eb606db01615f01336159d38d245bc15c2a3d13be62a971
@@ -762,7 +863,11 @@ dependencies:
     .agents/skills/adr-skill/references/review-checklist.md: sha256:f2608bbfb4a8961ce090fe971e70708502119bab193a3d894a01aafc25b26901
     .agents/skills/adr-skill/scripts/bootstrap_adr.js: sha256:c0f8380a758e95e6084cab409a1f5c28bb5c4ac19807aa20f9bf1dae623fd8f6
     .agents/skills/adr-skill/scripts/new_adr.js: sha256:7c9f197b28d71f1a82b20c80320412112d83acb0f50d4cde1ae84915ff40522b
-  content_hash: sha256:8d5ede5b05bbfed16d3d123ed5cd0a171b9a497abbc978c0305ef288e1334826
+  content_hash: sha256:6b095ee78a57fa366ffca2f9e0c080f8278d3912330025477e0f62a9af10ba10
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:b4f9adb7c568904834d0dd6cc98d16c390d21ca32fc17ae7a267715269bd5529
 deployments:
 - kind: project-relative
   target: agent-skills
@@ -773,6 +878,15 @@ deployments:
   - addyosmani/web-quality-skills/skills/accessibility
   active_owner: addyosmani/web-quality-skills/skills/accessibility
   content_hash: null
+- kind: project-relative
+  target: agent-skills
+  value: .agents/skills/accessibility/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - addyosmani/web-quality-skills/skills/accessibility
+  active_owner: addyosmani/web-quality-skills/skills/accessibility
+  content_hash: sha256:c122223ac43e86421958e18623979942c21b642951e2e3736dcb63eff13587c3
 - kind: project-relative
   target: agent-skills
   value: .agents/skills/accessibility/SKILL.md
@@ -809,6 +923,15 @@ deployments:
   - vercel/ai/skills/adr-skill
   active_owner: vercel/ai/skills/adr-skill
   content_hash: null
+- kind: project-relative
+  target: agent-skills
+  value: .agents/skills/adr-skill/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - vercel/ai/skills/adr-skill
+  active_owner: vercel/ai/skills/adr-skill
+  content_hash: sha256:b4f9adb7c568904834d0dd6cc98d16c390d21ca32fc17ae7a267715269bd5529
 - kind: project-relative
   target: agent-skills
   value: .agents/skills/adr-skill/SKILL.md
@@ -892,6 +1015,15 @@ deployments:
   content_hash: null
 - kind: project-relative
   target: agent-skills
+  value: .agents/skills/best-practices/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - addyosmani/web-quality-skills/skills/best-practices
+  active_owner: addyosmani/web-quality-skills/skills/best-practices
+  content_hash: sha256:c122223ac43e86421958e18623979942c21b642951e2e3736dcb63eff13587c3
+- kind: project-relative
+  target: agent-skills
   value: .agents/skills/best-practices/SKILL.md
   runtime: null
   scope: project
@@ -935,6 +1067,15 @@ deployments:
   - googlechromelabs/webmcp-tools/webmcp-skills/skills/build-webmcp-tools
   active_owner: googlechromelabs/webmcp-tools/webmcp-skills/skills/build-webmcp-tools
   content_hash: null
+- kind: project-relative
+  target: agent-skills
+  value: .agents/skills/build-webmcp-tools/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - googlechromelabs/webmcp-tools/webmcp-skills/skills/build-webmcp-tools
+  active_owner: googlechromelabs/webmcp-tools/webmcp-skills/skills/build-webmcp-tools
+  content_hash: sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
 - kind: project-relative
   target: agent-skills
   value: .agents/skills/build-webmcp-tools/SKILL.md
@@ -1243,6 +1384,15 @@ deployments:
   content_hash: null
 - kind: project-relative
   target: agent-skills
+  value: .agents/skills/cloud-run-basics/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - google/skills/skills/cloud/cloud-run-basics
+  active_owner: google/skills/skills/cloud/cloud-run-basics
+  content_hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+- kind: project-relative
+  target: agent-skills
   value: .agents/skills/cloud-run-basics/SKILL.md
   runtime: null
   scope: project
@@ -1331,6 +1481,15 @@ deployments:
   - google/skills/skills/cloud/cloud-sql-basics
   active_owner: google/skills/skills/cloud/cloud-sql-basics
   content_hash: null
+- kind: project-relative
+  target: agent-skills
+  value: .agents/skills/cloud-sql-basics/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - google/skills/skills/cloud/cloud-sql-basics
+  active_owner: google/skills/skills/cloud/cloud-sql-basics
+  content_hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
 - kind: project-relative
   target: agent-skills
   value: .agents/skills/cloud-sql-basics/SKILL.md
@@ -1423,6 +1582,15 @@ deployments:
   content_hash: null
 - kind: project-relative
   target: agent-skills
+  value: .agents/skills/cognitive-rhythm-writing/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - hol1kgmg/skills/skills/cognitive-rhythm-writing
+  active_owner: hol1kgmg/skills/skills/cognitive-rhythm-writing
+  content_hash: sha256:e66e8b0c48ddd3006a08e7983ad3ef3e2746eb05488279e221b77f130aab481f
+- kind: project-relative
+  target: agent-skills
   value: .agents/skills/cognitive-rhythm-writing/SKILL.md
   runtime: null
   scope: project
@@ -1439,6 +1607,15 @@ deployments:
   - addyosmani/web-quality-skills/skills/core-web-vitals
   active_owner: addyosmani/web-quality-skills/skills/core-web-vitals
   content_hash: null
+- kind: project-relative
+  target: agent-skills
+  value: .agents/skills/core-web-vitals/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - addyosmani/web-quality-skills/skills/core-web-vitals
+  active_owner: addyosmani/web-quality-skills/skills/core-web-vitals
+  content_hash: sha256:c122223ac43e86421958e18623979942c21b642951e2e3736dcb63eff13587c3
 - kind: project-relative
   target: agent-skills
   value: .agents/skills/core-web-vitals/SKILL.md
@@ -1484,6 +1661,15 @@ deployments:
   - hol1kgmg/skills/skills/dependabot-review
   active_owner: hol1kgmg/skills/skills/dependabot-review
   content_hash: null
+- kind: project-relative
+  target: agent-skills
+  value: .agents/skills/dependabot-review/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - hol1kgmg/skills/skills/dependabot-review
+  active_owner: hol1kgmg/skills/skills/dependabot-review
+  content_hash: sha256:e66e8b0c48ddd3006a08e7983ad3ef3e2746eb05488279e221b77f130aab481f
 - kind: project-relative
   target: agent-skills
   value: .agents/skills/dependabot-review/SKILL.md
@@ -1675,6 +1861,15 @@ deployments:
   content_hash: null
 - kind: project-relative
   target: agent-skills
+  value: .agents/skills/gcloud/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - google/skills/skills/cloud/gcloud
+  active_owner: google/skills/skills/cloud/gcloud
+  content_hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+- kind: project-relative
+  target: agent-skills
   value: .agents/skills/gcloud/SKILL.md
   runtime: null
   scope: project
@@ -1718,6 +1913,15 @@ deployments:
   - google/skills/skills/cloud/google-cloud-recipe-auth
   active_owner: google/skills/skills/cloud/google-cloud-recipe-auth
   content_hash: null
+- kind: project-relative
+  target: agent-skills
+  value: .agents/skills/google-cloud-recipe-auth/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - google/skills/skills/cloud/google-cloud-recipe-auth
+  active_owner: google/skills/skills/cloud/google-cloud-recipe-auth
+  content_hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
 - kind: project-relative
   target: agent-skills
   value: .agents/skills/google-cloud-recipe-auth/SKILL.md
@@ -1765,6 +1969,15 @@ deployments:
   content_hash: null
 - kind: project-relative
   target: agent-skills
+  value: .agents/skills/japanese-tech-writing/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - hol1kgmg/skills/skills/japanese-tech-writing
+  active_owner: hol1kgmg/skills/skills/japanese-tech-writing
+  content_hash: sha256:e66e8b0c48ddd3006a08e7983ad3ef3e2746eb05488279e221b77f130aab481f
+- kind: project-relative
+  target: agent-skills
   value: .agents/skills/japanese-tech-writing/SKILL.md
   runtime: null
   scope: project
@@ -1781,6 +1994,15 @@ deployments:
   - addyosmani/web-quality-skills/skills/performance
   active_owner: addyosmani/web-quality-skills/skills/performance
   content_hash: null
+- kind: project-relative
+  target: agent-skills
+  value: .agents/skills/performance/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - addyosmani/web-quality-skills/skills/performance
+  active_owner: addyosmani/web-quality-skills/skills/performance
+  content_hash: sha256:c122223ac43e86421958e18623979942c21b642951e2e3736dcb63eff13587c3
 - kind: project-relative
   target: agent-skills
   value: .agents/skills/performance/SKILL.md
@@ -1880,6 +2102,15 @@ deployments:
   - cloudflare/security-audit-skill/skills/security-audit
   active_owner: cloudflare/security-audit-skill/skills/security-audit
   content_hash: sha256:71c121decea1322c47c718f6e110f1a892980bb4266bd7ac55ef043a213ade09
+- kind: project-relative
+  target: agent-skills
+  value: .agents/skills/security-audit/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - cloudflare/security-audit-skill/skills/security-audit
+  active_owner: cloudflare/security-audit-skill/skills/security-audit
+  content_hash: sha256:e598e694aa506650c7192d5ea3be0e50aca0d356ea00551c53429f0b01eb6391
 - kind: project-relative
   target: agent-skills
   value: .agents/skills/security-audit/MEMORY-SAFETY-AND-BINARY.md
@@ -2006,6 +2237,15 @@ deployments:
   - addyosmani/web-quality-skills/skills/seo
   active_owner: addyosmani/web-quality-skills/skills/seo
   content_hash: null
+- kind: project-relative
+  target: agent-skills
+  value: .agents/skills/seo/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - addyosmani/web-quality-skills/skills/seo
+  active_owner: addyosmani/web-quality-skills/skills/seo
+  content_hash: sha256:c122223ac43e86421958e18623979942c21b642951e2e3736dcb63eff13587c3
 - kind: project-relative
   target: agent-skills
   value: .agents/skills/seo/SKILL.md
@@ -2296,6 +2536,15 @@ deployments:
   content_hash: null
 - kind: project-relative
   target: agent-skills
+  value: .agents/skills/speckit-explain/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - hol1kgmg/skills/skills/speckit-explain
+  active_owner: hol1kgmg/skills/skills/speckit-explain
+  content_hash: sha256:e66e8b0c48ddd3006a08e7983ad3ef3e2746eb05488279e221b77f130aab481f
+- kind: project-relative
+  target: agent-skills
   value: .agents/skills/speckit-explain/SKILL.md
   runtime: null
   scope: project
@@ -2420,6 +2669,15 @@ deployments:
   - addyosmani/web-quality-skills/skills/web-quality-audit
   active_owner: addyosmani/web-quality-skills/skills/web-quality-audit
   content_hash: null
+- kind: project-relative
+  target: agent-skills
+  value: .agents/skills/web-quality-audit/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - addyosmani/web-quality-skills/skills/web-quality-audit
+  active_owner: addyosmani/web-quality-skills/skills/web-quality-audit
+  content_hash: sha256:c122223ac43e86421958e18623979942c21b642951e2e3736dcb63eff13587c3
 - kind: project-relative
   target: agent-skills
   value: .agents/skills/web-quality-audit/SKILL.md
@@ -2889,77 +3147,77 @@ deployments:
   active_owner: nanaism/yomiyasu/skills/yomiyasu
   content_hash: sha256:d536a6d2256c559e60ab4ca237eb9f6ac34f277e5b5c284bd5640b9c39171b53
 - kind: project-relative
-  target: claude
-  value: .claude/rules/code-comment.md
+  target: antigravity
+  value: .agents/rules/code-comment.md
   runtime: null
   scope: project
   owners:
   - hol1kgmg/rules/rules/code-comment.instructions.md
   active_owner: hol1kgmg/rules/rules/code-comment.instructions.md
-  content_hash: sha256:7e0212dac7d3abab133263f7216858b67afcf37a27f25f439e338914ecb6cfb7
+  content_hash: sha256:7808e752bde96c812ebd6b546d3f4e5ba2e468a00b6c471edf3760a18254d813
 - kind: project-relative
-  target: claude
-  value: .claude/rules/frontend-ui-design.md
+  target: antigravity
+  value: .agents/rules/frontend-ui-design.md
   runtime: null
   scope: project
   owners:
   - ./packages/project
   active_owner: ./packages/project
-  content_hash: sha256:ed86264e519721c2a5b394346b2762690983c1e17ecf9edb37ceddea9a1e25fe
+  content_hash: sha256:51db2bf4b11422a1dbc847d5b24e5a482aa22e1e63852b96f2e4de59bd0a23e1
 - kind: project-relative
-  target: claude
-  value: .claude/rules/official-docs.md
+  target: antigravity
+  value: .agents/rules/official-docs.md
   runtime: null
   scope: project
   owners:
   - ./packages/project
   active_owner: ./packages/project
-  content_hash: sha256:6c33c3c3e995566eaf8532b53488668767dbe574ac7a38e188341cec79901c75
+  content_hash: sha256:7dcf0365ac134858bd6d7697fa403a51e9d686ee54541f36370befd0340884e5
 - kind: project-relative
-  target: claude
-  value: .claude/rules/orca-worktree.md
+  target: antigravity
+  value: .agents/rules/orca-worktree.md
   runtime: null
   scope: project
   owners:
   - hol1kgmg/rules/rules/orca-worktree.instructions.md
   active_owner: hol1kgmg/rules/rules/orca-worktree.instructions.md
-  content_hash: sha256:0fac71a864977bee34f44eecd93093e324616bdcea08fb3232b91217414605cb
+  content_hash: sha256:2f54d97de4ea99e07187ae3fbf412a5104d59ddec26779c3baaf8b19e116a241
 - kind: project-relative
-  target: claude
-  value: .claude/rules/quality.md
+  target: antigravity
+  value: .agents/rules/quality.md
   runtime: null
   scope: project
   owners:
   - ./packages/project
   active_owner: ./packages/project
-  content_hash: sha256:cfa9b77dd8568b476a528abcb370eb7363735ca853cf417be0613d1868ec7f29
+  content_hash: sha256:37b070ad9b83b6e63b1ab742d0e8687ae270c555ccb9e136e99c20f3ee2973b8
 - kind: project-relative
-  target: claude
-  value: .claude/rules/typescript-app.md
+  target: antigravity
+  value: .agents/rules/typescript-app.md
   runtime: null
   scope: project
   owners:
   - ./packages/project
   active_owner: ./packages/project
-  content_hash: sha256:170bee6c6e1ccdbf68104d6be76825c891aec05c98190a563992c9632abc9ff8
+  content_hash: sha256:13c0a3141995e5b04b033bb0962972fb4be44aa984a418824a02bae1c154b064
 - kind: uri
   target: mcp
   value: google-developer-knowledge
-  runtime: claude
+  runtime: antigravity
   scope: project
   owners:
   - .
   active_owner: .
-  content_hash: sha256:76424f027ed169f9d39d9bcc970d49874c2118359bf6844eca7bf634aee9fc5c
+  content_hash: sha256:ded544e89f39469553a512e91bdd9781856a85065a7e120a118541f0c1134fd1
 - kind: uri
   target: mcp
   value: mdn
-  runtime: claude
+  runtime: antigravity
   scope: project
   owners:
   - .
   active_owner: .
-  content_hash: sha256:8bdb5b85028c1124a0c6dcc134f07c9b87b363f0be5de9229e4fc05251ba7ea9
+  content_hash: sha256:ff6418712c2063591722c34dfc4ff1680c3110cb678dd906d21aa799dd2391d7
 mcp_servers:
 - google-developer-knowledge
 - mdn
@@ -2979,6 +3237,6 @@ mcp_configs:
       X-Moz-1st-Party-Data-Opt-Out: '1'
     url: https://mcp.mdn.mozilla.net/
 mcp_target_servers:
-  claude:
+  antigravity:
   - google-developer-knowledge
   - mdn

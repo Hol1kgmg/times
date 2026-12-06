@@ -5,7 +5,7 @@
 list:
     @just --list
 
-# Install skills and rules into .agents/skills and .claude/rules
+# Install skills and rules into .agents/skills and .agents/rules
 apm:
     apm install
 

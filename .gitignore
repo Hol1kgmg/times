@@ -1,8 +1,6 @@
 .direnv/
 .agents/skills/
-# 旧 agent-rules の出力。移行前の clone に残るため ignore し続ける
 .agents/rules/
-.claude/rules/
 .claude/settings.local.json
 
 /.env
@@ -27,3 +25,4 @@ apm_modules/
 
 # apm install が apm.yml の mcp から作る
 /.mcp.json
+/.agents/mcp_config.json
