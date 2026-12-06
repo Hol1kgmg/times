@@ -106,6 +106,24 @@
   text-decoration: none;
 }
 
+@media (--narrow) {
+  .footer {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: var(--space-3);
+  }
+
+  .footer > svg {
+    grid-column: auto;
+    order: -1;
+  }
+
+  .feedback,
+  .feed {
+    justify-self: center;
+  }
+}
+
 .feed svg {
   color: var(--color-brand);
 }

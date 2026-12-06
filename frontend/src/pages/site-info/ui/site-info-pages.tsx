@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-aria-components";
 // バレルは server function も再エクスポートしていて、Storybook で Start のサーバー実装まで引き込むため
 import { category } from "#/shared/api/schemas";
@@ -86,9 +86,17 @@ declare global {
   }
 }
 
+let tallyScriptFailed = false;
+
+// 広告ブロックなどで embed.js が読めなくても、高さが固定のままフォームは出す
+const showFormsWithoutScript = () => {
+  for (const iframe of document.querySelectorAll("iframe[data-tally-src]:not([src])")) {
+    iframe.setAttribute("src", TALLY_FORM);
+  }
+};
+
 // 高さを中身に合わせるのは Tally の embed.js だけなので、src ではなく data-tally-src を渡して読み込ませる
 const TallyForm = () => {
-  const ref = useRef<HTMLIFrameElement>(null);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
@@ -114,14 +122,21 @@ const TallyForm = () => {
       window.Tally.loadEmbeds();
       return;
     }
+    if (tallyScriptFailed) {
+      showFormsWithoutScript();
+      return;
+    }
+    // 読み込み中に開き直したときは、今の iframe も load と error の側で拾う
     if (document.querySelector(`script[src="${TALLY_SCRIPT}"]`)) {
       return;
     }
     const script = document.createElement("script");
     script.src = TALLY_SCRIPT;
     script.addEventListener("load", () => window.Tally?.loadEmbeds());
-    // 広告ブロックなどで embed.js が読めなくても、高さが固定のままフォームは出す
-    script.addEventListener("error", () => ref.current?.setAttribute("src", TALLY_FORM));
+    script.addEventListener("error", () => {
+      tallyScriptFailed = true;
+      showFormsWithoutScript();
+    });
     document.body.append(script);
   }, []);
   return (
@@ -133,7 +148,6 @@ const TallyForm = () => {
         </output>
       )}
       <iframe
-        ref={ref}
         className={styles.form}
         data-tally-src={TALLY_FORM}
         height={400}
@@ -141,6 +155,12 @@ const TallyForm = () => {
         // oxlint-disable-next-line react/iframe-missing-sandbox -- 別オリジンの Tally なので親へは抜けられず、same-origin を外すと Tally の保存が壊れる
         sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
         title="フィードバックのフォーム"
+        // Tally の FormLoaded は公開された仕様ではなく、届かないときに読み込み中が残り続けるため
+        onLoad={(e) => {
+          if (e.currentTarget.src) {
+            setLoaded(true);
+          }
+        }}
       />
     </div>
   );
@@ -250,7 +270,8 @@ export const PrivacyPage = () => (
   <Page title={SITE_INFO.privacy.title}>
     <P>
       z-times.dev
-      で集めている情報と、その使い方です。名前やメールアドレスなど、人を特定する情報を入力してもらう欄はありません。
+      で集めている情報と、その使い方です。名前やメールアドレスなど、人を特定する情報を入力してもらう欄はありません。ただ、
+      <Feedback /> の自由に書ける欄に書いたものは、そのまま Tally に保存されます。
     </P>
     <Section title="アクセスの計測">
       <P>
