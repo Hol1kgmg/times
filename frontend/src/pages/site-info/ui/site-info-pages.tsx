@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-aria-components";
 // バレルは server function も再エクスポートしていて、Storybook で Start のサーバー実装まで引き込むため
 import { category } from "#/shared/api/schemas";
@@ -14,6 +15,10 @@ const SITE_INFO = {
   contact: {
     title: "お問い合わせ",
     description: "z-times.dev への連絡のしかたと、載せた記事を外してほしいときの頼み方です。",
+  },
+  feedback: {
+    title: "フィードバックを送る",
+    description: "z-times.dev への意見や改善案、不具合を送るフォームです。返事はしません。",
   },
   privacy: {
     title: "プライバシーポリシー",
@@ -63,6 +68,93 @@ const Contact = () => (
   <RouterLink className={styles.link} to="/contact">
     お問い合わせ
   </RouterLink>
+);
+
+const Feedback = () => (
+  <RouterLink className={styles.link} to="/feedback">
+    フィードバックを送る
+  </RouterLink>
+);
+
+const TALLY_FORM =
+  "https://tally.so/embed/jeQNla?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1";
+const TALLY_SCRIPT = "https://tally.so/widgets/embed.js";
+
+declare global {
+  interface Window {
+    Tally?: { loadEmbeds: () => void };
+  }
+}
+
+// 高さを中身に合わせるのは Tally の embed.js だけなので、src ではなく data-tally-src を渡して読み込ませる
+const TallyForm = () => {
+  const ref = useRef<HTMLIFrameElement>(null);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    window.addEventListener(
+      "message",
+      (e) => {
+        if (
+          e.origin === "https://tally.so" &&
+          typeof e.data === "string" &&
+          e.data.includes("Tally.FormLoaded")
+        ) {
+          setLoaded(true);
+        }
+      },
+      { signal: controller.signal },
+    );
+    return () => {
+      controller.abort();
+    };
+  }, []);
+  useEffect(() => {
+    if (window.Tally) {
+      window.Tally.loadEmbeds();
+      return;
+    }
+    if (document.querySelector(`script[src="${TALLY_SCRIPT}"]`)) {
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = TALLY_SCRIPT;
+    script.addEventListener("load", () => window.Tally?.loadEmbeds());
+    // 広告ブロックなどで embed.js が読めなくても、高さが固定のままフォームは出す
+    script.addEventListener("error", () => ref.current?.setAttribute("src", TALLY_FORM));
+    document.body.append(script);
+  }, []);
+  return (
+    <div className={styles.formFrame}>
+      {!loaded && (
+        <output className={styles.formLoading}>
+          <span aria-hidden="true" className={styles.spinner} />
+          フォームを読み込んでます
+        </output>
+      )}
+      <iframe
+        ref={ref}
+        className={styles.form}
+        data-tally-src={TALLY_FORM}
+        height={400}
+        loading="lazy"
+        // oxlint-disable-next-line react/iframe-missing-sandbox -- 別オリジンの Tally なので親へは抜けられず、same-origin を外すと Tally の保存が壊れる
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+        title="フィードバックのフォーム"
+      />
+    </div>
+  );
+};
+
+export const FeedbackPage = () => (
+  <Page title={SITE_INFO.feedback.title}>
+    <P>
+      意見や不具合を気軽に送ってください。
+      <br />
+      また、個人情報は書かないようご注意ください。
+    </P>
+    <TallyForm />
+  </Page>
 );
 
 export const AboutPage = () => (
@@ -119,6 +211,9 @@ export const ContactPage = () => (
         にある連絡先からお願いします。メールアドレスや電話番号はこのサイトには載せてません。
       </P>
     </Section>
+    <P>
+      返事がいらない意見や不具合は <Feedback /> からどうぞ。
+    </P>
     <Section title="こんなときに連絡してください">
       <ul className={styles.list}>
         <li>載せた記事のリンクが切れている、タイトルが間違っている</li>
@@ -155,7 +250,7 @@ export const PrivacyPage = () => (
   <Page title={SITE_INFO.privacy.title}>
     <P>
       z-times.dev
-      で集めている情報と、その使い方です。名前やメールアドレスなど、人を特定する情報を入力してもらう場所はありません。
+      で集めている情報と、その使い方です。名前やメールアドレスなど、人を特定する情報を入力してもらう欄はありません。
     </P>
     <Section title="アクセスの計測">
       <P>
@@ -188,6 +283,9 @@ export const PrivacyPage = () => (
           AI のアイコンから AI サービスを選ぶと、そのサービスが開き、記事のタイトルと URL
           を含む頼み方の文がそのサービスに渡ります。
         </li>
+        <li>
+          <Feedback /> のフォームは Tally のもので、送った内容は Tally に保存されます。
+        </li>
       </ul>
     </Section>
     <Section title="このページの変更">
@@ -196,6 +294,6 @@ export const PrivacyPage = () => (
         からどうぞ。
       </P>
     </Section>
-    <p className={styles.meta}>最終更新: 2026年11月13日</p>
+    <p className={styles.meta}>最終更新: 2026年12月6日</p>
   </Page>
 );

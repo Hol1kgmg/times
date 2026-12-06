@@ -87,6 +87,16 @@
   grid-column: 2;
 }
 
+.feedback {
+  justify-self: start;
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.feedback[data-hovered] {
+  color: var(--color-accent);
+}
+
 .feed {
   justify-self: end;
   display: inline-flex;

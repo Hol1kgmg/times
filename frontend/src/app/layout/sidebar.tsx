@@ -60,6 +60,10 @@ export const ChannelNav = ({ onNavigate }: Props) => {
       {publicChannels.map((channel) => (
         <ChannelLink key={channel.to} channel={channel} onNavigate={onNavigate} />
       ))}
+      {/* WebMCP の移動先 (channelsFor) は説明の字数に上限があるので、チャンネルの一覧に入れない */}
+      <RouterLink className={styles.link} to="/feedback" onClick={onNavigate}>
+        <span className={styles.hash}>#</span>feedback
+      </RouterLink>
       {viewer.admin && <AdminTabs admin={viewer.admin} onNavigate={onNavigate} />}
     </nav>
   );
