@@ -442,7 +442,7 @@ dependencies:
 - repo_url: google/skills
   name: cloud-sql-basics
   host: github.com
-  resolved_commit: 10c799ee69bcdb10b82836403d1531bfcc3d9d24
+  resolved_commit: 751b947a5749b27eb3d2b8bcd1aa4bdb6fa0f426
   resolved_ref: main
   version: unknown
   virtual_path: skills/cloud/cloud-sql-basics
@@ -462,7 +462,7 @@ dependencies:
   - .agents/skills/cloud-sql-basics/references/mcp-usage.md
   deployed_file_hashes:
     .agents/skills/cloud-sql-basics/LICENSE: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
-    .agents/skills/cloud-sql-basics/SKILL.md: sha256:d5f511b7876db1c11301274c0b6bc1c6ec3f26bc42a99ad493341a4691f0d6d4
+    .agents/skills/cloud-sql-basics/SKILL.md: sha256:9ddd1f6669cc27d1bc55ed4e26557b9be1dd8ff7263bad3525c29ad11eb8eeeb
     .agents/skills/cloud-sql-basics/references/attribution.md: sha256:3b92915b1ec6ec501e52e7eeed79d3b0ad322eca3eec04500aca8afbbee4134d
     .agents/skills/cloud-sql-basics/references/cli-usage.md: sha256:9a53e5bc9df9b2b672d7301cc381740ba3dc4eceabb5df99a3ddaf2337037a13
     .agents/skills/cloud-sql-basics/references/client-library-usage.md: sha256:4f0cbb8375dc70030399344570deef700bd73b09733f3faac3c7acd43684141e
@@ -471,7 +471,7 @@ dependencies:
     .agents/skills/cloud-sql-basics/references/iac-usage.md: sha256:e7755c5ea32aacaa5b9703d111e4c78a24f3667858af1dcfa2032caa52d64bc9
     .agents/skills/cloud-sql-basics/references/iam-security.md: sha256:3152c4d2a3af18eccaa2d7cb15bdf2b838dc701f2e07ab3b5f32a5988c0cd91c
     .agents/skills/cloud-sql-basics/references/mcp-usage.md: sha256:b20630471b59961d85b05c2116f58ed4f3f271146f65a3059f9b0b6a84da1143
-  content_hash: sha256:94e729f58d46148dbec788141ddfefeec787b4e61dd0a47aa2a8e778da121ac8
+  content_hash: sha256:6377cbae87bf1363f9762af79f9d996119c554746ddd7493ef3e5d448133251a
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -506,7 +506,7 @@ dependencies:
 - repo_url: google/skills
   name: google-cloud-recipe-auth
   host: github.com
-  resolved_commit: 4bb21ebfa085f6307d5d62bc21765e1d3433f11d
+  resolved_commit: 751b947a5749b27eb3d2b8bcd1aa4bdb6fa0f426
   resolved_ref: main
   version: unknown
   virtual_path: skills/cloud/google-cloud-recipe-auth
@@ -519,9 +519,9 @@ dependencies:
   - .agents/skills/google-cloud-recipe-auth/references/attribution.md
   deployed_file_hashes:
     .agents/skills/google-cloud-recipe-auth/LICENSE: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
-    .agents/skills/google-cloud-recipe-auth/SKILL.md: sha256:ecc4a5a8b52de9962633abda668b38dcf88036058b7d89e582db5bee650d0a28
+    .agents/skills/google-cloud-recipe-auth/SKILL.md: sha256:b06276036d027b6869db74dcdae8fec2ff92ca8913a5fd409d1544accbaaf55b
     .agents/skills/google-cloud-recipe-auth/references/attribution.md: sha256:088a215373cfef7827688fc5f1e99c902d24616614cb978c0b0abf172480fb86
-  content_hash: sha256:a8665d9744340526c2d012437e808c23c23bb08fdd2e2c7fa06af3c3cd3f0eea
+  content_hash: sha256:6dd6b4bf67cb7509fcfc65af6ae15162ef2b5370ffc91ad6b1f0cb23551cace0
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -530,7 +530,7 @@ dependencies:
   materialization_repo_url: GoogleChromeLabs/webmcp-tools
   name: build-webmcp-tools
   host: github.com
-  resolved_commit: 596af768f84748da165879e2452fb39add447f0d
+  resolved_commit: 8d62ef174bda09dad99f818cb8a3dca3f7e0217c
   resolved_ref: main
   version: unknown
   virtual_path: webmcp-skills/skills/build-webmcp-tools
@@ -718,7 +718,7 @@ dependencies:
   materialization_repo_url: Hol1kgmg/skills
   name: speckit-explain
   host: github.com
-  resolved_commit: e153ace0393dae2b0117a2d92524b14ab77c2e65
+  resolved_commit: cbe70fa290cf416765427184f7cf1494048e19ae
   resolved_ref: main
   version: unknown
   virtual_path: skills/speckit-explain
@@ -1498,7 +1498,7 @@ deployments:
   owners:
   - google/skills/skills/cloud/cloud-sql-basics
   active_owner: google/skills/skills/cloud/cloud-sql-basics
-  content_hash: sha256:d5f511b7876db1c11301274c0b6bc1c6ec3f26bc42a99ad493341a4691f0d6d4
+  content_hash: sha256:9ddd1f6669cc27d1bc55ed4e26557b9be1dd8ff7263bad3525c29ad11eb8eeeb
 - kind: project-relative
   target: agent-skills
   value: .agents/skills/cloud-sql-basics/references/attribution.md
@@ -1930,7 +1930,7 @@ deployments:
   owners:
   - google/skills/skills/cloud/google-cloud-recipe-auth
   active_owner: google/skills/skills/cloud/google-cloud-recipe-auth
-  content_hash: sha256:ecc4a5a8b52de9962633abda668b38dcf88036058b7d89e582db5bee650d0a28
+  content_hash: sha256:b06276036d027b6869db74dcdae8fec2ff92ca8913a5fd409d1544accbaaf55b
 - kind: project-relative
   target: agent-skills
   value: .agents/skills/google-cloud-recipe-auth/references/attribution.md
