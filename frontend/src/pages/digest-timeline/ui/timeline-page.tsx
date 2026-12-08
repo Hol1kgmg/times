@@ -27,6 +27,7 @@ import { DigestPost } from "#/shared/ui/digest-post";
 import { searchIcon } from "#/shared/ui/icons/search";
 import { LineIcon } from "#/shared/ui/icons/line-icon";
 import { toast } from "#/shared/ui/toast";
+import { useSearchArticlesTool } from "../model/search-articles-tool";
 import { appendNewer, noticeMessage, prependOlder, startTimeline } from "../model/timeline";
 import type { Timeline, TitleHit } from "../model/timeline";
 import { TimelineSearch } from "./timeline-search";
@@ -139,6 +140,7 @@ export const TimelineView = ({ first, date, admin }: ViewProps) => {
   const ai = useMemo(() => [aiShown, setAiShown] as const, [aiShown]);
   const [searching, setSearching] = useState(false);
   const picked = useRef<TitleHit>(undefined);
+  useSearchArticlesTool(digests);
 
   const posts = useMemo(
     () =>

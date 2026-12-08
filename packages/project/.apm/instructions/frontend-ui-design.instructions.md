@@ -30,7 +30,7 @@
 - **枠のグリッド**: 1 つずつ境界線 + `--radius-control` の枠に入れ、幅に合わせて折り返すグリッドに並べる。枠ごと押せるときは、見出しのボタンの当たり判定を `::after` で枠全体に広げ、ホバー中は枠線を `--color-accent` にする。見出しは button の中に入れられないため。
 - **ボタン**: `--color-surface-raised` の地 + 境界線 + `--radius-control` + `--shadow-menu`、文字は `.t-body` の `--color-text`。押せないときは `--color-surface` の地に戻して影を消す (文字とカーソルは原則の押せない形)。枠やカードと同じ見た目だと押せるか分からないため。
 - **アイコンボタン**: 日付の線や記事行に添えるアイコンだけのボタン (コピー・AI のトグル・AI のアイコン) は、`global.css` の `.icon-button` を `composes` する。地も枠も持たず `--color-text-muted`、ホバーとフォーカスで `--color-accent` にする。ボタンの型の地と影を付けると、日付の線や本文の中で目立ちすぎるため。開くカードを持つもの (AI のアイコン) は、開いている間も選択中として `--color-accent` にする。ホバーできない環境では、どの行のカードが開いているか分からなくなるため。
-- **入力欄**: 付属するボタン (カレンダーなど) は同じ角丸の枠の中に入れ、1px 線で区切る。状態は外枠に出し、フォーカス中は `--color-accent`、断られたら `--color-danger` にする。テキスト入力は素の `<input>` にする。React Aria Components の `TextField` はブラウザの入力ミスの吹き出しを止めるため (adr/frontend/0009)。
+- **入力欄**: 付属するボタン (カレンダーなど) は同じ角丸の枠の中に入れ、1px 線で区切る。状態は外枠に出し、フォーカス中は `--color-accent`、断られたら `--color-danger` にする。押せないときは枠の地を `--color-field-disabled` にし、枠の中の押せないボタンは地を透明にする。文字を薄くするだけでは白い地のまま押せそうに見え、ボタンだけ `--color-surface` の地で残ると沈んだ枠の中で浮くため。テキスト入力は素の `<input>` にする。React Aria Components の `TextField` はブラウザの入力ミスの吹き出しを止めるため (adr/frontend/0009)。
 - **選択の型**: 選択中とホバーは同じ地 (`--color-selected`) と `--color-accent` の文字にし、選択中だけ文字を 600 にして見分ける (サイドバー、日付)。
 - **選べない理由**: 見た目は小さな印 (`--color-brand` のドットなど) だけにし、理由の言葉は読み上げ用のラベルに入れる。一覧の中に説明文を並べない。ラベルを部品が作るとき (React Aria Components の `Calendar`) は、部品の「選べない」の読み上げで代える。
 - **アイコン**: animate-ui の単色アイコン (`--color-brand`)。例外は言語やフレームワーク、外部の AI サービスを示すロゴで、汎用のアイコンでは見分けられないので、その形を `--color-brand` の単色で描く。言語とフレームワークは simple-icons (`icons/brand.tsx`)、AI サービスは simple-icons にない社があるので LobeHub の icons (`icons/ai-brand.tsx`) から写す。ブランド色は使わない。
@@ -83,6 +83,7 @@
 | 押せるボタンの地 | `--color-surface-raised` |
 | セカンダリ操作の背景 (ログアウト等) | `--color-fill-subtle` |
 | 帯・薄い面 (注記ボックス等) | `--color-fill-faint` |
+| 押せない入力欄の枠の地 | `--color-field-disabled` |
 | ロゴ・bot アバター・`.dev`・アイコン | `--color-brand` |
 | 橙の地に載せる文字 (HOT の吹き出し) | `--color-on-brand` |
 | 強調面の地 | `--color-brand-faint` |
@@ -126,6 +127,7 @@
 - `prefers-color-scheme: dark` で `global.css` のトークンの値だけを差し替える。CSS Modules で色を分岐しない。
 - 地は真っ黒にせず、グレー寄りの 3 段を重ねる: 地・強調面 `--color-bg` < 帯 `--color-fill-faint` < カード `--color-surface`。黒に近いと面の差が消えて 1 枚に見えるため。
 - `--color-text-faint` は、文字を置く面でいちばん明るい `--color-surface` の上で 4.5:1 を満たす値にする。`--color-fill-subtle` はそれより明るく 4.5:1 を切るので、faint の文字を置かない。
+- 押せない入力欄の地 `--color-field-disabled` は `--color-fill-faint` の別名にする (ライトでは `--color-fill-subtle`)。`--color-fill-subtle` は faint の文字を置けず、`--color-surface` より明るいので押せない欄が浮いて見えるため。ライトでは faint の文字が 4.5:1 を切るが、押せない部品は WCAG のコントラストの対象外なので許容する。
 - 強調面は地と同じ色にし (`--color-brand-faint` を `--color-bg` の別名にする)、1px 線だけで区切る。暗い地で橙を薄めると泥色になり、グレーを敷くとカードが沈むため。
 - サイドバーは帯と同じ `--color-fill-faint` の地にし、ライトと同じく右端の 1px 線で区切る。ホバー・選択中の地 `--color-selected` は `--color-fill-subtle` の別名にする (ライトでは `--color-brand-faint`)。`--color-brand-faint` (= `--color-bg`) はサイドバーやカードの地より暗く、選択中が沈むため。
 - 押せるボタンの地 `--color-surface-raised` は `--color-fill-subtle` の別名にする (ライトでは `--color-surface`)。暗い地では影がほぼ見えず、カードと見分けられないため。押せないボタンは faint の文字を置くので `--color-surface` に戻す。
@@ -149,7 +151,7 @@
 
 ### Digest の投稿
 
-- Slack のチャンネルの構造を借りる: 日付区切り + カテゴリごとの bot の投稿。色は Slack を真似ない。トップ・タイムライン・編集のプレビューで同じ形にする (`shared/ui/digest-post`)。
+- Slack のチャンネルの構造を借りる: 日付区切り + カテゴリごとの bot の投稿。色は Slack を真似ない。トップ・タイムライン・編集のプレビューで同じ形にする (`shared/ui/digest-post`)。アバター + 名前 + 本文の投稿の枠は `shared/ui/post` の `Post` を使い、#ask のチャットも同じ枠で組む。行頭に favicon を置く行は `post.module.css` の `.hang` を `composes` し、狭い画面でも favicon の右の文字を名前の列にそろえる。
 - 日付は線の中央にピル (`.t-label` + 境界線 + 角丸 9999px)、件数 (`.t-meta` の muted) はピルの右隣に置く。件数ごと中央に寄せるとピルが中央からずれるため。日付は `10月20日(火)` の形で出し、今年 (日本時間) 以外は `2025年10月20日(月)` と年を付ける。年がないと去年以前の Digest を今年のものと読み違えるため。
 - タイムラインでは日付のピルだけを `position: sticky` で上端 (`--space-2` 下) に止め、止まっている間は透かして浮かせる面にする (`scroll-state(stuck)`、未対応のブラウザでは普段の形のまま)。線・件数・トグルは止めない。次の日のピルが来ると、その日の箱の終わりで押し出されて入れ替わる。長い Digest の途中でもいつの日付か分かるようにするため。JS でスクロールを追うと描画より 1 フレーム遅れ、入れ替わりで行き過ぎて戻るように見えるので CSS だけで動かす。
 - タイムラインの検索ボタン (読み込み済みの記事をタイトルで探す、specs/023) は、高さを取らない `position: sticky` の箱に入れて日付のピルと同じ高さで右端に止め、普段から透かして浮かせる面に載せる。どこまでスクロールしていても開けるようにし、ボタンのために投稿を押し下げないため。狭い画面では右下に、モバイルヘッダーのバーと同じ高さの丸で固定する。片手で親指が届くため。下端に出るトーストの下に隠れるが、タイムラインで出るのは開いた直後のお知らせだけなので許容する。

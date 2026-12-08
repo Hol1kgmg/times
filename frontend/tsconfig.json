@@ -9,7 +9,7 @@
       "#storybook/*": ["./.storybook/*"]
     },
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "types": ["vite/client", "webmcp-types"],
+    "types": ["vite/client", "webmcp-types", "dom-chromium-ai"],
 
     /* Bundler mode */
     "moduleResolution": "bundler",

@@ -50,6 +50,8 @@
   --color-overlay-bg: rgb(0 0 0 / 0.75);
   --color-overlay-text: #fff;
   --color-surface-raised: var(--color-surface);
+  /* faint の文字は 4.5:1 を切るが、押せない部品は WCAG のコントラストの対象外 */
+  --color-field-disabled: var(--color-fill-subtle);
   --color-shadow: rgb(0 0 0 / 0.12);
   --color-shadow-soft: rgb(0 0 0 / 0.2);
   --shadow-raised: 0 4px 6px var(--color-shadow);
@@ -112,6 +114,8 @@
     --color-selected: var(--color-fill-subtle);
     /* 暗い地では影がほぼ見えないので、押せるボタンは地を 1 段明るくして浮かせる */
     --color-surface-raised: var(--color-fill-subtle);
+    /* --color-fill-subtle は --color-surface より明るく、押せない欄が浮いて見える */
+    --color-field-disabled: var(--color-fill-faint);
     --color-skeleton-base: #35373c;
     --color-skeleton-highlight: #3f4147;
     --color-shadow: rgb(0 0 0 / 0.4);
