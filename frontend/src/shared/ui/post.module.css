@@ -1,0 +1,45 @@
+.post {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3) var(--space-2);
+  align-items: center;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: calc(var(--space-4) + var(--space-2));
+  aspect-ratio: 1;
+  border: 1px solid var(--color-brand);
+  border-radius: var(--radius-control);
+  color: var(--color-brand);
+}
+
+.muted {
+  composes: t-label from global;
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+}
+
+.name {
+  composes: t-label from global;
+  margin: 0;
+  color: var(--color-text);
+}
+
+.body {
+  grid-column: 2;
+  min-width: 0;
+}
+
+/* 行頭に favicon を置く行。狭い画面では favicon をアバターの下へ出し、文字を名前の列にそろえる */
+.hang {
+  /* Favicon の img の width / height と同じ値 */
+  --favicon-size: 16px;
+}
+
+@media (--narrow) {
+  .hang {
+    margin-left: calc(-1 * (var(--favicon-size) + var(--space-1)));
+  }
+}
