@@ -5,6 +5,7 @@ import { Button, Link } from "react-aria-components";
 import type { Digest } from "#/shared/api";
 import { loadLinkPreview } from "#/shared/api";
 import { formatEntryDate } from "#/shared/lib/entry-date";
+import { listedArticles } from "#/shared/lib/find-articles";
 import type { PromptSession } from "#/shared/lib/prompt-api";
 import { createPromptSession, promptAvailability } from "#/shared/lib/prompt-api";
 import { Favicon } from "#/shared/ui/favicon";
@@ -164,7 +165,7 @@ const Thread = ({ exchange, onClose }: { exchange: Exchange; onClose: () => void
 };
 
 export const AskView = ({ digests }: { digests: Digest[] }) => {
-  const hasArticles = digests.length > 0;
+  const hasArticles = listedArticles(digests).length > 0;
   const [state, setState] = useState<AskState>({ kind: "checking" });
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [text, setText] = useState("");
@@ -187,9 +188,12 @@ export const AskView = ({ digests }: { digests: Digest[] }) => {
           setState(stateOf(availability));
         }
       } catch (error) {
+        if (controller.signal.aborted) {
+          return;
+        }
         // 日本語に対応しない版では、使えないと返さずに NotSupportedError を投げる
         if (!(error instanceof DOMException && error.name === "NotSupportedError")) {
-          throw error;
+          console.error(error);
         }
         setState({ kind: "unavailable" });
       }
@@ -205,11 +209,16 @@ export const AskView = ({ digests }: { digests: Digest[] }) => {
   const asking = state.kind === "thinking" || (state.kind === "error" && state.during === "ask");
 
   const prepare = async (onProgress?: (loaded: number) => void) => {
-    base.current ??= await createPromptSession({
-      system: SYSTEM,
-      signal: leaving.current.signal,
-      onProgress,
-    });
+    if (base.current === undefined) {
+      const { signal } = leaving.current;
+      const session = await createPromptSession({ system: SYSTEM, signal, onProgress });
+      // 離れた後に作り終えたセッションは、片付けが済んでいて誰も消さない
+      if (signal.aborted) {
+        session.destroy();
+        throw signal.reason;
+      }
+      base.current = session;
+    }
     return base.current;
   };
 
@@ -246,9 +255,6 @@ export const AskView = ({ digests }: { digests: Digest[] }) => {
 
   const send = async (question: string) => {
     setPending(question);
-    setText("");
-    typing.current = false;
-    input.current?.blur();
     setState({ kind: "thinking", preparing: base.current === undefined });
     stopping.current = new AbortController();
     const signal = AbortSignal.any([leaving.current.signal, stopping.current.signal]);
@@ -257,6 +263,10 @@ export const AskView = ({ digests }: { digests: Digest[] }) => {
         const session = await prepare();
         setState({ kind: "thinking", preparing: false });
         const answer = await ask(session, question, digests, signal);
+        // 止めた直後に答えが届くと、止めた後に送った問いの状態を上書きする
+        if (signal.aborted) {
+          return;
+        }
         const id = crypto.randomUUID();
         setExchanges((xs) => [...xs, { id, question, answer }]);
         if (!typing.current) {
@@ -279,7 +289,8 @@ export const AskView = ({ digests }: { digests: Digest[] }) => {
 
   const setup = setupText(state, hasArticles);
   const setupLabel = setupAction(state, hasArticles);
-  const canSend = hasArticles && state.kind === "ready";
+  const canSend =
+    hasArticles && (state.kind === "ready" || (state.kind === "error" && state.during === "ask"));
   const opened = exchanges.find((x) => x.id === openId);
   const closed = !hasArticles || state.kind === "unavailable";
 
@@ -348,6 +359,9 @@ export const AskView = ({ digests }: { digests: Digest[] }) => {
               e.preventDefault();
               // 送った後に空になる欄を required で赤くしないよう、空の文はここで止める
               if (canSend && text.trim() !== "") {
+                setText("");
+                typing.current = false;
+                input.current?.blur();
                 void send(text);
               }
             }}

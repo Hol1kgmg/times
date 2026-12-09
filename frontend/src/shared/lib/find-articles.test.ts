@@ -53,6 +53,25 @@ describe(findArticles, () => {
       "https://example.com/2",
     ]);
   });
+
+  it("leaves out reposts and hidden articles so each article comes once", () => {
+    const digests = [
+      posted(2, [
+        {
+          ...parent(1, "React tips"),
+          repost: true,
+          listed: false,
+          children: [child(2, "React 19")],
+        },
+        { ...parent(3, "React hooks"), hidden: true },
+      ]),
+      posted(1, [parent(1, "React tips")]),
+    ];
+    expect(findArticles(digests, { keywords: ["react"] }).articles).toStrictEqual([
+      expect.objectContaining({ url: "https://example.com/2", entryDate: "2026-10-02" }),
+      expect.objectContaining({ url: "https://example.com/1", entryDate: "2026-10-01" }),
+    ]);
+  });
 });
 
 describe("the article search input", () => {

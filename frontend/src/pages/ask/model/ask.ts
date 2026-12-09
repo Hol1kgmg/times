@@ -14,7 +14,6 @@ import {
 } from "./ask-prompt";
 
 export const QUESTION_MAX = 500;
-const RECOMMENDATION_MAX = 5;
 const CANDIDATE_MAX = 20;
 
 export const question = z.string().trim().min(1).max(QUESTION_MAX);
@@ -24,22 +23,20 @@ export interface Recommendation {
   reason: string;
 }
 
-export const pickRecommendations = (
+const pickRecommendations = (
   candidates: ArticleHit[],
   picks: z.infer<typeof picksAnswer>["picks"],
 ): Recommendation[] => {
   const byKey = new Map(candidates.map((c, i) => [candidateKey(i), c]));
   const picked = new Set<string>();
-  return picks
-    .flatMap(({ key, reason }) => {
-      const article = byKey.get(key);
-      if (article === undefined || picked.has(key)) {
-        return [];
-      }
-      picked.add(key);
-      return [{ article, reason }];
-    })
-    .slice(0, RECOMMENDATION_MAX);
+  return picks.flatMap(({ key, reason }) => {
+    const article = byKey.get(key);
+    if (article === undefined || picked.has(key)) {
+      return [];
+    }
+    picked.add(key);
+    return [{ article, reason }];
+  });
 };
 
 const answerOf = async <S extends z.ZodType>(
@@ -67,10 +64,9 @@ export const ask = async (
       keywordsAnswer,
       signal,
     );
-    const { articles } = findArticles(
-      digests,
-      findArticlesInput.parse({ keywords, limit: CANDIDATE_MAX }),
-    );
+    // 制約は空白だけの語を止めないので、空白だけなら当たる記事がないのと同じに扱う
+    const input = findArticlesInput.safeParse({ keywords, limit: CANDIDATE_MAX });
+    const articles = input.success ? findArticles(digests, input.data).articles : [];
     if (articles.length === 0) {
       return [];
     }

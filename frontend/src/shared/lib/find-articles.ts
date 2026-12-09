@@ -47,32 +47,32 @@ export interface FindArticlesResult {
   truncated: boolean;
 }
 
+// 再掲載は元の掲載の日に数え、隠した記事は載っていない扱いにして、同じ記事を 1 回だけ返す
+export const listedArticles = (digests: Digest[]): ArticleHit[] =>
+  digests.flatMap(({ entryDate, articles }) =>
+    articles
+      .flatMap((a) => (a.concealed === true ? a.children : [a, ...a.children]))
+      .filter((a) => !a.repost && !a.hidden)
+      .map(({ id, title, url, category: c }) => ({ id, title, url, entryDate, category: c })),
+  );
+
 export const findArticles = (
   digests: Digest[],
   { keywords, category: only, from, to, limit = DEFAULT_LIMIT }: FindArticlesInput,
 ): FindArticlesResult => {
   const needles = keywords.map((k) => k.trim().toLowerCase()).filter((k) => k !== "");
-  const seen = new Set<string>();
-  const hits = digests
-    .filter(({ entryDate }) => (from ?? entryDate) <= entryDate && entryDate <= (to ?? entryDate))
-    .flatMap(({ entryDate, articles }) =>
-      articles
-        .flatMap((a) => (a.concealed === true ? a.children : [a, ...a.children]))
-        .map(({ id, title, url, category: c }) => ({ id, title, url, entryDate, category: c })),
+  const hits = listedArticles(digests)
+    .filter(
+      ({ entryDate, category: c }) =>
+        (from ?? entryDate) <= entryDate &&
+        entryDate <= (to ?? entryDate) &&
+        (only === undefined || c === only),
     )
-    .filter((hit) => only === undefined || hit.category === only)
     .map((hit) => {
       const title = hit.title.toLowerCase();
       return { hit, score: needles.filter((n) => title.includes(n)).length };
     })
-    .filter(({ hit, score }) => {
-      const key = `${hit.id}/${hit.entryDate}`;
-      if (score === 0 || seen.has(key)) {
-        return false;
-      }
-      seen.add(key);
-      return true;
-    })
+    .filter(({ score }) => score > 0)
     // toSorted は安定なので、同点・同じ日はページの並び順のまま残る
     .toSorted((a, b) => b.score - a.score || b.hit.entryDate.localeCompare(a.hit.entryDate))
     .map(({ hit }) => hit);
