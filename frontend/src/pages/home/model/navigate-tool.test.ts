@@ -4,6 +4,7 @@ import { describeDestinations } from "./navigate-tool";
 
 const everyPath = {
   "/timeline": true,
+  "/ask": true,
   "/admin/digests/new": true,
   "/admin/digests": true,
   "/admin/articles/search": true,

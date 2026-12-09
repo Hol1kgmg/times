@@ -6,9 +6,10 @@ import { channelsFor } from "#/shared/config/channels";
 import { defineTool, registerTool } from "#/shared/lib/webmcp";
 
 const descriptions: Record<ChannelPath, string> = {
-  "/timeline": "過去の Digest を古い順に読む",
-  "/admin/digests/new": "新しい Digest を登録する",
-  "/admin/digests": "日付を選んで Digest を編集する",
+  "/timeline": "過去の Digest を読む",
+  "/ask": "記事を AI と探す",
+  "/admin/digests/new": "Digest を登録する",
+  "/admin/digests": "Digest を編集する",
   "/admin/articles/search": "過去の記事をタイトルと URL から探す",
 };
 

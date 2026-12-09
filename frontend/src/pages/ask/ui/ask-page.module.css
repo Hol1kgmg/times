@@ -1,0 +1,266 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  font-family: var(--font-dynamic);
+}
+
+/* スレッドを開いている間は Slack と同じく右に並べ、チャットを見ながら読めるようにする */
+.page:has(> .thread) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+}
+
+/* やりとりが短くても入力欄を画面の下端に置き、DM と同じ位置で書けるようにする */
+.chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.heading {
+  composes: t-date from global;
+  margin: 0;
+  padding: var(--space-4) var(--space-4) 0;
+}
+
+.log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.text,
+.question {
+  composes: t-body from global;
+  margin: 0;
+  color: var(--color-text);
+}
+
+.question {
+  white-space: pre-wrap;
+}
+
+.threadLink {
+  composes: t-body from global;
+  margin: var(--space-1) 0 0 calc(-1 * var(--space-1));
+  padding: var(--space-half) var(--space-1);
+  border: none;
+  border-radius: var(--radius-card);
+  background: none;
+  color: var(--color-accent);
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.threadLink[data-hovered] {
+  background: var(--color-selected);
+}
+
+/* ページがスクロールしてもスレッドは画面に残し、長い答えはペインの中で読む */
+.thread {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100dvh;
+  overflow: auto;
+  padding: var(--space-4);
+  border-left: 1px solid var(--color-border);
+}
+
+/* 2 列では読めない幅なので、スレッドだけを出し、閉じるとチャットに戻る */
+@media (--narrow) {
+  .page:has(> .thread) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page:has(> .thread) > .chat {
+    display: none;
+  }
+
+  .thread {
+    position: static;
+    height: auto;
+    overflow: visible;
+    border-left: none;
+  }
+}
+
+.threadHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.threadTitle {
+  composes: t-date from global;
+  margin: 0;
+  outline: none;
+}
+
+.close {
+  composes: t-body button from global;
+  padding: var(--space-1) var(--space-3);
+}
+
+.noReply {
+  composes: t-meta from global;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.thinking {
+  composes: t-body from global;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.articles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.article {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.titleLine {
+  composes: hang from "../../../shared/ui/post.module.css";
+  anchor-scope: --preview;
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* 24px の行高に対して 16px を上下中央に置き、折り返したタイトルの 1 行目にそろえる */
+.favicon {
+  margin-top: var(--space-half);
+}
+
+/* 記事が並ぶ面でオレンジが散らばらないよう、タイムラインと同じく下線なしでホバー中だけ色を付ける */
+.title {
+  composes: t-title from global;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.title:is([data-hovered], [data-focus-visible]) {
+  color: var(--color-accent);
+}
+
+.preview {
+  composes: floating from "../../../shared/ui/preview-card.module.css";
+}
+
+/* タッチではタップで記事を開くので、カードはホバーできる環境でだけ出す */
+@media (--hover) {
+  .title {
+    anchor-name: --preview;
+  }
+
+  .title:not([data-dismissed]):is([data-hovered], [data-focus-visible]) + .preview {
+    display: flex;
+  }
+}
+
+.date {
+  composes: t-meta from global;
+  color: var(--color-text-faint);
+}
+
+.reason {
+  composes: t-body from global;
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.composer {
+  position: sticky;
+  bottom: 0;
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+
+.status {
+  composes: text;
+  display: block;
+}
+
+.action {
+  composes: t-body button from global;
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+}
+
+/* 入力欄と送るボタンを同じ角丸の枠に入れる (入力欄の型)。入力欄が上へ伸びても送るボタンは右下に残る */
+.form {
+  display: flex;
+  align-items: flex-end;
+  gap: 0 var(--space-1);
+  padding-right: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.form:has(.input:disabled) {
+  background: var(--color-field-disabled);
+}
+
+/* 押せないボタンの地 (--color-surface) のままだと、沈んだ枠の中で押せそうに浮く */
+.form:has(.input:disabled) .send {
+  background: none;
+}
+
+/* 枠の中のボタンにフォーカスしても、書いている欄のように見せない */
+.form:has(.input:focus) {
+  border-color: var(--color-accent);
+}
+
+.input {
+  composes: t-body from global;
+  flex: 1;
+  min-width: 0;
+  field-sizing: content;
+  max-height: calc(6lh + var(--space-2) * 2);
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  background: none;
+  color: var(--color-text);
+  font-family: inherit;
+  resize: none;
+  outline: none;
+}
+
+.input:disabled {
+  color: var(--color-text-faint);
+  cursor: not-allowed;
+}
+
+.send {
+  composes: button from global;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  margin-bottom: var(--space-1);
+  padding: var(--space-half);
+}
