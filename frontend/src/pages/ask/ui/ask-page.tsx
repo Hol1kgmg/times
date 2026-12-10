@@ -1,5 +1,14 @@
-import { getRouteApi } from "@tanstack/react-router";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { getRouteApi, useRouterState } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import {
+  addTransitionType,
+  startTransition,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  ViewTransition,
+} from "react";
 import type { Digest } from "#/shared/api";
 import { listedArticles } from "#/shared/lib/find-articles";
 import type { PromptSession } from "#/shared/lib/prompt-api";
@@ -16,6 +25,7 @@ import {
   saveHistory,
 } from "../model/history";
 import { AskHome } from "./ask-home";
+import styles from "./ask-page.module.css";
 import { Composer } from "./composer";
 import type { DetailStatus } from "./session-detail";
 import { SessionDetail, SessionMissing } from "./session-detail";
@@ -102,6 +112,16 @@ const persistOf = (stored: ReturnType<typeof loadHistory> | undefined): Persist 
   }
   return stored.persisted ? "storage" : "memory";
 };
+
+// やりとりへ入ると左へ、一覧へ戻ると右へ送る
+const slide = { "ask-next": styles.slideNext, "ask-prev": styles.slidePrev, default: "none" };
+
+// 一覧とやりとりで同じ境界を使い、名前の付いた 1 枚として滑らせる
+const view = (content: ReactNode) => (
+  <ViewTransition default="none" update={slide}>
+    <div>{content}</div>
+  </ViewTransition>
+);
 
 interface AskViewProps {
   digests: Digest[];
@@ -285,10 +305,10 @@ const AskChat = ({
     const opened = exchanges.find((x) => x.id === session);
     if (opened === undefined && !(pending?.id === session && answering(state))) {
       // 履歴を読む前に「残ってない」と出さない
-      return persist === "loading" ? null : <SessionMissing onBack={back} />;
+      return view(persist === "loading" ? null : <SessionMissing onBack={back} />);
     }
     const question = opened?.question ?? pendingQuestion(pending);
-    return (
+    return view(
       <SessionDetail
         question={question}
         status={detailStatus(opened, state, digests)}
@@ -304,14 +324,14 @@ const AskChat = ({
           void send(question, session);
         }}
         onStop={stop}
-      />
+      />,
     );
   }
 
   const setupLabel = setupAction(state, hasArticles);
   const canSend = hasArticles && canSendIn(state);
 
-  return (
+  return view(
     <>
       <AskHome
         action={
@@ -381,7 +401,7 @@ const AskChat = ({
           }}
         />
       )}
-    </>
+    </>,
   );
 };
 
@@ -406,10 +426,22 @@ export const AskView = (props: AskViewProps) => {
 
 export const AskPage = () => {
   const navigate = route.useNavigate();
+  const { session: inUrl } = route.useSearch();
+  const idle = useRouterState({ select: (s) => s.status === "idle" });
+  const [shown, setShown] = useState(inUrl);
+  // ルーターの状態は同期の描画で届き、遷移後の status の更新より前に始めた transition も同期に落ちる
+  useEffect(() => {
+    if (idle) {
+      startTransition(() => {
+        addTransitionType(inUrl === undefined ? "ask-prev" : "ask-next");
+        setShown(inUrl);
+      });
+    }
+  }, [inUrl, idle]);
   return (
     <AskView
       digests={route.useLoaderData().digests}
-      session={route.useSearch().session}
+      session={shown}
       onSession={(session) => {
         void navigate({ search: session === undefined ? {} : { session } });
       }}
