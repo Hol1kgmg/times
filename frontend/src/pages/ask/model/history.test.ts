@@ -28,6 +28,14 @@ describe("履歴", () => {
     expect(history.map((x) => x.question)).toStrictEqual(["悩み 1", "悩み 3"]);
   });
 
+  it("上限を超えて残っていた履歴は、新しい方から上限の件数だけ読む", () => {
+    const history = parseHistory(
+      Array.from({ length: HISTORY_MAX + 5 }, (_, i) => exchange(i + 1)),
+    );
+    expect(history).toHaveLength(HISTORY_MAX);
+    expect(history[0]?.question).toBe("悩み 6");
+  });
+
   it("いっぱいで古いものを消さない設定なら、新しいやりとりを残さず既存も変えない", () => {
     const history = full();
     expect(addExchange(history, next, false)).toStrictEqual({ history, saved: false });

@@ -79,10 +79,10 @@ const MissingRow = ({ entryDate, reason }: { entryDate: string; reason: string }
 
 export const AnswerView = ({ answer }: { answer: ResolvedPick[] }) =>
   answer.length === 0 ? (
-    <p className={styles.text}>調査が完了しました。近い記事は見つからなかったです。</p>
+    <p className={styles.text}>探し終わりました。近い記事は見つからなかったです。</p>
   ) : (
     <div className={styles.answer}>
-      <p className={styles.text}>調査が完了しました。候補の記事は {answer.length} 件です。</p>
+      <p className={styles.text}>探し終わりました。候補の記事は {answer.length} 件です。</p>
       <ul className={styles.articles}>
         {answer.map(({ articleId, entryDate, article, reason }) =>
           article === undefined ? (
