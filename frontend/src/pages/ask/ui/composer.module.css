@@ -14,7 +14,7 @@
 }
 
 /* 押せないボタンの地 (--color-surface) のままだと、沈んだ枠の中で押せそうに浮く */
-.form:has(.input:disabled) .send {
+.form:has(.input:disabled) .send[data-disabled] {
   background: none;
 }
 
