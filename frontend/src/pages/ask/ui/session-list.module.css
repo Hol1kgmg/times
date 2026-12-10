@@ -1,0 +1,166 @@
+/* 共有の PC で次の人に悩みの文を読まれないよう、残していることと消す操作を一覧の上に置く */
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.bannerText {
+  composes: t-meta from global;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.bannerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.bannerActions[data-loading] {
+  visibility: hidden;
+}
+
+.count {
+  composes: t-meta from global;
+  color: var(--color-text-muted);
+}
+
+/* 件数の桁が変わっても、右に寄せた操作の位置を動かさない */
+.countNumber {
+  display: inline-block;
+  min-width: 2ch;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+/* inline-flex だと箱の中のチェックの有無でベースラインが変わり、ON と OFF で上下にずれる */
+.checkbox {
+  composes: t-meta from global;
+  display: flex;
+  align-items: center;
+  gap: var(--space-half);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.checkbox[data-hovered],
+.checkbox[data-selected] {
+  color: var(--color-accent);
+}
+
+.box {
+  display: grid;
+  place-items: center;
+  width: var(--space-3);
+  height: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.checkbox[data-selected] .box {
+  border-color: var(--color-accent);
+}
+
+/* RAC の Checkbox は見えない input にフォーカスするので、ほかの部品と同じ既定の枠を見える箱に描く */
+.checkbox[data-focus-visible] .box {
+  outline: auto;
+}
+
+.clear {
+  composes: t-meta button from global;
+  padding: var(--space-half) var(--space-2);
+}
+
+.empty {
+  composes: t-body from global;
+  margin: 0;
+  padding: var(--space-4) 0;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--color-border);
+  list-style: none;
+}
+
+/* 行ごと押せるように、問いのボタンの当たり判定を ::after で行全体に広げる。消すボタンはその上に重ねる */
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-half) var(--space-2);
+  padding: var(--space-2) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.row:has(.open[data-hovered]) {
+  background: var(--color-selected);
+}
+
+.open {
+  composes: t-body from global;
+  overflow: hidden;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text);
+  font-family: inherit;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.open::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.open:is([data-hovered], [data-focus-visible]) {
+  color: var(--color-accent);
+}
+
+.meta {
+  composes: t-meta from global;
+  grid-column: 1;
+  color: var(--color-text-faint);
+}
+
+.remove {
+  composes: icon-button from global;
+  position: relative;
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.dialog {
+  composes: modal from global;
+  width: 360px;
+}
+
+.dialogText {
+  composes: t-body from global;
+  margin: 0 0 var(--space-3);
+}
+
+.dialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+.dialogButton {
+  composes: t-body button from global;
+  padding: var(--space-1) var(--space-3);
+}

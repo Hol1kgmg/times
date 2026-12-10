@@ -1,34 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { digest } from "#/shared/api";
+import type { ComponentProps } from "react";
+import { useState } from "react";
+import { fn } from "storybook/test";
 import type { PromptAvailability } from "#/shared/lib/prompt-api";
-import { fixture } from "#storybook/fixture";
 import { AskView } from "./ask-page";
-
-const article = (n: number, title: string, url: string) => ({
-  id: `00000000-0000-4000-8001-${String(n).padStart(12, "0")}`,
-  category: "UI系" as const,
-  hot: false,
-  repost: false,
-  hidden: false,
-  listed: true,
-  originalStatus: "published" as const,
-  title,
-  url,
-  children: [],
-});
-
-const digests = [
-  fixture(digest, {
-    id: "00000000-0000-4000-8000-000000000001",
-    entryDate: "2026-11-20",
-    status: "published",
-    articles: [
-      article(1, "パスキーの仕組みをちゃんと理解する", "https://example.com/passkey"),
-      article(2, "CSS の @starting-style", "https://example.org/css"),
-      article(3, "CSS の field-sizing で入力欄を伸ばす", "https://example.org/field-sizing"),
-    ],
-  }),
-];
+import { digests, fullHistory, storedHistory as history } from "./ask.fixtures";
 
 const THINK_MS = 3000;
 
@@ -117,9 +93,70 @@ const fakeAi =
     };
   };
 
+const HISTORY_KEY = "times.ask.history";
+const DROP_OLDEST_KEY = "times.ask.dropOldest";
+
+// story の前の中身に戻し、ほかの story や本物の /ask の履歴を消さない
+const seedHistory =
+  (entries: unknown[], { dropOldest = false } = {}) =>
+  () => {
+    const before = [HISTORY_KEY, DROP_OLDEST_KEY].map(
+      (key) => [key, localStorage.getItem(key)] as const,
+    );
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(entries));
+    if (dropOldest) {
+      localStorage.setItem(DROP_OLDEST_KEY, "true");
+    } else {
+      localStorage.removeItem(DROP_OLDEST_KEY);
+    }
+    return () => {
+      for (const [key, value] of before) {
+        if (value === null) {
+          localStorage.removeItem(key);
+        } else {
+          localStorage.setItem(key, value);
+        }
+      }
+    };
+  };
+
+// 保存を止めたブラウザと同じく、localStorage に触ると SecurityError を投げる
+const blockStorage = () => {
+  const real = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    get: () => {
+      throw new DOMException("保存できません", "SecurityError");
+    },
+  });
+  return () => {
+    if (real !== undefined) {
+      Object.defineProperty(globalThis, "localStorage", real);
+    }
+  };
+};
+
+// URL の search param の代わりに story の中で開いているやりとりを持ち、一覧と詳細を行き来できるようにする
+const Routed = ({ onSession, ...args }: ComponentProps<typeof AskView>) => {
+  const [opened, setOpened] = useState(args.session);
+  return (
+    <AskView
+      {...args}
+      session={opened}
+      onSession={(next) => {
+        onSession(next);
+        setOpened(next);
+      }}
+    />
+  );
+};
+
 const meta = {
   component: AskView,
-  args: { digests },
+  args: { digests, session: undefined, onSession: fn<(session: string | undefined) => void>() },
+  render: (args) => <Routed {...args} />,
+  // 履歴を指定しない story は空の履歴から始める
+  beforeEach: seedHistory([]),
   // シェルのメインと同じく余白なしで描かないと、送信欄の区切り線が両端まで届かない
   parameters: { layout: "fullscreen" },
 } satisfies Meta<typeof AskView>;
@@ -132,3 +169,20 @@ export const Downloadable: Story = { beforeEach: fakeAi("downloadable") };
 export const Unavailable: Story = { beforeEach: fakeAi("unavailable") };
 export const NoArticles: Story = { args: { digests: [] }, beforeEach: fakeAi("available") };
 export const Failed: Story = { beforeEach: fakeAi("available", { fails: true }) };
+export const WithHistory: Story = { beforeEach: [fakeAi("available"), seedHistory(history)] };
+export const HistoryFull: Story = { beforeEach: [fakeAi("available"), seedHistory(fullHistory)] };
+export const HistoryFullDropOldest: Story = {
+  beforeEach: [fakeAi("available"), seedHistory(fullHistory, { dropOldest: true })],
+};
+export const HistoryUnavailableAi: Story = {
+  beforeEach: [fakeAi("unavailable"), seedHistory(history)],
+};
+export const StorageBlocked: Story = { beforeEach: [fakeAi("available"), blockStorage] };
+export const OpenedSession: Story = {
+  args: { session: history[0]?.id },
+  beforeEach: [fakeAi("available"), seedHistory(history)],
+};
+export const MissingSession: Story = {
+  args: { session: "00000000-0000-4000-8002-999999999999" },
+  beforeEach: [fakeAi("available"), seedHistory(history)],
+};
