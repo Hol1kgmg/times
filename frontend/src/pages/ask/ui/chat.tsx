@@ -26,7 +26,7 @@ export const formatAskedAt = (askedAt: string) => askedAtFormat.format(new Date(
 
 export const Message = ({ from, children }: { from: "bot" | "you"; children: ReactNode }) =>
   from === "bot" ? (
-    <Post avatar={<BotMessageSquare role="none" size={20} />} heading="h2" name="AI">
+    <Post avatar={<BotMessageSquare role="none" size={20} />} heading="h2" name="ask AI">
       {children}
     </Post>
   ) : (

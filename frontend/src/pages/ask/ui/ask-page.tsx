@@ -184,6 +184,8 @@ const AskChat = ({
   const latest = useRef(exchanges);
   const settings = useRef({ persist, dropOldest });
   const base = useRef<PromptSession>(undefined);
+  // 準備中に止めて送り直しても、作りかけを待たずに 2 つ目を作ると先の方が片付けられずに残る
+  const creating = useRef<Promise<PromptSession>>(undefined);
   const leaving = useRef(new AbortController());
   const stopping = useRef(new AbortController());
 
@@ -228,18 +230,27 @@ const AskChat = ({
     }
   };
 
-  const prepare = async (onProgress?: (loaded: number) => void) => {
-    if (base.current === undefined) {
-      const { signal } = leaving.current;
-      const created = await createPromptSession({ system: SYSTEM, signal, onProgress });
-      // 離れた後に作り終えたセッションは、片付けが済んでいて誰も消さない
-      if (signal.aborted) {
-        created.destroy();
-        throw signal.reason;
-      }
-      base.current = created;
+  const create = async (onProgress?: (loaded: number) => void) => {
+    const { signal } = leaving.current;
+    const created = await createPromptSession({ system: SYSTEM, signal, onProgress });
+    // 離れた後に作り終えたセッションは、片付けが済んでいて誰も消さない
+    if (signal.aborted) {
+      created.destroy();
+      throw signal.reason;
     }
-    return base.current;
+    base.current = created;
+    return created;
+  };
+
+  const prepare = async (onProgress?: (loaded: number) => void) => {
+    if (base.current !== undefined) {
+      return base.current;
+    }
+    // 失敗した作りかけを残すと、もう一度試しても同じ失敗を返し続ける
+    creating.current ??= create(onProgress).finally(() => {
+      creating.current = undefined;
+    });
+    return await creating.current;
   };
 
   const run = async (
@@ -285,6 +296,8 @@ const AskChat = ({
     await run(
       async () => {
         const prompt = await prepare();
+        // 準備中に止めた後も作り終えるのは待つので、止めた後の状態を上書きしない
+        signal.throwIfAborted();
         setState({ kind: "thinking", preparing: false });
         const answer = await ask(prompt, question, digests, signal);
         // 止めた直後に答えが届くと、止めた後に送った問いの状態を上書きする
@@ -381,7 +394,7 @@ const AskChat = ({
           <Composer
             button={
               state.kind === "thinking"
-                ? { kind: "stop", disabled: state.preparing, onStop: stop }
+                ? { kind: "stop", onStop: stop }
                 : { kind: "send", disabled: !canSend }
             }
             disabled={!hasArticles || state.kind === "unavailable"}

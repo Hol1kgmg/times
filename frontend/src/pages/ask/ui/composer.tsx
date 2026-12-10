@@ -10,7 +10,7 @@ const stopIcon = "M5 7a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2
 
 export type ComposerButton =
   | { kind: "send"; disabled: boolean }
-  | { kind: "stop"; disabled: boolean; onStop: () => void };
+  | { kind: "stop"; onStop: () => void };
 
 export const Composer = ({
   text,
@@ -63,7 +63,6 @@ export const Composer = ({
         key="stop"
         aria-label="止める"
         className={styles.send}
-        isDisabled={button.disabled}
         onPress={() => {
           button.onStop();
         }}
