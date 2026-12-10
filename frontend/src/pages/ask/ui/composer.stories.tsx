@@ -24,6 +24,6 @@ export const Typed: Story = {
   },
 };
 export const Thinking: Story = {
-  args: { button: { kind: "stop", disabled: false, onStop: fn<() => void>() } },
+  args: { button: { kind: "stop", onStop: fn<() => void>() } },
 };
 export const Unavailable: Story = { args: { disabled: true } };

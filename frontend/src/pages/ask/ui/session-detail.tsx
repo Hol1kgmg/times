@@ -68,7 +68,7 @@ const BotReply = ({ status, onRetry }: { status: DetailStatus; onRetry: () => vo
   }
   return (
     <p className={styles.thinking}>
-      {status.preparing ? "AI を準備してます…" : "AI が調べてます…"}
+      {status.preparing ? "ask AI を準備してます…" : "ask AI が調べてます…"}
     </p>
   );
 };
@@ -113,13 +113,10 @@ export const SessionDetail = ({
     <div className={styles.reply}>
       <Composer
         button={
-          // 準備中に止めると作りかけのセッションと次の送信の準備が重なるので、調べ始めてから止めさせる
-          status.kind === "thinking"
-            ? { kind: "stop", disabled: status.preparing, onStop }
-            : { kind: "send", disabled: true }
+          status.kind === "thinking" ? { kind: "stop", onStop } : { kind: "send", disabled: true }
         }
         disabled
-        placeholder="このやりとりには返信できないです"
+        placeholder="ask AI へ返信を送ることができません"
         text=""
         onSubmit={noop}
         onTextChange={noop}

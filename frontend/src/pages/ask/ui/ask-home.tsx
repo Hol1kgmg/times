@@ -16,7 +16,7 @@ export const AskHome = ({
 }) => (
   <div className={styles.page}>
     <section className={styles.start}>
-      <h1 className={styles.heading}>探している記事を AI と探す</h1>
+      <h1 className={styles.heading}>探している記事を ask AI と探す</h1>
       <div className={styles.status}>
         <output className={styles.statusText}>{status}</output>
         {action !== undefined && (
