@@ -20,6 +20,7 @@ const noop = () => {
 export type DetailStatus =
   | { kind: "answered"; answer: ResolvedPick[]; askedAt: string; saved: boolean }
   | { kind: "thinking"; preparing: boolean }
+  | { kind: "stopped" }
   | { kind: "failed" };
 
 const Header = ({
@@ -65,6 +66,9 @@ const BotReply = ({ status, onRetry }: { status: DetailStatus; onRetry: () => vo
         </Button>
       </>
     );
+  }
+  if (status.kind === "stopped") {
+    return <p className={styles.text}>止めました</p>;
   }
   return (
     <p className={styles.thinking}>
