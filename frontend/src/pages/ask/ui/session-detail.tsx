@@ -49,15 +49,7 @@ const Header = ({
   </div>
 );
 
-const BotReply = ({
-  status,
-  onStop,
-  onRetry,
-}: {
-  status: DetailStatus;
-  onStop: () => void;
-  onRetry: () => void;
-}) => {
+const BotReply = ({ status, onRetry }: { status: DetailStatus; onRetry: () => void }) => {
   if (status.kind === "answered") {
     return <AnswerView answer={status.answer} />;
   }
@@ -75,15 +67,9 @@ const BotReply = ({
     );
   }
   return (
-    <>
-      <p className={styles.thinking}>
-        {status.preparing ? "AI を準備してます…" : "AI が調べてます…"}
-      </p>
-      {/* 準備中に止めると作りかけのセッションと次の送信の準備が重なるので、調べ始めてから止めさせる */}
-      <Button className={styles.action} isDisabled={status.preparing} onPress={onStop}>
-        止める
-      </Button>
-    </>
+    <p className={styles.thinking}>
+      {status.preparing ? "AI を準備してます…" : "AI が調べてます…"}
+    </p>
   );
 };
 
@@ -120,13 +106,18 @@ export const SessionDetail = ({
         )}
       </Message>
       <Message from="bot">
-        <BotReply status={status} onRetry={onRetry} onStop={onStop} />
+        <BotReply status={status} onRetry={onRetry} />
       </Message>
     </div>
     {/* 答えは 1 回きりで続きを頼めないことを、チャットなら書ける場所が閉じている形で見せる */}
     <div className={styles.reply}>
       <Composer
-        button={{ kind: "send", disabled: true }}
+        button={
+          // 準備中に止めると作りかけのセッションと次の送信の準備が重なるので、調べ始めてから止めさせる
+          status.kind === "thinking"
+            ? { kind: "stop", disabled: status.preparing, onStop }
+            : { kind: "send", disabled: true }
+        }
         disabled
         placeholder="このやりとりには返信できないです"
         text=""
