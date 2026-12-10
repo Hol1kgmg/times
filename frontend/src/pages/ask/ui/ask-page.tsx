@@ -4,6 +4,7 @@ import {
   addTransitionType,
   startTransition,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -74,7 +75,6 @@ const setupAction = (state: AskState, hasArticles: boolean): string | undefined 
   return hasArticles && needsDownload(state) ? "AI を準備する" : undefined;
 };
 
-// 送った問いの答えを待っている間と、答えられずに送り直しを待っている間
 const answering = (state: AskState) =>
   state.kind === "thinking" || (state.kind === "error" && state.during === "ask");
 
@@ -104,7 +104,29 @@ const focusInput = (el: HTMLTextAreaElement | null) => {
   el?.focus();
 };
 
-const pendingQuestion = (pending: { question: string } | undefined) => pending?.question ?? "";
+interface Detail {
+  id: string;
+  question: string;
+  status: DetailStatus;
+}
+
+const shownDetail = (
+  session: string,
+  exchanges: Exchange[],
+  pending: { id: string; question: string } | undefined,
+  state: AskState,
+  digests: Digest[],
+): Detail | undefined => {
+  const opened = exchanges.find((x) => x.id === session);
+  if (opened === undefined && !(pending?.id === session && answering(state))) {
+    return undefined;
+  }
+  return {
+    id: session,
+    question: opened?.question ?? pending?.question ?? "",
+    status: detailStatus(opened, state, digests),
+  };
+};
 
 const persistOf = (stored: ReturnType<typeof loadHistory> | undefined): Persist => {
   if (stored === undefined) {
@@ -113,10 +135,9 @@ const persistOf = (stored: ReturnType<typeof loadHistory> | undefined): Persist 
   return stored.persisted ? "storage" : "memory";
 };
 
-// やりとりへ入ると左へ、一覧へ戻ると右へ送る
 const slide = { "ask-next": styles.slideNext, "ask-prev": styles.slidePrev, default: "none" };
 
-// 一覧とやりとりで同じ境界を使い、名前の付いた 1 枚として滑らせる
+// 一覧とやりとりで別の境界にすると update ではなく exit / enter になり、slide が付かない
 const view = (content: ReactNode) => (
   <ViewTransition default="none" update={slide}>
     <div>{content}</div>
@@ -148,16 +169,20 @@ const AskChat = ({
   const [shown, setShown] = useState(session);
   const [returnTo, setReturnTo] = useState<string>();
   const [startNew, setStartNew] = useState(false);
+  // 止めたり消したりしてから URL が変わるまでの間に「残ってない」を挟まない
+  const [leftDetail, setLeftDetail] = useState<Detail>();
   // ブラウザの戻るでも一覧へ戻るので、onSession ではなく session の変化で見ていたやりとりを覚える
   if (shown !== session) {
     setShown(session);
     setReturnTo(shown);
+    setLeftDetail(undefined);
     if (session !== undefined) {
       setStartNew(false);
     }
   }
   // 答えは await の後に届くので、その間に消した分を落とさないよう最新の並びを持っておく
   const latest = useRef(exchanges);
+  const settings = useRef({ persist, dropOldest });
   const base = useRef<PromptSession>(undefined);
   const leaving = useRef(new AbortController());
   const stopping = useRef(new AbortController());
@@ -190,11 +215,16 @@ const AskChat = ({
     };
   }, []);
 
+  const toMemory = () => {
+    settings.current.persist = "memory";
+    setPersist("memory");
+  };
+
   const commit = (next: Exchange[]) => {
     latest.current = next;
     setExchanges(next);
-    if (persist === "storage" && !saveHistory(storedOf(next))) {
-      setPersist("memory");
+    if (settings.current.persist === "storage" && !saveHistory(storedOf(next))) {
+      toMemory();
     }
   };
 
@@ -272,7 +302,7 @@ const AskChat = ({
           })),
         };
         const xs = latest.current;
-        const { history, saved } = addExchange(storedOf(xs), entry, dropOldest);
+        const { history, saved } = addExchange(storedOf(xs), entry, settings.current.dropOldest);
         const kept = new Set(history.map((x) => x.id));
         commit([...xs.filter((x) => !x.saved || kept.has(x.id)), { ...entry, saved }]);
         setState({ kind: "ready" });
@@ -302,28 +332,31 @@ const AskChat = ({
   };
 
   if (session !== undefined) {
-    const opened = exchanges.find((x) => x.id === session);
-    if (opened === undefined && !(pending?.id === session && answering(state))) {
+    const detail = shownDetail(session, exchanges, pending, state, digests) ?? leftDetail;
+    if (detail?.id !== session) {
       // 履歴を読む前に「残ってない」と出さない
       return view(persist === "loading" ? null : <SessionMissing onBack={back} />);
     }
-    const question = opened?.question ?? pendingQuestion(pending);
     return view(
       <SessionDetail
-        question={question}
-        status={detailStatus(opened, state, digests)}
+        question={detail.question}
+        status={detail.status}
         onBack={back}
         onNew={() => {
           setStartNew(true);
           onSession(undefined);
         }}
         onRemove={() => {
+          setLeftDetail(detail);
           remove(session);
         }}
         onRetry={() => {
-          void send(question, session);
+          void send(detail.question, session);
         }}
-        onStop={stop}
+        onStop={() => {
+          setLeftDetail(detail);
+          stop();
+        }}
       />,
     );
   }
@@ -375,9 +408,10 @@ const AskChat = ({
                 setConfirming(true);
               }}
               onDropOldest={(on) => {
+                settings.current.dropOldest = on;
                 setDropOldest(on);
-                if (persist === "storage" && !saveDropOldest(on)) {
-                  setPersist("memory");
+                if (settings.current.persist === "storage" && !saveDropOldest(on)) {
+                  toMemory();
                 }
               }}
             />
@@ -415,13 +449,8 @@ const notHydratedOnServer = () => false;
 // SSR には localStorage がないので、hydration の後に作り直して初期値として読む
 export const AskView = (props: AskViewProps) => {
   const hydrated = useSyncExternalStore(subscribeNever, hydratedOnClient, notHydratedOnServer);
-  return (
-    <AskChat
-      key={hydrated ? "client" : "server"}
-      {...props}
-      stored={hydrated ? loadHistory() : undefined}
-    />
-  );
+  const stored = useMemo(() => (hydrated ? loadHistory() : undefined), [hydrated]);
+  return <AskChat key={hydrated ? "client" : "server"} {...props} stored={stored} />;
 };
 
 export const AskPage = () => {

@@ -34,12 +34,15 @@ export type Exchange = StoredExchange & { saved: boolean };
 
 export type Persist = "loading" | "storage" | "memory";
 
+// 上限を超えて残っていると、古いものを消さない設定では新しいやりとりを一切残せなくなる
 export const parseHistory = (raw: unknown): StoredExchange[] =>
   Array.isArray(raw)
-    ? raw.flatMap((x) => {
-        const parsed = storedExchange.safeParse(x);
-        return parsed.success ? [parsed.data] : [];
-      })
+    ? raw
+        .flatMap((x) => {
+          const parsed = storedExchange.safeParse(x);
+          return parsed.success ? [parsed.data] : [];
+        })
+        .slice(-HISTORY_MAX)
     : [];
 
 export const addExchange = (
