@@ -147,7 +147,7 @@ const view = (content: ReactNode) => (
 interface AskViewProps {
   digests: Digest[];
   session: string | undefined;
-  onSession: (session: string | undefined) => void;
+  onSession: (session: string | undefined, replace?: boolean) => void;
 }
 
 const AskChat = ({
@@ -218,6 +218,8 @@ const AskChat = ({
   }, []);
 
   const toMemory = () => {
+    // 残った古い履歴を消さないと、この後に消したやりとりが読み直しで戻る
+    saveHistory([]);
     settings.current.persist = "memory";
     setPersist("memory");
   };
@@ -330,7 +332,10 @@ const AskChat = ({
     stopping.current.abort();
     setText((t) => (t === "" ? (pending?.question ?? "") : t));
     setState({ kind: "ready" });
-    onSession(undefined);
+    // 止めた問いは残らないので、戻るで「残ってない」を開かせない
+    if (session !== undefined) {
+      onSession(undefined, true);
+    }
   };
 
   const remove = (id: string) => {
@@ -367,7 +372,7 @@ const AskChat = ({
           void send(detail.question, session);
         }}
         onStop={() => {
-          setLeftDetail(detail);
+          setLeftDetail({ ...detail, status: { kind: "stopped" } });
           stop();
         }}
       />,
@@ -484,8 +489,8 @@ export const AskPage = () => {
     <AskView
       digests={route.useLoaderData().digests}
       session={shown}
-      onSession={(session) => {
-        void navigate({ search: session === undefined ? {} : { session } });
+      onSession={(session, replace) => {
+        void navigate({ search: session === undefined ? {} : { session }, replace });
       }}
     />
   );

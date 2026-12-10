@@ -35,15 +35,21 @@ export type Exchange = StoredExchange & { saved: boolean };
 export type Persist = "loading" | "storage" | "memory";
 
 // 上限を超えて残っていると、古いものを消さない設定では新しいやりとりを一切残せなくなる
-export const parseHistory = (raw: unknown): StoredExchange[] =>
-  Array.isArray(raw)
-    ? raw
-        .flatMap((x) => {
-          const parsed = storedExchange.safeParse(x);
-          return parsed.success ? [parsed.data] : [];
-        })
-        .slice(-HISTORY_MAX)
-    : [];
+export const parseHistory = (raw: unknown): StoredExchange[] => {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  // ID が重なると、一覧の 1 行を消しただけで同じ ID の行がすべて消える
+  const byId = new Map<string, StoredExchange>();
+  for (const x of raw) {
+    const parsed = storedExchange.safeParse(x);
+    if (parsed.success) {
+      byId.delete(parsed.data.id);
+      byId.set(parsed.data.id, parsed.data);
+    }
+  }
+  return [...byId.values()].slice(-HISTORY_MAX);
+};
 
 export const addExchange = (
   history: StoredExchange[],

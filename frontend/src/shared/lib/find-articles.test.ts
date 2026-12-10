@@ -72,6 +72,11 @@ describe(findArticles, () => {
       expect.objectContaining({ url: "https://example.com/1", entryDate: "2026-10-01" }),
     ]);
   });
+
+  it("does not return a repost whose first listing is outside the digests the viewer can read", () => {
+    const repost = { ...parent(1, "React tips"), repost: true, listed: false };
+    expect(findArticles([posted(2, [repost])], { keywords: ["react"] }).articles).toStrictEqual([]);
+  });
 });
 
 describe("the article search input", () => {

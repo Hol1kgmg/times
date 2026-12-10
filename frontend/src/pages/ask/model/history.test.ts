@@ -36,6 +36,11 @@ describe("履歴", () => {
     expect(history[0]?.question).toBe("悩み 6");
   });
 
+  it("同じ ID のやりとりが重なって残っていたら、後に残った方だけを読む", () => {
+    const history = parseHistory([exchange(1), exchange(2), { ...exchange(1), question: "後" }]);
+    expect(history.map((x) => x.question)).toStrictEqual(["悩み 2", "後"]);
+  });
+
   it("いっぱいで古いものを消さない設定なら、新しいやりとりを残さず既存も変えない", () => {
     const history = full();
     expect(addExchange(history, next, false)).toStrictEqual({ history, saved: false });
