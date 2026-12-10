@@ -1,0 +1,101 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 100dvh;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-4);
+  font-family: var(--font-dynamic);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.back {
+  composes: t-body button from global;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-half);
+  padding: var(--space-half) var(--space-2);
+}
+
+.askedAt {
+  composes: t-meta from global;
+  margin-left: auto;
+  color: var(--color-text-faint);
+}
+
+.remove {
+  composes: icon-button from global;
+}
+
+.log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.text,
+.question {
+  composes: t-body from global;
+  margin: 0;
+  color: var(--color-text);
+}
+
+.question {
+  white-space: pre-wrap;
+}
+
+.unsaved {
+  composes: t-meta from global;
+  margin: var(--space-half) 0 0;
+  color: var(--color-text-muted);
+}
+
+.thinking {
+  composes: t-body from global;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.action {
+  composes: t-body button from global;
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+}
+
+.missing {
+  composes: t-body from global;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+/* 移ったときに置くだけのフォーカスで、押せる要素ではないので枠を出さない */
+.question:focus,
+.missing:focus {
+  outline: none;
+}
+
+/* 答えが長くても、返信できないことを読み終える前から見せる */
+.reply {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) 0 var(--space-4);
+  margin-bottom: calc(-1 * var(--space-4));
+  border-top: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+
+.new {
+  composes: t-body button from global;
+  align-self: flex-end;
+  padding: var(--space-1) var(--space-3);
+}
