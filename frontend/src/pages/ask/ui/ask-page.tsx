@@ -1,34 +1,42 @@
-import { getRouteApi } from "@tanstack/react-router";
-import { useEffect, useId, useRef, useState } from "react";
+import { getRouteApi, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { Button, Link } from "react-aria-components";
+import {
+  addTransitionType,
+  startTransition,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  ViewTransition,
+} from "react";
 import type { Digest } from "#/shared/api";
-import { loadLinkPreview } from "#/shared/api";
-import { formatEntryDate } from "#/shared/lib/entry-date";
 import { listedArticles } from "#/shared/lib/find-articles";
 import type { PromptSession } from "#/shared/lib/prompt-api";
 import { createPromptSession, promptAvailability } from "#/shared/lib/prompt-api";
-import { Favicon } from "#/shared/ui/favicon";
-import { BotMessageSquare } from "#/shared/ui/icons/bot-message-square";
-import { LineIcon } from "#/shared/ui/icons/line-icon";
-import { Post } from "#/shared/ui/post";
-import { useLinkPreview } from "#/shared/ui/use-link-preview";
-import type { AskState, Recommendation } from "../model/ask";
-import { ask, QUESTION_MAX, stateOf } from "../model/ask";
+import type { AskState } from "../model/ask";
+import { ask, stateOf } from "../model/ask";
 import { SYSTEM } from "../model/ask-prompt";
+import type { Exchange, Persist, StoredExchange } from "../model/history";
+import {
+  addExchange,
+  loadHistory,
+  resolvePicks,
+  saveDropOldest,
+  saveHistory,
+} from "../model/history";
+import { AskHome } from "./ask-home";
 import styles from "./ask-page.module.css";
+import { Composer } from "./composer";
+import type { DetailStatus } from "./session-detail";
+import { SessionDetail, SessionMissing } from "./session-detail";
+import type { PendingSession } from "./session-list";
+import { ClearDialog, HistoryBanner, SessionList } from "./session-list";
 
 const route = getRouteApi("/_shell/ask");
 
-// tabler の arrow-up と player-stop (MIT)
-const sendIcon = "M12 5l0 14M18 11l-6 -6M6 11l6 -6";
-const stopIcon = "M5 7a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z";
-
-interface Exchange {
-  id: string;
-  question: string;
-  answer: Recommendation[];
-}
+const storedOf = (exchanges: Exchange[]): StoredExchange[] =>
+  exchanges.filter((x) => x.saved).map(({ saved: _, ...x }) => x);
 
 const GUIDE =
   "探している記事の情報 (テーマ・キーワード・覚えている内容など) を書いてくれたら、#timeline の記事から近いものを探してきます。ローカル AI で動いているため、ここでの会話はサーバーで保存されず、学習されません。";
@@ -36,7 +44,7 @@ const GUIDE =
 // 準備が済んだら、準備の結果として使い方の案内を出す。送った問いの失敗は問いの下に出す
 const setupText = (state: AskState, hasArticles: boolean): string => {
   if (!hasArticles) {
-    return "読み込んだ記事がないので、まだ相談できないです";
+    return "読み込んだ記事がないので、まだ相談できません";
   }
   if (state.kind === "downloading") {
     return state.progress === undefined
@@ -44,12 +52,12 @@ const setupText = (state: AskState, hasArticles: boolean): string => {
       : `AI を準備してます (${Math.round(state.progress * 100)}%)`;
   }
   if (state.kind === "error") {
-    return state.during === "download" ? "うまく準備できなかったです" : GUIDE;
+    return state.during === "download" ? "うまく準備できませんでした" : GUIDE;
   }
   return {
     checking: "ブラウザに内蔵の AI が使えるか確かめてます…",
     unavailable:
-      "この環境ではブラウザに内蔵の AI が使えないです。外部の AI からは #timeline のツール (search_articles) で記事を探せます",
+      "この環境ではブラウザに内蔵の AI が使えません。外部の AI からは #timeline のツール (search_articles) で記事を探せます",
     downloadable: "AI のモデルをダウンロードすると相談できます",
     ready: GUIDE,
     thinking: GUIDE,
@@ -68,115 +76,137 @@ const setupAction = (state: AskState, hasArticles: boolean): string | undefined 
   return hasArticles && needsDownload(state) ? "AI を準備する" : undefined;
 };
 
-const ArticleRow = ({ article, reason }: Recommendation) => {
-  const { show, dismissed, card } = useLinkPreview({
-    url: article.url,
-    title: article.title,
-    className: styles.preview,
-    load: loadLinkPreview,
-  });
-  return (
-    <li className={styles.article}>
-      <span className={styles.date}>{formatEntryDate(article.entryDate)}</span>
-      <span className={styles.titleLine}>
-        <Favicon className={styles.favicon} url={article.url} />
-        <Link
-          className={styles.title}
-          data-dismissed={dismissed ? "" : undefined}
-          href={article.url}
-          rel="noopener noreferrer"
-          target="_blank"
-          onFocus={show}
-          onHoverStart={show}
-        >
-          {article.title}
-        </Link>
-        {card}
-      </span>
-      <p className={styles.reason}>{reason}</p>
-    </li>
-  );
+const answering = (state: AskState) =>
+  state.kind === "thinking" || (state.kind === "error" && state.during === "ask");
+
+const canSendIn = (state: AskState) =>
+  state.kind === "ready" || (state.kind === "error" && state.during === "ask");
+
+const detailStatus = (
+  opened: Exchange | undefined,
+  state: AskState,
+  digests: Digest[],
+): DetailStatus => {
+  if (opened !== undefined) {
+    return {
+      kind: "answered",
+      answer: resolvePicks(opened.picks, digests),
+      askedAt: opened.askedAt,
+      saved: opened.saved,
+    };
+  }
+  return state.kind === "thinking"
+    ? { kind: "thinking", preparing: state.preparing }
+    : { kind: "failed" };
 };
 
-const AnswerView = ({ answer }: { answer: Recommendation[] }) =>
-  answer.length === 0 ? (
-    <p className={styles.text}>調査が完了しました。近い記事は見つからなかったです。</p>
-  ) : (
-    <div className={styles.answer}>
-      <p className={styles.text}>調査が完了しました。候補の記事は {answer.length} 件です。</p>
-      <ul className={styles.articles}>
-        {answer.map(({ article, reason }) => (
-          <ArticleRow
-            key={`${article.id}/${article.entryDate}`}
-            article={article}
-            reason={reason}
-          />
-        ))}
-      </ul>
-    </div>
-  );
-
-const scrollIntoView = (el: HTMLElement | null) => {
-  el?.scrollIntoView({ block: "end" });
+// 「新しく探す」で戻ったら、そのまま書き始められるようにする
+const focusInput = (el: HTMLTextAreaElement | null) => {
+  el?.focus();
 };
 
-const Message = ({ from, children }: { from: "bot" | "you"; children: ReactNode }) =>
-  from === "bot" ? (
-    <Post avatar={<BotMessageSquare role="none" size={20} />} heading="h2" name="AI">
-      {children}
-    </Post>
-  ) : (
-    <Post avatar="あ" heading="h2" muted name="あなた">
-      {children}
-    </Post>
-  );
+interface Detail {
+  id: string;
+  question: string;
+  status: DetailStatus;
+}
 
-const threadSummary = (answer: Recommendation[]) =>
-  `AI の調査: ${answer.length === 0 ? "近い記事なし" : `候補 ${answer.length} 件`} · スレッドを見る`;
-
-// 開いたペインへ読み上げとキーボードの位置を移す。key で作り直すので、開くたびに 1 回だけ呼ばれる
-const focusOnMount = (el: HTMLElement | null) => {
-  el?.focus({ preventScroll: true });
+const shownDetail = (
+  session: string,
+  exchanges: Exchange[],
+  pending: { id: string; question: string } | undefined,
+  state: AskState,
+  digests: Digest[],
+): Detail | undefined => {
+  const opened = exchanges.find((x) => x.id === session);
+  if (opened === undefined && !(pending?.id === session && answering(state))) {
+    return undefined;
+  }
+  return {
+    id: session,
+    question: opened?.question ?? pending?.question ?? "",
+    status: detailStatus(opened, state, digests),
+  };
 };
 
-const Thread = ({ exchange, onClose }: { exchange: Exchange; onClose: () => void }) => {
-  const headingId = useId();
-  return (
-    <aside aria-labelledby={headingId} className={styles.thread}>
-      <div className={styles.threadHeader}>
-        <h2 ref={focusOnMount} className={styles.threadTitle} id={headingId} tabIndex={-1}>
-          スレッド
-        </h2>
-        <Button className={styles.close} onPress={onClose}>
-          閉じる
-        </Button>
-      </div>
-      <Message from="you">
-        <p className={styles.question}>{exchange.question}</p>
-      </Message>
-      <Message from="bot">
-        <AnswerView answer={exchange.answer} />
-      </Message>
-      <p className={styles.noReply}>
-        スレッドには返信できないです。新しく探すときはチャットの入力欄から送ってください。
-      </p>
-    </aside>
-  );
+const pendingRow = (
+  pending: { id: string; question: string } | undefined,
+  state: AskState,
+  exchanges: Exchange[],
+): PendingSession | undefined => {
+  if (pending === undefined || !answering(state) || exchanges.some((x) => x.id === pending.id)) {
+    return undefined;
+  }
+  if (state.kind !== "thinking") {
+    return { ...pending, note: "うまく答えられませんでした", running: false };
+  }
+  return {
+    ...pending,
+    note: state.preparing ? "ask AI を準備してます…" : "ask AI が調べてます…",
+    running: true,
+  };
 };
 
-export const AskView = ({ digests }: { digests: Digest[] }) => {
+const persistOf = (stored: ReturnType<typeof loadHistory> | undefined): Persist => {
+  if (stored === undefined) {
+    return "loading";
+  }
+  return stored.persisted ? "storage" : "memory";
+};
+
+const slide = { "ask-next": styles.slideNext, "ask-prev": styles.slidePrev, default: "none" };
+
+// 一覧とやりとりで別の境界にすると update ではなく exit / enter になり、slide が付かない
+const view = (content: ReactNode) => (
+  <ViewTransition default="none" update={slide}>
+    <div>{content}</div>
+  </ViewTransition>
+);
+
+interface AskViewProps {
+  digests: Digest[];
+  session: string | undefined;
+  onSession: (session: string | undefined, replace?: boolean) => void;
+}
+
+const AskChat = ({
+  digests,
+  session,
+  onSession,
+  stored,
+}: AskViewProps & { stored: ReturnType<typeof loadHistory> | undefined }) => {
   const hasArticles = listedArticles(digests).length > 0;
   const [state, setState] = useState<AskState>({ kind: "checking" });
-  const [exchanges, setExchanges] = useState<Exchange[]>([]);
+  const [exchanges, setExchanges] = useState<Exchange[]>(() =>
+    stored?.persisted === true ? stored.history.map((x) => ({ ...x, saved: true })) : [],
+  );
   const [text, setText] = useState("");
-  const [pending, setPending] = useState("");
-  const [openId, setOpenId] = useState<string>();
-  // 打っている途中で開くと入力欄からフォーカスが外れるので、空のときだけ答えのスレッドを開く
-  const typing = useRef(false);
+  const [pending, setPending] = useState<{ id: string; question: string }>();
+  const [persist, setPersist] = useState(() => persistOf(stored));
+  const [dropOldest, setDropOldest] = useState(stored?.persisted === true && stored.dropOldest);
+  const [confirming, setConfirming] = useState(false);
+  const [shown, setShown] = useState(session);
+  const [returnTo, setReturnTo] = useState<string>();
+  const [startNew, setStartNew] = useState(false);
+  // 止めたり消したりしてから URL が変わるまでの間に「残ってない」を挟まない
+  const [leftDetail, setLeftDetail] = useState<Detail>();
+  // ブラウザの戻るでも一覧へ戻るので、onSession ではなく session の変化で見ていたやりとりを覚える
+  if (shown !== session) {
+    setShown(session);
+    setReturnTo(shown);
+    setLeftDetail(undefined);
+    if (session !== undefined) {
+      setStartNew(false);
+    }
+  }
+  // 答えは await の後に届くので、その間に消した分を落とさないよう最新の並びを持っておく
+  const latest = useRef(exchanges);
+  const settings = useRef({ persist, dropOldest });
   const base = useRef<PromptSession>(undefined);
+  // 準備中に止めて送り直しても、作りかけを待たずに 2 つ目を作ると先の方が片付けられずに残る
+  const creating = useRef<Promise<PromptSession>>(undefined);
   const leaving = useRef(new AbortController());
   const stopping = useRef(new AbortController());
-  const input = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -206,20 +236,42 @@ export const AskView = ({ digests }: { digests: Digest[] }) => {
     };
   }, []);
 
-  const asking = state.kind === "thinking" || (state.kind === "error" && state.during === "ask");
+  const toMemory = () => {
+    // 残った古い履歴を消さないと、この後に消したやりとりが読み直しで戻る
+    saveHistory([]);
+    settings.current.persist = "memory";
+    setPersist("memory");
+  };
+
+  const commit = (next: Exchange[]) => {
+    latest.current = next;
+    setExchanges(next);
+    if (settings.current.persist === "storage" && !saveHistory(storedOf(next))) {
+      toMemory();
+    }
+  };
+
+  const create = async (onProgress?: (loaded: number) => void) => {
+    const { signal } = leaving.current;
+    const created = await createPromptSession({ system: SYSTEM, signal, onProgress });
+    // 離れた後に作り終えたセッションは、片付けが済んでいて誰も消さない
+    if (signal.aborted) {
+      created.destroy();
+      throw signal.reason;
+    }
+    base.current = created;
+    return created;
+  };
 
   const prepare = async (onProgress?: (loaded: number) => void) => {
-    if (base.current === undefined) {
-      const { signal } = leaving.current;
-      const session = await createPromptSession({ system: SYSTEM, signal, onProgress });
-      // 離れた後に作り終えたセッションは、片付けが済んでいて誰も消さない
-      if (signal.aborted) {
-        session.destroy();
-        throw signal.reason;
-      }
-      base.current = session;
+    if (base.current !== undefined) {
+      return base.current;
     }
-    return base.current;
+    // 失敗した作りかけを残すと、もう一度試しても同じ失敗を返し続ける
+    creating.current ??= create(onProgress).finally(() => {
+      creating.current = undefined;
+    });
+    return await creating.current;
   };
 
   const run = async (
@@ -253,25 +305,40 @@ export const AskView = ({ digests }: { digests: Digest[] }) => {
     );
   };
 
-  const send = async (question: string) => {
-    setPending(question);
+  // 答えを待つ間から同じ ID の URL にいて、答えが出たらそのまま履歴のやりとりとして描く
+  const send = async (question: string, id: string = crypto.randomUUID()) => {
+    setPending({ id, question });
+    if (session !== id) {
+      onSession(id);
+    }
     setState({ kind: "thinking", preparing: base.current === undefined });
     stopping.current = new AbortController();
     const signal = AbortSignal.any([leaving.current.signal, stopping.current.signal]);
     await run(
       async () => {
-        const session = await prepare();
+        const prompt = await prepare();
+        // 準備中に止めた後も作り終えるのは待つので、止めた後の状態を上書きしない
+        signal.throwIfAborted();
         setState({ kind: "thinking", preparing: false });
-        const answer = await ask(session, question, digests, signal);
+        const answer = await ask(prompt, question, digests, signal);
         // 止めた直後に答えが届くと、止めた後に送った問いの状態を上書きする
         if (signal.aborted) {
           return;
         }
-        const id = crypto.randomUUID();
-        setExchanges((xs) => [...xs, { id, question, answer }]);
-        if (!typing.current) {
-          setOpenId(id);
-        }
+        const entry: StoredExchange = {
+          id,
+          askedAt: new Date().toISOString(),
+          question,
+          picks: answer.map(({ article, reason }) => ({
+            articleId: article.id,
+            entryDate: article.entryDate,
+            reason,
+          })),
+        };
+        const xs = latest.current;
+        const { history, saved } = addExchange(storedOf(xs), entry, settings.current.dropOldest);
+        const kept = new Set(history.map((x) => x.id));
+        commit([...xs.filter((x) => !x.saved || kept.has(x.id)), { ...entry, saved }]);
         setState({ kind: "ready" });
       },
       "ask",
@@ -279,154 +346,172 @@ export const AskView = ({ digests }: { digests: Digest[] }) => {
     );
   };
 
+  // 一覧の入力欄は新しい問いのためのものなので、止めた問いを戻さない
   const stop = () => {
     stopping.current.abort();
-    // 考えている間に打ち始めた文は消さない
-    setText((t) => (t === "" ? pending : t));
-    typing.current = true;
     setState({ kind: "ready" });
+    // 止めた問いは残らないので、戻るで「残ってない」を開かせない
+    if (session !== undefined) {
+      onSession(undefined, true);
+    }
   };
 
-  const setup = setupText(state, hasArticles);
-  const setupLabel = setupAction(state, hasArticles);
-  const canSend =
-    hasArticles && (state.kind === "ready" || (state.kind === "error" && state.during === "ask"));
-  const opened = exchanges.find((x) => x.id === openId);
-  const closed = !hasArticles || state.kind === "unavailable";
+  const remove = (id: string) => {
+    commit(latest.current.filter((x) => x.id !== id));
+    if (session === id) {
+      onSession(undefined);
+    }
+  };
 
-  return (
-    <div className={styles.page}>
-      <div className={styles.chat}>
-        <h1 className={styles.heading}>探している記事を AI と探す</h1>
-        <div className={styles.log}>
-          <Message from="bot">
-            <output className={styles.status}>{setup}</output>
-            {setupLabel !== undefined && (
-              <Button
-                className={styles.action}
-                onPress={() => {
+  const back = () => {
+    onSession(undefined);
+  };
+
+  if (session !== undefined) {
+    const detail = shownDetail(session, exchanges, pending, state, digests) ?? leftDetail;
+    if (detail?.id !== session) {
+      // 履歴を読む前に「残ってない」と出さない
+      return view(persist === "loading" ? null : <SessionMissing onBack={back} />);
+    }
+    return view(
+      <SessionDetail
+        question={detail.question}
+        status={detail.status}
+        onBack={back}
+        onNew={() => {
+          setStartNew(true);
+          onSession(undefined);
+        }}
+        onRemove={() => {
+          setLeftDetail(detail);
+          remove(session);
+        }}
+        onRetry={() => {
+          void send(detail.question, session);
+        }}
+        onStop={() => {
+          setLeftDetail({ ...detail, status: { kind: "stopped" } });
+          stop();
+        }}
+      />,
+    );
+  }
+
+  const setupLabel = setupAction(state, hasArticles);
+  const canSend = hasArticles && canSendIn(state);
+
+  return view(
+    <>
+      <AskHome
+        action={
+          setupLabel === undefined
+            ? undefined
+            : {
+                label: setupLabel,
+                onPress: () => {
                   void download();
-                }}
-              >
-                {setupLabel}
-              </Button>
-            )}
-          </Message>
-          {exchanges.map(({ id, question, answer }) => (
-            <Message key={id} from="you">
-              <p className={styles.question}>{question}</p>
-              <Button
-                className={styles.threadLink}
-                onPress={() => {
-                  setOpenId(id);
-                }}
-              >
-                {threadSummary(answer)}
-              </Button>
-            </Message>
-          ))}
-          {asking && (
-            <Message from="you">
-              <p className={styles.question}>{pending}</p>
-              {state.kind === "thinking" && (
-                <p className={styles.thinking}>
-                  {state.preparing ? "AI を準備してます…" : "AI が調べてます…"}
-                </p>
-              )}
-            </Message>
-          )}
-          {state.kind === "error" && state.during === "ask" && (
-            <Message from="bot">
-              {/* 失敗の投稿は送った後に現れるので、出たときに読み上げる alert にする */}
-              <p className={styles.text} role="alert">
-                うまく答えられなかったです
-              </p>
-              <Button
-                className={styles.action}
-                onPress={() => {
-                  void send(pending);
-                }}
-              >
-                もう一度試す
-              </Button>
-            </Message>
-          )}
-        </div>
-        <div className={styles.composer}>
-          <form
-            className={styles.form}
-            onSubmit={(e) => {
-              e.preventDefault();
+                },
+              }
+        }
+        composer={
+          <Composer
+            // 一覧の入力欄は新しい問いのためのもので、動いている問いは開いた先で止める
+            button={{ kind: "send", disabled: !canSend }}
+            disabled={!hasArticles || state.kind === "unavailable" || state.kind === "thinking"}
+            inputRef={startNew ? focusInput : undefined}
+            placeholder={state.kind === "thinking" ? "別の ask AI が動いてます" : undefined}
+            text={text}
+            onSubmit={() => {
               // 送った後に空になる欄を required で赤くしないよう、空の文はここで止める
               if (canSend && text.trim() !== "") {
                 setText("");
-                typing.current = false;
-                input.current?.blur();
                 void send(text);
               }
             }}
-          >
-            {/* field-sizing に対応しないブラウザでは rows の高さのまま */}
-            <textarea
-              ref={input}
-              aria-label="探している記事の情報"
-              className={styles.input}
-              disabled={closed}
-              maxLength={QUESTION_MAX}
-              placeholder="探している記事の情報を書く"
-              rows={1}
-              value={text}
-              onChange={(e) => {
-                setText(e.target.value);
-                typing.current = e.target.value !== "";
+            onTextChange={setText}
+          />
+        }
+        history={
+          <>
+            <HistoryBanner
+              count={exchanges.filter((x) => x.saved).length}
+              dropOldest={dropOldest}
+              empty={exchanges.length === 0}
+              persist={persist}
+              onClear={() => {
+                setConfirming(true);
               }}
-              onKeyDown={(e) => {
-                // 変換を確定する Enter で送らない
-                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  e.currentTarget.form?.requestSubmit();
+              onDropOldest={(on) => {
+                settings.current.dropOldest = on;
+                setDropOldest(on);
+                if (settings.current.persist === "storage" && !saveDropOldest(on)) {
+                  toMemory();
                 }
               }}
             />
-            {state.kind === "thinking" ? (
-              // 準備中に止めると作りかけのセッションと次の送信の準備が重なるので、調べ始めてから止めさせる
-              // key がないと送るボタンの Button が使い回され、マウスで押しても onPress が呼ばれない
-              <Button
-                key="stop"
-                aria-label="止める"
-                className={styles.send}
-                isDisabled={state.preparing}
-                onPress={stop}
-              >
-                <LineIcon d={stopIcon} size={16} />
-              </Button>
-            ) : (
-              <Button
-                key="send"
-                aria-label="送る"
-                className={styles.send}
-                isDisabled={!canSend}
-                type="submit"
-              >
-                <LineIcon d={sendIcon} size={16} />
-              </Button>
+            {/* 履歴を読む前に「まだ履歴はありません」と出さない */}
+            {persist !== "loading" && (
+              <SessionList
+                focusId={startNew ? undefined : returnTo}
+                pending={pendingRow(pending, state, exchanges)}
+                sessions={exchanges}
+                onOpen={onSession}
+                onRemove={remove}
+              />
             )}
-          </form>
-        </div>
-        {/* 投稿が増減するたびに key で作り直して末尾まで送る。入力欄より上に置くと最新の投稿が入力欄の下に隠れる */}
-        <div key={`${exchanges.length}-${state.kind}`} ref={scrollIntoView} />
-      </div>
-      {opened !== undefined && (
-        <Thread
-          key={opened.id}
-          exchange={opened}
+          </>
+        }
+        status={setupText(state, hasArticles)}
+      />
+      {confirming && (
+        <ClearDialog
+          onClear={() => {
+            commit([]);
+          }}
           onClose={() => {
-            setOpenId(undefined);
+            setConfirming(false);
           }}
         />
       )}
-    </div>
+    </>,
   );
 };
 
-export const AskPage = () => <AskView digests={route.useLoaderData().digests} />;
+const noop = () => {
+  /* 読み込んだ後に変わることはない */
+};
+const subscribeNever = () => noop;
+const hydratedOnClient = () => true;
+const notHydratedOnServer = () => false;
+
+// SSR には localStorage がないので、hydration の後に作り直して初期値として読む
+export const AskView = (props: AskViewProps) => {
+  const hydrated = useSyncExternalStore(subscribeNever, hydratedOnClient, notHydratedOnServer);
+  const stored = useMemo(() => (hydrated ? loadHistory() : undefined), [hydrated]);
+  return <AskChat key={hydrated ? "client" : "server"} {...props} stored={stored} />;
+};
+
+export const AskPage = () => {
+  const navigate = route.useNavigate();
+  const { session: inUrl } = route.useSearch();
+  const idle = useRouterState({ select: (s) => s.status === "idle" });
+  const [shown, setShown] = useState(inUrl);
+  // ルーターの状態は同期の描画で届き、遷移後の status の更新より前に始めた transition も同期に落ちる
+  useEffect(() => {
+    if (idle) {
+      startTransition(() => {
+        addTransitionType(inUrl === undefined ? "ask-prev" : "ask-next");
+        setShown(inUrl);
+      });
+    }
+  }, [inUrl, idle]);
+  return (
+    <AskView
+      digests={route.useLoaderData().digests}
+      session={shown}
+      onSession={(session, replace) => {
+        void navigate({ search: session === undefined ? {} : { session }, replace });
+      }}
+    />
+  );
+};

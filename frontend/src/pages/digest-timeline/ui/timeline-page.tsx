@@ -192,7 +192,7 @@ export const TimelineView = ({ first, date, admin }: ViewProps) => {
   if (digests.length === 0) {
     return (
       <div className={styles.page}>
-        <p className={styles.empty}>まだ記事がないです</p>
+        <p className={styles.empty}>まだ記事がありません</p>
       </div>
     );
   }

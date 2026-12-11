@@ -23,7 +23,6 @@ const digests = [
   }),
 ];
 
-// 答えを順に返し、送られたプロンプトを数える
 const sessionAnswering = (...answers: unknown[]) => {
   const prompts: string[] = [];
   const session: PromptSession = {
