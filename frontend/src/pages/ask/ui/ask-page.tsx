@@ -30,6 +30,7 @@ import styles from "./ask-page.module.css";
 import { Composer } from "./composer";
 import type { DetailStatus } from "./session-detail";
 import { SessionDetail, SessionMissing } from "./session-detail";
+import type { PendingSession } from "./session-list";
 import { ClearDialog, HistoryBanner, SessionList } from "./session-list";
 
 const route = getRouteApi("/_shell/ask");
@@ -125,6 +126,24 @@ const shownDetail = (
     id: session,
     question: opened?.question ?? pending?.question ?? "",
     status: detailStatus(opened, state, digests),
+  };
+};
+
+const pendingRow = (
+  pending: { id: string; question: string } | undefined,
+  state: AskState,
+  exchanges: Exchange[],
+): PendingSession | undefined => {
+  if (pending === undefined || !answering(state) || exchanges.some((x) => x.id === pending.id)) {
+    return undefined;
+  }
+  if (state.kind !== "thinking") {
+    return { ...pending, note: "うまく答えられなかったです", running: false };
+  }
+  return {
+    ...pending,
+    note: state.preparing ? "ask AI を準備してます…" : "ask AI が調べてます…",
+    running: true,
   };
 };
 
@@ -327,10 +346,9 @@ const AskChat = ({
     );
   };
 
-  // 止めた問いは履歴に残らないので、書き直せるよう入力欄に戻して一覧へ帰す
+  // 一覧の入力欄は新しい問いのためのものなので、止めた問いを戻さない
   const stop = () => {
     stopping.current.abort();
-    setText((t) => (t === "" ? (pending?.question ?? "") : t));
     setState({ kind: "ready" });
     // 止めた問いは残らないので、戻るで「残ってない」を開かせない
     if (session !== undefined) {
@@ -397,13 +415,11 @@ const AskChat = ({
         }
         composer={
           <Composer
-            button={
-              state.kind === "thinking"
-                ? { kind: "stop", onStop: stop }
-                : { kind: "send", disabled: !canSend }
-            }
-            disabled={!hasArticles || state.kind === "unavailable"}
+            // 一覧の入力欄は新しい問いのためのもので、動いている問いは開いた先で止める
+            button={{ kind: "send", disabled: !canSend }}
+            disabled={!hasArticles || state.kind === "unavailable" || state.kind === "thinking"}
             inputRef={startNew ? focusInput : undefined}
+            placeholder={state.kind === "thinking" ? "別の ask AI が動いてます" : undefined}
             text={text}
             onSubmit={() => {
               // 送った後に空になる欄を required で赤くしないよう、空の文はここで止める
@@ -435,6 +451,7 @@ const AskChat = ({
             />
             <SessionList
               focusId={startNew ? undefined : returnTo}
+              pending={pendingRow(pending, state, exchanges)}
               sessions={exchanges}
               onOpen={onSession}
               onRemove={remove}

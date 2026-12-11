@@ -94,22 +94,52 @@ const summary = ({ picks, saved }: Exchange) =>
     .flat()
     .join(" · ");
 
+export interface PendingSession {
+  id: string;
+  question: string;
+  note: string;
+  running: boolean;
+}
+
 // 新しいものを上に出し、いま聞いたものからすぐ開けるようにする
 export const SessionList = ({
   sessions,
+  pending,
   focusId,
   onOpen,
   onRemove,
 }: {
   sessions: Exchange[];
+  // 答えを待つ間に一覧へ戻っても、やりとりの画面へ戻る入口をなくさない
+  pending?: PendingSession;
   focusId?: string;
   onOpen: (id: string) => void;
   onRemove: (id: string) => void;
 }) =>
-  sessions.length === 0 ? (
+  sessions.length === 0 && pending === undefined ? (
     <p className={styles.empty}>まだ履歴はないです。探した記事はここに並びます。</p>
   ) : (
     <ul className={styles.list}>
+      {pending !== undefined && (
+        <li key={pending.id} className={styles.row}>
+          <Button
+            ref={pending.id === focusId ? focusOnMount : undefined}
+            className={styles.open}
+            onPress={() => {
+              onOpen(pending.id);
+            }}
+          >
+            {pending.question}
+          </Button>
+          <span className={styles.meta}>{pending.note}</span>
+          {/* 止めるのはやりとりの画面だけにし、一覧では消すボタンの場所で動いていることだけ見せる */}
+          {pending.running && (
+            <span aria-hidden className={styles.running}>
+              <span className={styles.spinner} />
+            </span>
+          )}
+        </li>
+      )}
       {sessions.toReversed().map((session) => (
         <li key={session.id} className={styles.row}>
           {/* やりとりの画面から戻ったら、見ていた行から続けて選べるようにする */}

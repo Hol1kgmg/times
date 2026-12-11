@@ -143,6 +143,20 @@
   grid-column: 2;
 }
 
+/* 消すボタンと同じ大きさの枠に入れ、答えが出て消すボタンに替わっても行の高さを変えない */
+.running {
+  display: grid;
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  place-items: center;
+  width: var(--space-3);
+  height: var(--space-3);
+}
+
+.spinner {
+  composes: spinner from global;
+}
+
 .dialog {
   composes: modal from global;
   width: 360px;
