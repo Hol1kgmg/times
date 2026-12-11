@@ -449,13 +449,16 @@ const AskChat = ({
                 }
               }}
             />
-            <SessionList
-              focusId={startNew ? undefined : returnTo}
-              pending={pendingRow(pending, state, exchanges)}
-              sessions={exchanges}
-              onOpen={onSession}
-              onRemove={remove}
-            />
+            {/* 履歴を読む前に「まだ履歴はありません」と出さない */}
+            {persist !== "loading" && (
+              <SessionList
+                focusId={startNew ? undefined : returnTo}
+                pending={pendingRow(pending, state, exchanges)}
+                sessions={exchanges}
+                onOpen={onSession}
+                onRemove={remove}
+              />
+            )}
           </>
         }
         status={setupText(state, hasArticles)}
