@@ -59,7 +59,7 @@ const BotReply = ({ status, onRetry }: { status: DetailStatus; onRetry: () => vo
       <>
         {/* 失敗は送った後に現れるので、出たときに読み上げる alert にする */}
         <p className={styles.text} role="alert">
-          うまく答えられなかったです
+          うまく答えられませんでした
         </p>
         <Button className={styles.action} onPress={onRetry}>
           もう一度試す
@@ -120,7 +120,7 @@ export const SessionDetail = ({
           status.kind === "thinking" ? { kind: "stop", onStop } : { kind: "send", disabled: true }
         }
         disabled
-        placeholder="ask AI へ返信を送ることができません"
+        placeholder="ask AI には返信できません"
         text=""
         onSubmit={noop}
         onTextChange={noop}
@@ -137,7 +137,7 @@ export const SessionMissing = ({ onBack }: { onBack: () => void }) => (
   <div className={styles.page}>
     <Header onBack={onBack} />
     <p ref={focusOnMount} className={styles.missing} tabIndex={-1}>
-      このやりとりは、このブラウザの履歴に残ってないです。
+      このやりとりは、このブラウザの履歴に残ってません。
     </p>
   </div>
 );

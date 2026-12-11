@@ -55,7 +55,7 @@ describe(TimelineSearch, () => {
     const user = userEvent.setup();
     const { input } = open();
     await user.type(input, "rust");
-    expect(screen.getByRole("status")).toHaveTextContent("見つからなかったです");
+    expect(screen.getByRole("status")).toHaveTextContent("見つかりませんでした");
   });
 
   it("closes from the close button", async () => {

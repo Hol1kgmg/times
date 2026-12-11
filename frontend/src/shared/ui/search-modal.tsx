@@ -10,7 +10,7 @@ const submitted = {
   maxLength: 100,
   pattern: String.raw`.*\S.*`,
   required: true,
-  title: "空白だけでは探せないです",
+  title: "空白だけでは探せません",
 };
 
 const onInputChange =

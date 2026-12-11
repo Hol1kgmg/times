@@ -117,7 +117,7 @@ export const SessionList = ({
   onRemove: (id: string) => void;
 }) =>
   sessions.length === 0 && pending === undefined ? (
-    <p className={styles.empty}>まだ履歴はないです。探した記事はここに並びます。</p>
+    <p className={styles.empty}>まだ履歴はありません。探した記事はここに並びます。</p>
   ) : (
     <ul className={styles.list}>
       {pending !== undefined && (
