@@ -60,6 +60,6 @@ export const findByTitle = (digests: Digest[], q: string): TitleHit[] => {
 
 export const noticeMessage: Record<TimelineNotice | "unreadable", string> = {
   unreadable: "日付は YYYY-MM-DD の形で入れてください。最新の記事を表示してます",
-  missing: "その日の Digest はないです。最新の記事を表示してます",
+  missing: "その日の Digest はありません。最新の記事を表示してます",
   outOfRange: "見られるのは最新から 1 か月分です。最新の記事を表示してます",
 };

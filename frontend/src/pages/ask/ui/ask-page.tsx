@@ -44,7 +44,7 @@ const GUIDE =
 // 準備が済んだら、準備の結果として使い方の案内を出す。送った問いの失敗は問いの下に出す
 const setupText = (state: AskState, hasArticles: boolean): string => {
   if (!hasArticles) {
-    return "読み込んだ記事がないので、まだ相談できないです";
+    return "読み込んだ記事がないので、まだ相談できません";
   }
   if (state.kind === "downloading") {
     return state.progress === undefined
@@ -52,12 +52,12 @@ const setupText = (state: AskState, hasArticles: boolean): string => {
       : `AI を準備してます (${Math.round(state.progress * 100)}%)`;
   }
   if (state.kind === "error") {
-    return state.during === "download" ? "うまく準備できなかったです" : GUIDE;
+    return state.during === "download" ? "うまく準備できませんでした" : GUIDE;
   }
   return {
     checking: "ブラウザに内蔵の AI が使えるか確かめてます…",
     unavailable:
-      "この環境ではブラウザに内蔵の AI が使えないです。外部の AI からは #timeline のツール (search_articles) で記事を探せます",
+      "この環境ではブラウザに内蔵の AI が使えません。外部の AI からは #timeline のツール (search_articles) で記事を探せます",
     downloadable: "AI のモデルをダウンロードすると相談できます",
     ready: GUIDE,
     thinking: GUIDE,
@@ -138,7 +138,7 @@ const pendingRow = (
     return undefined;
   }
   if (state.kind !== "thinking") {
-    return { ...pending, note: "うまく答えられなかったです", running: false };
+    return { ...pending, note: "うまく答えられませんでした", running: false };
   }
   return {
     ...pending,

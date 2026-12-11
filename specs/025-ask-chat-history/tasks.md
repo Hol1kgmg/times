@@ -120,7 +120,7 @@ description: "Task list for /ask のチャットの履歴 (specs/025)"
 - [X] T029 `frontend/src/pages/ask/ui/ask-page.tsx` の `AskView` を、`session` がなければ一覧 (`AskHome`)、あればやりとりの画面 (`SessionDetail` / `SessionMissing`) にする。送るとその ID の画面へ移り、止めたら一覧へ戻す。使わなくなった `Thread` と `ask-page.module.css` を消す
 - [X] T030 `ask-page.stories.tsx` で search param の代わりに story の中で `session` を持ち、`OpenedSession` と `MissingSession` を足す
 - [X] T031 やりとりの画面に移ったら悩みの文へ、一覧に戻ったら見ていた行へフォーカスを移す
-- [X] T032 やりとりの画面の下端に、押せない `Composer` (「このやりとりには返信できないです」) と「新しく探す」ボタンを置く。押すと一覧へ戻り、入力欄にフォーカスする
+- [X] T032 やりとりの画面の下端に、押せない `Composer` (「このやりとりには返信できません」) と「新しく探す」ボタンを置く。押すと一覧へ戻り、入力欄にフォーカスする
 
 ---
 

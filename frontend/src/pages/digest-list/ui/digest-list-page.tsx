@@ -67,7 +67,7 @@ export const DigestListPage = () => {
     <div className={styles.page}>
       <h1 className={styles.heading}>記事を編集</h1>
       {digests.length === 0 ? (
-        <p className={styles.empty}>まだ Digest がないです</p>
+        <p className={styles.empty}>まだ Digest がありません</p>
       ) : (
         <div className={styles.years}>
           {groupByMonth(digests).map((y, i) => (

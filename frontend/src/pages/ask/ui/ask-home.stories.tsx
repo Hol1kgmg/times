@@ -58,7 +58,7 @@ export const Downloadable: Story = {
 export const Unavailable: Story = {
   args: {
     status:
-      "この環境ではブラウザに内蔵の AI が使えないです。外部の AI からは #timeline のツール (search_articles) で記事を探せます",
+      "この環境ではブラウザに内蔵の AI が使えません。外部の AI からは #timeline のツール (search_articles) で記事を探せます",
     composer: composer(true),
   },
 };

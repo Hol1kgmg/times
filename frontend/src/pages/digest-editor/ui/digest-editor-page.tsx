@@ -105,7 +105,7 @@ const blockerText = (b: Blocker) => {
 
 const dateErrorText = {
   "digest-already-exists": "その日の Digest は登録済みです。日付を変えてください",
-  "future-publish": "未来の日付は公開できないです。日付を直すか、下書きで保存してください",
+  "future-publish": "未来の日付は公開できません。日付を直すか、下書きで保存してください",
 } as const;
 
 // どの行かは行の印で示すので、トーストは直し方だけを伝える
