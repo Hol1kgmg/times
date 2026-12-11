@@ -35,16 +35,17 @@ export const HistoryBanner = ({
         ? "この環境では履歴を残せないので、ページを離れると消えます"
         : "やりとりはこのブラウザだけに残してます"}
     </p>
-    {/* 読み込む前も高さと幅を取り、読み込んだ後に押す先を動かさない */}
-    <div
-      className={styles.bannerActions}
-      data-loading={persist === "loading" ? "" : undefined}
-      inert={persist === "loading"}
-    >
+    <div className={styles.bannerActions}>
       <span className={styles.count}>
-        履歴 <span className={styles.countNumber}>{count}</span>/{HISTORY_MAX}
+        {/* 読む前に 0 と出すと、残っている履歴がないと読み違えるため */}
+        履歴 <span className={styles.countNumber}>{persist === "loading" ? "–" : count}</span>/
+        {HISTORY_MAX}
       </span>
-      <CheckboxField isSelected={dropOldest} onChange={onDropOldest}>
+      <CheckboxField
+        isDisabled={persist === "loading"}
+        isSelected={dropOldest}
+        onChange={onDropOldest}
+      >
         <CheckboxButton className={styles.checkbox}>
           <span aria-hidden className={styles.box}>
             {dropOldest && <LineIcon d={checkIcon} size={12} />}
@@ -52,7 +53,11 @@ export const HistoryBanner = ({
           上限に達したら古いものから消す
         </CheckboxButton>
       </CheckboxField>
-      <Button className={styles.clear} isDisabled={empty} onPress={onClear}>
+      <Button
+        className={styles.clear}
+        isDisabled={empty || persist === "loading"}
+        onPress={onClear}
+      >
         全部消す
       </Button>
     </div>
