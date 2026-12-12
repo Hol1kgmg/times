@@ -64,6 +64,9 @@ export const Route = createRootRoute({
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       // meta は CSS 変数を読めないので、ダークの --color-bg を直書きする。ライトはブラウザが地の色から取る
       { name: "theme-color", media: "(prefers-color-scheme: dark)", content: "#1e1f22" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: SITE_NAME },
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       ...(match._notFound === true
         ? [
             { title: `ページが見つかりません | ${SITE_NAME}` },
@@ -84,6 +87,8 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png" },
       // リーダーがサイトの URL からフィードを見つけるため
       { rel: "alternate", type: "application/rss+xml", title: SITE_NAME, href: FEED_PATH },
       // フォントの preload は同一オリジンでも crossOrigin が無いと CSS からの取得と別物になり二重に落とす
