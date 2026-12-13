@@ -9,6 +9,6 @@ export const settledNotice = (
     return undefined;
   }
   return result === "answered"
-    ? { kind: "success", text: "答えが出ました。#ask で見られます" }
+    ? { kind: "success", text: "ask AI の応答が完了しました" }
     : { kind: "error", text: "うまく答えられませんでした。#ask からもう一度試せます" };
 };

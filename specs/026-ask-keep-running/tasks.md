@@ -69,7 +69,7 @@ description: "Task list for /ask から離れても ask AI を続けて動かす
 
 ### Tests for User Story 3
 
-- [X] T010 [P] [US3] `frontend/src/pages/ask/model/ask-store.test.ts` を新しく作り、`settledNotice` を確かめる (FR-010〜FR-012)。`it("tells the answer arrived only while away from /ask")`: 見ていない × 答え → 成功「答えが出ました。#ask で見られます」、見ている × 答え → なし。`it("tells the failure only while away from /ask and never on stop")`: 見ていない × 失敗 → 失敗「うまく答えられませんでした。#ask からもう一度試せます」、見ていない × 止めた → なし。T011 の前に書いて落ちることを確かめる
+- [X] T010 [P] [US3] `frontend/src/pages/ask/model/ask-store.test.ts` を新しく作り、`settledNotice` を確かめる (FR-010〜FR-012)。`it("tells the answer arrived only while away from /ask")`: 見ていない × 答え → 成功「ask AI の応答が完了しました」、見ている × 答え → なし。`it("tells the failure only while away from /ask and never on stop")`: 見ていない × 失敗 → 失敗「うまく答えられませんでした。#ask からもう一度試せます」、見ていない × 止めた → なし。T011 の前に書いて落ちることを確かめる
 
 ### Implementation for User Story 3
 
