@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { settledNotice } from "./ask-store";
+import { settledNotice } from "./settled-notice";
 
 describe(settledNotice, () => {
   it("tells the answer arrived only while away from /ask", () => {

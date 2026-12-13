@@ -99,6 +99,12 @@ const summary = ({ picks, saved }: Exchange) =>
     .flat()
     .join(" · ");
 
+const RemoveButton = ({ onPress }: { onPress: () => void }) => (
+  <Button aria-label="このやりとりを消す" className={styles.remove} onPress={onPress}>
+    <LineIcon d={trashIcon} size={16} />
+  </Button>
+);
+
 export interface PendingSession {
   id: string;
   question: string;
@@ -138,10 +144,16 @@ export const SessionList = ({
           </Button>
           <span className={styles.meta}>{pending.note}</span>
           {/* 止めるのはやりとりの画面だけにし、一覧では消すボタンの場所で動いていることだけ見せる */}
-          {pending.running && (
+          {pending.running ? (
             <span aria-hidden className={styles.running}>
               <span className={styles.spinner} />
             </span>
+          ) : (
+            <RemoveButton
+              onPress={() => {
+                onRemove(pending.id);
+              }}
+            />
           )}
         </li>
       )}
@@ -162,15 +174,11 @@ export const SessionList = ({
             {" · "}
             {summary(session)}
           </span>
-          <Button
-            aria-label="このやりとりを消す"
-            className={styles.remove}
+          <RemoveButton
             onPress={() => {
               onRemove(session.id);
             }}
-          >
-            <LineIcon d={trashIcon} size={16} />
-          </Button>
+          />
         </li>
       ))}
     </ul>

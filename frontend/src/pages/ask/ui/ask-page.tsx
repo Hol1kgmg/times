@@ -186,7 +186,7 @@ export const AskView = ({ digests, session, onSession }: AskViewProps) => {
 
   // 一覧の入力欄は新しい問いのためのものなので、止めた問いを戻さない
   const stopHere = () => {
-    stop();
+    void stop();
     // 止めた問いは残らないので、戻るで「残ってない」を開かせない
     if (session !== undefined) {
       onSession(undefined, true);

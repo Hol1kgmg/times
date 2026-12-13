@@ -39,7 +39,7 @@ const askRunning = () => {
   });
   void send("CSS の新しい機能", "story", []);
   return () => {
-    stop();
+    void stop();
     done.abort();
     if (real === undefined) {
       Reflect.deleteProperty(globalThis, "LanguageModel");

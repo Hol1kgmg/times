@@ -8,6 +8,8 @@ import { ask, stateOf } from "./ask";
 import { SYSTEM } from "./ask-prompt";
 import type { Exchange, Persist, StoredExchange } from "./history";
 import { addExchange, loadHistory, saveDropOldest, saveHistory } from "./history";
+import type { Settled } from "./settled-notice";
+import { settledNotice } from "./settled-notice";
 
 export interface AskStore {
   state: AskState;
@@ -48,7 +50,13 @@ const getServer = () => initial;
 
 export const useAskStore = () => useSyncExternalStore(subscribe, get, getServer);
 
-export const useAskRunning = () => useAskStore().state.kind === "thinking";
+// サイドバーはダウンロードの進み具合ごとに描き直さないよう、動いているかだけを購読する
+export const useAskRunning = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => current.state.kind === "thinking",
+    () => false,
+  );
 
 const storedOf = (exchanges: Exchange[]): StoredExchange[] =>
   exchanges.filter((x) => x.saved).map(({ saved: _, ...x }) => x);
@@ -58,21 +66,8 @@ let base: PromptSession | undefined;
 let creating: Promise<PromptSession> | undefined;
 let stopping = new AbortController();
 let viewing = 0;
-
-type Settled = "answered" | "failed" | "stopped";
-
-// /ask を見ている間は答えも失敗も画面に出るので、知らせるのは見ていない間だけ
-export const settledNotice = (
-  result: Settled,
-  viewingAsk: boolean,
-): { kind: "success" | "error"; text: string } | undefined => {
-  if (viewingAsk || result === "stopped") {
-    return undefined;
-  }
-  return result === "answered"
-    ? { kind: "success", text: "答えが出ました。#ask で見られます" }
-    : { kind: "error", text: "うまく答えられませんでした。#ask からもう一度試せます" };
-};
+// 書き込みに失敗しても、前に残せた分は消さずに持ち続ける
+let stored: StoredExchange[] = [];
 
 const confirmLeave = (event: BeforeUnloadEvent) => {
   event.preventDefault();
@@ -83,16 +78,16 @@ const release = () => {
   base = undefined;
 };
 
-const toMemory = () => {
-  // 残った古い履歴を消さないと、この後に消したやりとりが読み直しで戻る
-  saveHistory([]);
-  set({ persist: "memory" });
-};
-
 const commit = (next: Exchange[]) => {
   set({ exchanges: next });
-  if (current.persist === "storage" && !saveHistory(storedOf(next))) {
-    toMemory();
+  const ids = new Set(next.map((x) => x.id));
+  // ページの中だけで持つ間も、消したやりとりは残した分から消さないと読み直しで戻る
+  const target =
+    current.persist === "storage" ? storedOf(next) : stored.filter((x) => ids.has(x.id));
+  if (saveHistory(target)) {
+    stored = target;
+  } else if (current.persist === "storage") {
+    set({ persist: "memory" });
   }
 };
 
@@ -186,13 +181,31 @@ export const send = async (question: string, id: string, digests: Digest[]) => {
   }
 };
 
-export const stop = () => {
+export const stop = async () => {
   stopping.abort();
   window.removeEventListener("beforeunload", confirmLeave);
-  set({ state: { kind: "ready" } });
+  if (creating === undefined) {
+    set({ state: { kind: "ready" } });
+    return;
+  }
+  // 作りかけが失敗するかもしれないので、作り終えるまで送れる形にしない
+  set({ state: { kind: "checking" } });
+  let next: AskState = { kind: "ready" };
+  try {
+    await creating;
+  } catch (error) {
+    console.error(error);
+    next = { kind: "error", during: "download" };
+  }
+  if (current.state.kind === "checking") {
+    set({ state: next });
+  }
 };
 
 export const remove = (id: string) => {
+  if (current.pending?.id === id) {
+    set({ pending: undefined });
+  }
   commit(current.exchanges.filter((x) => x.id !== id));
 };
 
@@ -202,8 +215,9 @@ export const clear = () => {
 
 export const changeDropOldest = (on: boolean) => {
   set({ dropOldest: on });
-  if (current.persist === "storage" && !saveDropOldest(on)) {
-    toMemory();
+  // ページの中だけで持つ間も書いておかないと、保存が戻った次の訪問で古い設定が効く
+  if (!saveDropOldest(on) && current.persist === "storage") {
+    set({ persist: "memory" });
   }
 };
 
@@ -230,13 +244,16 @@ const check = async () => {
 export const open = () => {
   viewing += 1;
   if (current.persist === "loading") {
-    const stored = loadHistory();
+    const loaded = loadHistory();
+    if (loaded.persisted) {
+      stored = loaded.history;
+    }
     set(
-      stored.persisted
+      loaded.persisted
         ? {
-            exchanges: stored.history.map((x) => ({ ...x, saved: true })),
+            exchanges: loaded.history.map((x) => ({ ...x, saved: true })),
             persist: "storage",
-            dropOldest: stored.dropOldest,
+            dropOldest: loaded.dropOldest,
           }
         : { persist: "memory" },
     );
