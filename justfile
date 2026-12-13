@@ -239,6 +239,10 @@ fe-font-subset:
 fe-og-image:
     cd frontend && node scripts/og-image.ts
 
+# Regenerate the PWA and iOS home screen icons (public/pwa-icon-*.png, public/apple-touch-icon.png) from public/favicon.svg
+fe-pwa-icons:
+    cd frontend && node scripts/pwa-icons.ts
+
 # --- backend ---
 
 # Start the API server (needs `just db-up`)
