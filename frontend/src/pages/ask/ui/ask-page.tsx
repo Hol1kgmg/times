@@ -1,31 +1,22 @@
 import { getRouteApi, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import {
-  addTransitionType,
-  startTransition,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  ViewTransition,
-} from "react";
+import { addTransitionType, startTransition, useEffect, useState, ViewTransition } from "react";
 import type { Digest } from "#/shared/api";
 import { listedArticles } from "#/shared/lib/find-articles";
-import type { PromptSession } from "#/shared/lib/prompt-api";
-import { createPromptSession, promptAvailability } from "#/shared/lib/prompt-api";
 import type { AskState } from "../model/ask";
-import { ask, stateOf } from "../model/ask";
-import { SYSTEM } from "../model/ask-prompt";
-import type { Exchange, Persist, StoredExchange } from "../model/history";
 import {
-  addExchange,
-  loadHistory,
-  resolvePicks,
-  saveDropOldest,
-  saveHistory,
-  withStored,
-} from "../model/history";
+  changeDropOldest,
+  clear,
+  close,
+  download,
+  open,
+  remove,
+  send,
+  stop,
+  useAskStore,
+} from "../model/ask-store";
+import type { Exchange } from "../model/history";
+import { resolvePicks } from "../model/history";
 import { AskHome } from "./ask-home";
 import styles from "./ask-page.module.css";
 import { Composer } from "./composer";
@@ -35,9 +26,6 @@ import type { PendingSession } from "./session-list";
 import { ClearDialog, HistoryBanner, SessionList } from "./session-list";
 
 const route = getRouteApi("/_shell/ask");
-
-const storedOf = (exchanges: Exchange[]): StoredExchange[] =>
-  exchanges.filter((x) => x.saved).map(({ saved: _, ...x }) => x);
 
 const GUIDE =
   "探している記事の情報 (テーマ・キーワード・覚えている内容など) を書いてくれたら、#timeline の記事から近いものを探してきます。ローカル AI で動いているため、ここでの会話はサーバーで保存されず、学習されません。";
@@ -58,7 +46,7 @@ const setupText = (state: AskState, hasArticles: boolean): string => {
   return {
     checking: "ブラウザに内蔵の AI が使えるか確かめてます…",
     unavailable:
-      "この環境ではブラウザに内蔵の AI が使えません。外部の AI に頼むなら、#timeline を開けば記事を探してもらえます",
+      "この環境ではブラウザに内蔵の AI が使えません。外部の AI からは #timeline のツール (search_articles) で記事を探せます",
     downloadable: "AI のモデルをダウンロードすると相談できます",
     ready: GUIDE,
     thinking: GUIDE,
@@ -148,13 +136,6 @@ const pendingRow = (
   };
 };
 
-const persistOf = (stored: ReturnType<typeof loadHistory> | undefined): Persist => {
-  if (stored === undefined) {
-    return "loading";
-  }
-  return stored.persisted ? "storage" : "memory";
-};
-
 const slide = { "ask-next": styles.slideNext, "ask-prev": styles.slidePrev, default: "none" };
 
 // 一覧とやりとりで別の境界にすると update ではなく exit / enter になり、slide が付かない
@@ -170,21 +151,10 @@ interface AskViewProps {
   onSession: (session: string | undefined, replace?: boolean) => void;
 }
 
-const AskChat = ({
-  digests,
-  session,
-  onSession,
-  stored,
-}: AskViewProps & { stored: ReturnType<typeof loadHistory> | undefined }) => {
+export const AskView = ({ digests, session, onSession }: AskViewProps) => {
   const hasArticles = listedArticles(digests).length > 0;
-  const [state, setState] = useState<AskState>({ kind: "checking" });
-  const [exchanges, setExchanges] = useState<Exchange[]>(() =>
-    stored?.persisted === true ? stored.history.map((x) => ({ ...x, saved: true })) : [],
-  );
+  const { state, exchanges, pending, persist, dropOldest } = useAskStore();
   const [text, setText] = useState("");
-  const [pending, setPending] = useState<{ id: string; question: string }>();
-  const [persist, setPersist] = useState(() => persistOf(stored));
-  const [dropOldest, setDropOldest] = useState(stored?.persisted === true && stored.dropOldest);
   const [confirming, setConfirming] = useState(false);
   const [shown, setShown] = useState(session);
   const [returnTo, setReturnTo] = useState<string>();
@@ -200,173 +170,33 @@ const AskChat = ({
       setStartNew(false);
     }
   }
-  // 答えは await の後に届くので、その間に消した分を落とさないよう最新の並びを持っておく
-  const latest = useRef(exchanges);
-  const settings = useRef({ persist, dropOldest });
-  const base = useRef<PromptSession>(undefined);
-  // 準備中に止めて送り直しても、作りかけを待たずに 2 つ目を作ると先の方が片付けられずに残る
-  const creating = useRef<Promise<PromptSession>>(undefined);
-  const leaving = useRef(new AbortController());
-  const stopping = useRef(new AbortController());
 
   useEffect(() => {
-    const controller = new AbortController();
-    leaving.current = controller;
-    const check = async () => {
-      try {
-        const availability = await promptAvailability();
-        if (!controller.signal.aborted) {
-          setState(stateOf(availability));
-        }
-      } catch (error) {
-        if (controller.signal.aborted) {
-          return;
-        }
-        // 日本語に対応しない版では、使えないと返さずに NotSupportedError を投げる
-        if (!(error instanceof DOMException && error.name === "NotSupportedError")) {
-          console.error(error);
-        }
-        setState({ kind: "unavailable" });
-      }
-    };
-    void check();
-    return () => {
-      controller.abort();
-      base.current?.destroy();
-      base.current = undefined;
-    };
+    open();
+    return close;
   }, []);
 
-  const toMemory = () => {
-    // 残った古い履歴を消さないと、この後に消したやりとりが読み直しで戻る
-    saveHistory([]);
-    settings.current.persist = "memory";
-    setPersist("memory");
-  };
-
-  const commit = (update: (xs: Exchange[]) => Exchange[]) => {
-    const loaded = settings.current.persist === "storage" ? loadHistory() : undefined;
-    const next = update(
-      loaded?.persisted === true ? withStored(loaded.history, latest.current) : latest.current,
-    );
-    latest.current = next;
-    setExchanges(next);
-    if (settings.current.persist === "storage" && !saveHistory(storedOf(next))) {
-      toMemory();
-    }
-  };
-
-  const create = async (onProgress?: (loaded: number) => void) => {
-    const { signal } = leaving.current;
-    const created = await createPromptSession({ system: SYSTEM, signal, onProgress });
-    // 離れた後に作り終えたセッションは、片付けが済んでいて誰も消さない
-    if (signal.aborted) {
-      created.destroy();
-      throw signal.reason;
-    }
-    base.current = created;
-    return created;
-  };
-
-  const prepare = async (onProgress?: (loaded: number) => void) => {
-    if (base.current !== undefined) {
-      return base.current;
-    }
-    // 失敗した作りかけを残すと、もう一度試しても同じ失敗を返し続ける
-    creating.current ??= create(onProgress).finally(() => {
-      creating.current = undefined;
-    });
-    return await creating.current;
-  };
-
-  const run = async (
-    task: () => Promise<void>,
-    during: "download" | "ask",
-    signal: AbortSignal,
-  ) => {
-    try {
-      await task();
-    } catch (error) {
-      // ページを離れたり止めるボタンで止めた処理の失敗は、止めたかった結果と同じ
-      if (signal.aborted) {
-        return;
-      }
-      console.error(error);
-      setState({ kind: "error", during });
-    }
-  };
-
-  const download = async () => {
-    setState({ kind: "downloading", progress: 0 });
-    await run(
-      async () => {
-        await prepare((progress) => {
-          setState({ kind: "downloading", progress });
-        });
-        setState({ kind: "ready" });
-      },
-      "download",
-      leaving.current.signal,
-    );
-  };
-
   // 答えを待つ間から同じ ID の URL にいて、答えが出たらそのまま履歴のやりとりとして描く
-  const send = async (question: string, id: string = crypto.randomUUID()) => {
-    setPending({ id, question });
+  const startSend = (question: string, id: string = crypto.randomUUID()) => {
     if (session !== id) {
       onSession(id);
     }
-    setState({ kind: "thinking", preparing: base.current === undefined });
-    stopping.current = new AbortController();
-    const signal = AbortSignal.any([leaving.current.signal, stopping.current.signal]);
-    await run(
-      async () => {
-        const prompt = await prepare();
-        // 準備中に止めた後も作り終えるのは待つので、止めた後の状態を上書きしない
-        signal.throwIfAborted();
-        setState({ kind: "thinking", preparing: false });
-        const answer = await ask(prompt, question, digests, signal);
-        // 止めた直後に答えが届くと、止めた後に送った問いの状態を上書きする
-        if (signal.aborted) {
-          return;
-        }
-        const entry: StoredExchange = {
-          id,
-          askedAt: new Date().toISOString(),
-          question,
-          picks: answer.map(({ article, reason }) => ({
-            articleId: article.id,
-            entryDate: article.entryDate,
-            reason,
-          })),
-        };
-        commit((xs) => {
-          const { history, saved } = addExchange(storedOf(xs), entry, settings.current.dropOldest);
-          const kept = new Set(history.map((x) => x.id));
-          return [...xs.filter((x) => !x.saved || kept.has(x.id)), { ...entry, saved }];
-        });
-        setState({ kind: "ready" });
-      },
-      "ask",
-      signal,
-    );
+    void send(question, id, digests);
   };
 
   // 一覧の入力欄は新しい問いのためのものなので、止めた問いを戻さない
-  const stop = () => {
-    stopping.current.abort();
-    setState({ kind: "ready" });
+  const stopHere = () => {
+    stop();
     // 止めた問いは残らないので、戻るで「残ってない」を開かせない
     if (session !== undefined) {
       onSession(undefined, true);
     }
   };
 
-  const remove = (id: string) => {
-    commit((xs) => xs.filter((x) => x.id !== id));
-    // 消したやりとりは残らないので、戻るで「残ってない」を開かせない
+  const removeHere = (id: string) => {
+    remove(id);
     if (session === id) {
-      onSession(undefined, true);
+      onSession(undefined);
     }
   };
 
@@ -391,14 +221,14 @@ const AskChat = ({
         }}
         onRemove={() => {
           setLeftDetail(detail);
-          remove(session);
+          removeHere(session);
         }}
         onRetry={() => {
-          void send(detail.question, session);
+          startSend(detail.question, session);
         }}
         onStop={() => {
           setLeftDetail({ ...detail, status: { kind: "stopped" } });
-          stop();
+          stopHere();
         }}
       />,
     );
@@ -432,7 +262,7 @@ const AskChat = ({
               // 送った後に空になる欄を required で赤くしないよう、空の文はここで止める
               if (canSend && text.trim() !== "") {
                 setText("");
-                void send(text);
+                startSend(text);
               }
             }}
             onTextChange={setText}
@@ -448,13 +278,7 @@ const AskChat = ({
               onClear={() => {
                 setConfirming(true);
               }}
-              onDropOldest={(on) => {
-                settings.current.dropOldest = on;
-                setDropOldest(on);
-                if (settings.current.persist === "storage" && !saveDropOldest(on)) {
-                  toMemory();
-                }
-              }}
+              onDropOldest={changeDropOldest}
             />
             {/* 履歴を読む前に「まだ履歴はありません」と出さない */}
             {persist !== "loading" && (
@@ -463,7 +287,7 @@ const AskChat = ({
                 pending={pendingRow(pending, state, exchanges)}
                 sessions={exchanges}
                 onOpen={onSession}
-                onRemove={remove}
+                onRemove={removeHere}
               />
             )}
           </>
@@ -472,9 +296,7 @@ const AskChat = ({
       />
       {confirming && (
         <ClearDialog
-          onClear={() => {
-            commit(() => []);
-          }}
+          onClear={clear}
           onClose={() => {
             setConfirming(false);
           }}
@@ -482,20 +304,6 @@ const AskChat = ({
       )}
     </>,
   );
-};
-
-const noop = () => {
-  /* 読み込んだ後に変わることはない */
-};
-const subscribeNever = () => noop;
-const hydratedOnClient = () => true;
-const notHydratedOnServer = () => false;
-
-// SSR には localStorage がないので、hydration の後に作り直して初期値として読む
-export const AskView = (props: AskViewProps) => {
-  const hydrated = useSyncExternalStore(subscribeNever, hydratedOnClient, notHydratedOnServer);
-  const stored = useMemo(() => (hydrated ? loadHistory() : undefined), [hydrated]);
-  return <AskChat key={hydrated ? "client" : "server"} {...props} stored={stored} />;
 };
 
 export const AskPage = () => {

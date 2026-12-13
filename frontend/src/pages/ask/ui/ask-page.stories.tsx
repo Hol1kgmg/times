@@ -151,6 +151,7 @@ const Routed = ({ onSession, ...args }: ComponentProps<typeof AskView>) => {
   );
 };
 
+// 履歴はタブのストアが 1 回だけ読むので、story を切り替えたらブラウザを読み直す
 const meta = {
   component: AskView,
   args: { digests, session: undefined, onSession: fn<(session: string | undefined) => void>() },

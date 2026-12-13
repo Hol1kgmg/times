@@ -1,0 +1,261 @@
+import { useSyncExternalStore } from "react";
+import type { Digest } from "#/shared/api";
+import type { PromptSession } from "#/shared/lib/prompt-api";
+import { createPromptSession, promptAvailability } from "#/shared/lib/prompt-api";
+import { toast } from "#/shared/ui/toast";
+import type { AskState } from "./ask";
+import { ask, stateOf } from "./ask";
+import { SYSTEM } from "./ask-prompt";
+import type { Exchange, Persist, StoredExchange } from "./history";
+import { addExchange, loadHistory, saveDropOldest, saveHistory } from "./history";
+
+export interface AskStore {
+  state: AskState;
+  pending: { id: string; question: string } | undefined;
+  exchanges: Exchange[];
+  persist: Persist;
+  dropOldest: boolean;
+}
+
+// サーバーには localStorage も内蔵の AI もないので、読む前・確かめる前として描く
+const initial: AskStore = {
+  state: { kind: "checking" },
+  pending: undefined,
+  exchanges: [],
+  persist: "loading",
+  dropOldest: false,
+};
+
+let current = initial;
+const listeners = new Set<() => void>();
+
+const set = (patch: Partial<AskStore>) => {
+  current = { ...current, ...patch };
+  for (const listener of listeners) {
+    listener();
+  }
+};
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+const get = () => current;
+const getServer = () => initial;
+
+export const useAskStore = () => useSyncExternalStore(subscribe, get, getServer);
+
+export const useAskRunning = () => useAskStore().state.kind === "thinking";
+
+const storedOf = (exchanges: Exchange[]): StoredExchange[] =>
+  exchanges.filter((x) => x.saved).map(({ saved: _, ...x }) => x);
+
+let base: PromptSession | undefined;
+// 準備中に止めて送り直しても、作りかけを待たずに 2 つ目を作ると先の方が片付けられずに残る
+let creating: Promise<PromptSession> | undefined;
+let stopping = new AbortController();
+let viewing = 0;
+
+type Settled = "answered" | "failed" | "stopped";
+
+// /ask を見ている間は答えも失敗も画面に出るので、知らせるのは見ていない間だけ
+export const settledNotice = (
+  result: Settled,
+  viewingAsk: boolean,
+): { kind: "success" | "error"; text: string } | undefined => {
+  if (viewingAsk || result === "stopped") {
+    return undefined;
+  }
+  return result === "answered"
+    ? { kind: "success", text: "答えが出ました。#ask で見られます" }
+    : { kind: "error", text: "うまく答えられませんでした。#ask からもう一度試せます" };
+};
+
+const confirmLeave = (event: BeforeUnloadEvent) => {
+  event.preventDefault();
+};
+
+const release = () => {
+  base?.destroy();
+  base = undefined;
+};
+
+const toMemory = () => {
+  // 残った古い履歴を消さないと、この後に消したやりとりが読み直しで戻る
+  saveHistory([]);
+  set({ persist: "memory" });
+};
+
+const commit = (next: Exchange[]) => {
+  set({ exchanges: next });
+  if (current.persist === "storage" && !saveHistory(storedOf(next))) {
+    toMemory();
+  }
+};
+
+const prepare = async (onProgress?: (loaded: number) => void) => {
+  if (base !== undefined) {
+    return base;
+  }
+  // 失敗した作りかけを残すと、もう一度試しても同じ失敗を返し続ける
+  creating ??= createPromptSession({ system: SYSTEM, onProgress })
+    .then((created) => {
+      base = created;
+      return created;
+    })
+    .finally(() => {
+      creating = undefined;
+    });
+  return await creating;
+};
+
+export const download = async () => {
+  set({ state: { kind: "downloading", progress: 0 } });
+  try {
+    await prepare((progress) => {
+      set({ state: { kind: "downloading", progress } });
+    });
+    set({ state: { kind: "ready" } });
+  } catch (error) {
+    console.error(error);
+    set({ state: { kind: "error", during: "download" } });
+  }
+  if (viewing === 0 && current.state.kind !== "thinking") {
+    release();
+  }
+};
+
+const settle = (controller: AbortController, result: Settled) => {
+  // 止めた後に送り直した問いが動いているなら、後始末はそちらに任せる
+  if (controller !== stopping) {
+    return;
+  }
+  window.removeEventListener("beforeunload", confirmLeave);
+  const notice = settledNotice(result, viewing > 0);
+  if (notice !== undefined) {
+    toast[notice.kind](notice.text);
+  }
+  if (viewing === 0) {
+    release();
+  }
+};
+
+export const send = async (question: string, id: string, digests: Digest[]) => {
+  set({ pending: { id, question }, state: { kind: "thinking", preparing: base === undefined } });
+  const controller = new AbortController();
+  stopping = controller;
+  const { signal } = controller;
+  window.addEventListener("beforeunload", confirmLeave);
+  try {
+    const prompt = await prepare();
+    // 準備中に止めた後も作り終えるのは待つので、止めた後の状態を上書きしない
+    signal.throwIfAborted();
+    set({ state: { kind: "thinking", preparing: false } });
+    const answer = await ask(prompt, question, digests, signal);
+    // 止めた直後に答えが届くと、止めた後に送った問いの状態を上書きする
+    signal.throwIfAborted();
+    const entry: StoredExchange = {
+      id,
+      askedAt: new Date().toISOString(),
+      question,
+      picks: answer.map(({ article, reason }) => ({
+        articleId: article.id,
+        entryDate: article.entryDate,
+        reason,
+      })),
+    };
+    // 答えは await の後に届くので、その間に消した分を落とさないよう今の並びに足す
+    const xs = current.exchanges;
+    const { history, saved } = addExchange(storedOf(xs), entry, current.dropOldest);
+    const kept = new Set(history.map((x) => x.id));
+    commit([...xs.filter((x) => !x.saved || kept.has(x.id)), { ...entry, saved }]);
+    set({ state: { kind: "ready" } });
+    settle(controller, "answered");
+  } catch (error) {
+    // 止めるボタンで止めた処理の失敗は、止めたかった結果と同じ
+    if (signal.aborted) {
+      settle(controller, "stopped");
+      return;
+    }
+    console.error(error);
+    set({ state: { kind: "error", during: "ask" } });
+    settle(controller, "failed");
+  }
+};
+
+export const stop = () => {
+  stopping.abort();
+  window.removeEventListener("beforeunload", confirmLeave);
+  set({ state: { kind: "ready" } });
+};
+
+export const remove = (id: string) => {
+  commit(current.exchanges.filter((x) => x.id !== id));
+};
+
+export const clear = () => {
+  commit([]);
+};
+
+export const changeDropOldest = (on: boolean) => {
+  set({ dropOldest: on });
+  if (current.persist === "storage" && !saveDropOldest(on)) {
+    toMemory();
+  }
+};
+
+const check = async () => {
+  set({ state: { kind: "checking" } });
+  try {
+    const availability = await promptAvailability();
+    // 確かめている間に準備や送信を始めたら、そちらの状態を上書きしない
+    if (current.state.kind === "checking") {
+      set({ state: stateOf(availability) });
+    }
+  } catch (error) {
+    // 日本語に対応しない版では、使えないと返さずに NotSupportedError を投げる
+    if (!(error instanceof DOMException && error.name === "NotSupportedError")) {
+      console.error(error);
+    }
+    if (current.state.kind === "checking") {
+      set({ state: { kind: "unavailable" } });
+    }
+  }
+};
+
+// 離れている間の答えをストアに持っているので、履歴は読み直さない
+export const open = () => {
+  viewing += 1;
+  if (current.persist === "loading") {
+    const stored = loadHistory();
+    set(
+      stored.persisted
+        ? {
+            exchanges: stored.history.map((x) => ({ ...x, saved: true })),
+            persist: "storage",
+            dropOldest: stored.dropOldest,
+          }
+        : { persist: "memory" },
+    );
+  }
+  const { state } = current;
+  // 動いている問い・失敗した問い・準備の途中は、確かめ直すと状態が消える
+  if (
+    state.kind === "thinking" ||
+    (state.kind === "error" && state.during === "ask") ||
+    creating !== undefined
+  ) {
+    return;
+  }
+  void check();
+};
+
+export const close = () => {
+  viewing -= 1;
+  if (viewing === 0 && current.state.kind !== "thinking" && creating === undefined) {
+    release();
+  }
+};
