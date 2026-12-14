@@ -2,9 +2,11 @@ import { getRouteApi, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { addTransitionType, startTransition, useEffect, useState, ViewTransition } from "react";
 import type { Digest } from "#/shared/api";
+import { reportArticleOpen } from "#/shared/api";
 import { listedArticles } from "#/shared/lib/find-articles";
 import type { AskState } from "../model/ask";
 import {
+  askPlacement,
   changeDropOldest,
   clear,
   close,
@@ -14,6 +16,7 @@ import {
   send,
   stop,
   useAskStore,
+  viewAnswer,
 } from "../model/ask-store";
 import type { Exchange } from "../model/history";
 import { resolvePicks } from "../model/history";
@@ -176,6 +179,15 @@ export const AskView = ({ digests, session, onSession }: AskViewProps) => {
     return close;
   }, []);
 
+  // 履歴に並ぶのは答えだけなので、開いたやりとりが履歴にあれば答えを描いている
+  const answerShown = exchanges.some((x) => x.id === session) ? session : undefined;
+  useEffect(() => {
+    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- 答えは送った後にストアから届くので、押した処理では拾えない
+    if (answerShown !== undefined) {
+      viewAnswer(answerShown);
+    }
+  }, [answerShown]);
+
   // 答えを待つ間から同じ ID の URL にいて、答えが出たらそのまま履歴のやりとりとして描く
   const startSend = (question: string, id: string = crypto.randomUUID()) => {
     if (session !== id) {
@@ -218,6 +230,9 @@ export const AskView = ({ digests, session, onSession }: AskViewProps) => {
         onNew={() => {
           setStartNew(true);
           onSession(undefined);
+        }}
+        onOpen={(article) => {
+          reportArticleOpen({ ...article, placement: askPlacement(session) });
         }}
         onRemove={() => {
           setLeftDetail(detail);

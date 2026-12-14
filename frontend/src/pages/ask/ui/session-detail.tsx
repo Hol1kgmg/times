@@ -1,4 +1,5 @@
 import { Button } from "react-aria-components";
+import type { ArticleHit } from "#/shared/lib/find-articles";
 import { LineIcon } from "#/shared/ui/icons/line-icon";
 import type { ResolvedPick } from "../model/history";
 import { AnswerView, formatAskedAt, Message, trashIcon } from "./chat";
@@ -50,9 +51,17 @@ const Header = ({
   </div>
 );
 
-const BotReply = ({ status, onRetry }: { status: DetailStatus; onRetry: () => void }) => {
+const BotReply = ({
+  status,
+  onRetry,
+  onOpen,
+}: {
+  status: DetailStatus;
+  onRetry: () => void;
+  onOpen: (article: ArticleHit) => void;
+}) => {
   if (status.kind === "answered") {
-    return <AnswerView answer={status.answer} />;
+    return <AnswerView answer={status.answer} onOpen={onOpen} />;
   }
   if (status.kind === "failed") {
     return (
@@ -85,6 +94,7 @@ export const SessionDetail = ({
   onRemove,
   onStop,
   onRetry,
+  onOpen,
 }: {
   question: string;
   status: DetailStatus;
@@ -93,6 +103,7 @@ export const SessionDetail = ({
   onRemove: () => void;
   onStop: () => void;
   onRetry: () => void;
+  onOpen: (article: ArticleHit) => void;
 }) => (
   <div className={styles.page}>
     <Header
@@ -110,7 +121,7 @@ export const SessionDetail = ({
         )}
       </Message>
       <Message from="bot">
-        <BotReply status={status} onRetry={onRetry} />
+        <BotReply status={status} onOpen={onOpen} onRetry={onRetry} />
       </Message>
     </div>
     {/* 答えは 1 回きりで続きを頼めないことを、チャットなら書ける場所が閉じている形で見せる */}

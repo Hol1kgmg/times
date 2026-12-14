@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
-import type { Digest } from "#/shared/api";
+import type { ArticlePlacement, Digest } from "#/shared/api";
+import { durationBand, reportAskAnswerView, reportAskSearch } from "#/shared/api";
 import type { PromptSession } from "#/shared/lib/prompt-api";
 import { createPromptSession, promptAvailability } from "#/shared/lib/prompt-api";
 import { toast } from "#/shared/ui/toast";
@@ -69,8 +70,36 @@ let viewing = 0;
 // 書き込みに失敗しても、前に残せた分は消さずに持ち続ける
 let stored: StoredExchange[] = [];
 
+// 計測で「そのタブで答えた」と「履歴から読み直した」を分けるので、履歴には残さない
+const answeredHere = new Set<string>();
+const viewed = new Set<string>();
+let startedAt = 0;
+
+const elapsed = () => durationBand(performance.now() - startedAt);
+
 const confirmLeave = (event: BeforeUnloadEvent) => {
   event.preventDefault();
+};
+
+// beforeunload は取り消されうるので、離れたと決まる pagehide で数える
+const reportLeft = () => {
+  window.removeEventListener("pagehide", reportLeft);
+  reportAskSearch({ outcome: "left", durationBand: elapsed() });
+};
+
+const unwatchLeave = () => {
+  window.removeEventListener("beforeunload", confirmLeave);
+  window.removeEventListener("pagehide", reportLeft);
+};
+
+export const askPlacement = (id: string): ArticlePlacement =>
+  answeredHere.has(id) ? "ask" : "ask_history";
+
+export const viewAnswer = (id: string) => {
+  if (answeredHere.has(id) && !viewed.has(id)) {
+    viewed.add(id);
+    reportAskAnswerView();
+  }
 };
 
 const release = () => {
@@ -127,12 +156,18 @@ export const download = async () => {
   }
 };
 
-const settle = (controller: AbortController, result: Settled) => {
+const settle = (controller: AbortController, result: Settled, recommendedCount = 0) => {
   // 止めた後に送り直した問いが動いているなら、後始末はそちらに任せる
   if (controller !== stopping) {
     return;
   }
-  window.removeEventListener("beforeunload", confirmLeave);
+  unwatchLeave();
+  const away = viewing === 0;
+  if (result === "answered") {
+    reportAskSearch({ outcome: "answered", durationBand: elapsed(), recommendedCount, away });
+  } else if (result === "failed") {
+    reportAskSearch({ outcome: "failed", durationBand: elapsed(), away });
+  }
   const notice = settledNotice(result, viewing > 0);
   if (notice !== undefined) {
     toast[notice.kind](notice.text);
@@ -147,7 +182,9 @@ export const send = async (question: string, id: string, digests: Digest[]) => {
   const controller = new AbortController();
   stopping = controller;
   const { signal } = controller;
+  startedAt = performance.now();
   window.addEventListener("beforeunload", confirmLeave);
+  window.addEventListener("pagehide", reportLeft);
   try {
     const prompt = await prepare();
     // 準備中に止めた後も作り終えるのは待つので、止めた後の状態を上書きしない
@@ -172,8 +209,9 @@ export const send = async (question: string, id: string, digests: Digest[]) => {
       const kept = new Set(history.map((x) => x.id));
       return [...xs.filter((x) => !x.saved || kept.has(x.id)), { ...entry, saved }];
     });
+    answeredHere.add(id);
     set({ state: { kind: "ready" } });
-    settle(controller, "answered");
+    settle(controller, "answered", entry.picks.length);
   } catch (error) {
     // 止めるボタンで止めた処理の失敗は、止めたかった結果と同じ
     if (signal.aborted) {
@@ -187,8 +225,12 @@ export const send = async (question: string, id: string, digests: Digest[]) => {
 };
 
 export const stop = async () => {
+  // settle は止めてすぐ送り直すと早く抜けるので、止めたことはここで数える
+  if (current.state.kind === "thinking") {
+    reportAskSearch({ outcome: "stopped", durationBand: elapsed() });
+  }
   stopping.abort();
-  window.removeEventListener("beforeunload", confirmLeave);
+  unwatchLeave();
   if (creating === undefined) {
     set({ state: { kind: "ready" } });
     return;

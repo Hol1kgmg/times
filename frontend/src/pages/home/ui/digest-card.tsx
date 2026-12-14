@@ -49,8 +49,12 @@ const Latest = ({ digest }: { digest: Digest }) => {
       ai={{ shown: aiShown }}
       digest={digest}
       loadPreview={loadLinkPreview}
-      onAsk={reportAskAi(digest.entryDate)}
-      onOpen={reportArticleOpen(digest.entryDate)}
+      onAsk={(ask) => {
+        reportAskAi({ ...ask, entryDate: digest.entryDate, placement: "top" });
+      }}
+      onOpen={(article) => {
+        reportArticleOpen({ ...article, entryDate: digest.entryDate, placement: "top" });
+      }}
     />
   );
 };

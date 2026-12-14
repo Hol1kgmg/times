@@ -8,8 +8,9 @@
 |---|---|
 | `articlePlacements` | `top` / `timeline` / `timeline_search` / `ask` / `ask_history` |
 | `askAiPlacements` | `top` / `timeline` / `timeline_search` |
-| `askOutcomes` | `answered` / `failed` / `stopped` / `left` |
 | `durationBands` | `lt5s` / `5to15s` / `15to30s` / `30to60s` / `60s_plus` |
+
+`ask_search` の終わり方 (`answered` / `failed` / `stopped` / `left`) は、終わり方ごとに付ける値が違うので、`report.ts` の `AskSearch` 型と `open.server.ts` の zod の `discriminatedUnion("outcome", ...)` で表す。
 
 ## イベント
 

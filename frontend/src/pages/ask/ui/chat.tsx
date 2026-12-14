@@ -35,7 +35,15 @@ export const Message = ({ from, children }: { from: "bot" | "you"; children: Rea
     </Post>
   );
 
-const ArticleRow = ({ article, reason }: { article: ArticleHit; reason: string }) => {
+const ArticleRow = ({
+  article,
+  reason,
+  onOpen,
+}: {
+  article: ArticleHit;
+  reason: string;
+  onOpen: (article: ArticleHit) => void;
+}) => {
   const { show, dismissed, card } = useLinkPreview({
     url: article.url,
     title: article.title,
@@ -55,6 +63,9 @@ const ArticleRow = ({ article, reason }: { article: ArticleHit; reason: string }
           target="_blank"
           onFocus={show}
           onHoverStart={show}
+          onPress={() => {
+            onOpen(article);
+          }}
         >
           {article.title}
         </Link>
@@ -77,7 +88,13 @@ const MissingRow = ({ entryDate, reason }: { entryDate: string; reason: string }
   </li>
 );
 
-export const AnswerView = ({ answer }: { answer: ResolvedPick[] }) =>
+export const AnswerView = ({
+  answer,
+  onOpen,
+}: {
+  answer: ResolvedPick[];
+  onOpen: (article: ArticleHit) => void;
+}) =>
   answer.length === 0 ? (
     <p className={styles.text}>探し終わりました。近い記事は見つかりませんでした。</p>
   ) : (
@@ -88,7 +105,12 @@ export const AnswerView = ({ answer }: { answer: ResolvedPick[] }) =>
           article === undefined ? (
             <MissingRow key={`${articleId}/${entryDate}`} entryDate={entryDate} reason={reason} />
           ) : (
-            <ArticleRow key={`${articleId}/${entryDate}`} article={article} reason={reason} />
+            <ArticleRow
+              key={`${articleId}/${entryDate}`}
+              article={article}
+              reason={reason}
+              onOpen={onOpen}
+            />
           ),
         )}
       </ul>

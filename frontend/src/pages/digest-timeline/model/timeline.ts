@@ -63,3 +63,10 @@ export const noticeMessage: Record<TimelineNotice | "unreadable", string> = {
   missing: "その日の Digest はありません。最新の記事を表示してます",
   outOfRange: "見られるのは最新から 1 か月分です。最新の記事を表示してます",
 };
+
+// 検索で選んで移った記事をそのまま開いたときだけ、検索から届いたと数える
+export const placementAfterSearch = (
+  pick: Pick<TitleHit, "entryDate" | "url"> | undefined,
+  entryDate: string,
+  url: string,
+) => (pick?.entryDate === entryDate && pick.url === url ? "timeline_search" : "timeline");

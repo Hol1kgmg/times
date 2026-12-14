@@ -194,7 +194,7 @@ type DigestPostProps = {
   | {
       digest: Digest;
       onOpen?: (article: { id: ArticleId; url: string }) => void;
-      onAsk?: (ask: { id: ArticleId; service: AskedService }) => void;
+      onAsk?: (ask: { id: ArticleId; url: string; service: AskedService }) => void;
       ai?: Ai;
     }
   // 下書きの記事は id を持たず、数える記事として送れない (specs/013 FR-009)
@@ -233,7 +233,7 @@ export const DigestPost = (props: DigestPostProps) => {
     ((url, service) => {
       const id = ids.get(url);
       if (id !== undefined) {
-        onAsk({ id, service });
+        onAsk({ id, url, service });
       }
     });
   const count = `${countArticles(digest.articles)} 件`;

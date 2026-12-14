@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
+import type { ArticleHit } from "#/shared/lib/find-articles";
 import { resolvePicks } from "../model/history";
 import { digests, sessions } from "./ask.fixtures";
 import { SessionDetail, SessionMissing } from "./session-detail";
@@ -23,6 +24,7 @@ const meta = {
     onRemove: fn<() => void>(),
     onStop: fn<() => void>(),
     onRetry: fn<() => void>(),
+    onOpen: fn<(article: ArticleHit) => void>(),
   },
   parameters: { layout: "fullscreen" },
 } satisfies Meta<typeof SessionDetail>;

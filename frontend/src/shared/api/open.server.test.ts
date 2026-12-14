@@ -23,6 +23,7 @@ const valid = {
   articleId: "0b6c2f4e-8a1d-4c3b-9e5f-7a2d1c0b9e8f",
   url: "https://example.com/post",
   entryDate: "2026-11-09",
+  placement: "top",
 };
 
 const askAi = {
@@ -31,6 +32,16 @@ const askAi = {
   articleId: valid.articleId,
   service: "other",
   entryDate: "2026-11-09",
+  placement: "timeline",
+};
+
+const answered = {
+  event: "ask_search",
+  clientId,
+  outcome: "answered",
+  durationBand: "5to15s",
+  recommendedCount: 3,
+  away: true,
 };
 
 const pageView = {
@@ -97,6 +108,29 @@ describe("閲覧・記事を開いた・AI に解説を頼んだ記録の受付"
   it("forwards the chosen AI service of ask_ai as ai_service", async () => {
     await open(askAi);
     expect(sentEvent(fetch).events[0].params.ai_service).toBe("other");
+  });
+
+  it("rejects an ask_ai placed on /ask, which has no AI icon", async () => {
+    const res = await open({ ...askAi, placement: "ask" });
+    expect(res.status).toBe(400);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("rejects a recommended count on a question that did not get an answer", async () => {
+    const res = await open({ ...answered, outcome: "stopped", away: undefined });
+    expect(res.status).toBe(400);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("forwards how an ask ended without anything the reader typed", async () => {
+    await open(answered);
+    expect(sentEvent(fetch).events[0].params).toStrictEqual({
+      outcome: "answered",
+      duration_band: "5to15s",
+      recommended_count: 3,
+      away: "true",
+      engagement_time_msec: 1,
+    });
   });
 
   it("drops a request from a bot user agent", async () => {
