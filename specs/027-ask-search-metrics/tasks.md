@@ -25,7 +25,7 @@
 ## Phase 4: US2 `/ask` の答えから記事に届いたか (P1)
 
 - [X] T010 [US2] `frontend/src/pages/ask/model/ask-store.ts` にそのタブで答えた ID と表示を送った ID の集合を持ち、`askPlacement(id)` と `viewAnswer(id)` を export する
-- [X] T011 [US2] `frontend/src/pages/ask/ui/ask-page.tsx` で開いたやりとりが履歴にある (答えを描いている) ときに `viewAnswer` を呼び、`frontend/src/pages/ask/ui/chat.tsx` の推薦のリンクから `session-detail.tsx` を通して `reportArticleOpen(entryDate, placement)` を送る
+- [X] T011 [US2] `frontend/src/pages/ask/ui/ask-page.tsx` で開いたやりとりが履歴にある (答えを描いている) ときに `viewAnswer` を呼び、`frontend/src/pages/ask/ui/chat.tsx` の推薦のリンクから `session-detail.tsx` を通して `reportArticleOpen` を `placement` 付きで送る
 
 ## Phase 5: US3 timeline の検索 (P1)
 
