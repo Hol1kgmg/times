@@ -80,7 +80,7 @@ frontend/src/
 詳細は [research.md](./research.md)。
 
 1. **列挙と時間の帯** (`metrics.ts`): `articlePlacements` / `askAiPlacements` / `durationBands` を `as const` で定義し、`durationBand(ms)` で帯に変える。
-2. **placement の必須化** (`report.ts`): `reportArticleOpen(entryDate, placement)` / `reportAskAi(entryDate, placement)`。引数を必須にして付け忘れを型で止める。
+2. **placement の必須化** (`report.ts`): `reportArticleOpen` / `reportAskAi` は `placement` を含むオブジェクト 1 つを受ける。`placement` を必須にして付け忘れを型で止める。timeline では記事ごとに置き場所が変わるので、`entryDate` で部分適用する形をやめる。
 3. **timeline の振り分け**: 候補を選んだら `lastPick` (entryDate + url) を ref に残し、次に開いた記事が一致すれば `timeline_search`、そうでなければ `timeline`。どちらでも 1 回開いたら `lastPick` を捨てる。AI に解説も同じ判定を使う。
 4. **timeline_search**: `TimelineSearch` は開くたびにマウントされるので、コンポーネントの ref で「この回はもう送った」を持ち、最初の空でない入力で 1 回送る。
 5. **ask_search** (`ask-store.ts`):
