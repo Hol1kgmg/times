@@ -88,7 +88,7 @@ frontend/src/
    - `answered` / `failed` は `settle` で送る。`away` は `viewing === 0` (トーストの判定と同じ)、`recommended_count` は答えの件数。
    - `stopped` は `stop()` で、問いが動いているときだけ送る。`settle` は止めた後に送り直した問いがあると早く抜けるので、そこでは送らない (research R3)。
    - `left` は `pagehide` で送る。リスナーは `beforeunload` と同じく答えを待つ間だけ付け、送ったら外す。`fetch` の `keepalive` は `report.ts` の `post` がすでに使っている。
-6. **ask_answer_view と ask / ask_history**: ストアのモジュールに `answeredHere: Set<id>` と `viewed: Set<id>` を持つ。`send` で答えが出たら `answeredHere` に足す。`ask-page` は開いたやりとりが履歴にある (答えを描いている) とき、`answeredHere` にあって `viewed` にない ID なら 1 回送る。`chat.tsx` の推薦のリンクは `answeredHere.has(id) ? "ask" : "ask_history"` で送る。
+6. **ask_answer_view と ask / ask_history**: ストアのモジュールに `answeredHere: Set<id>` と `viewed: Set<id>` を持つ。`send` で答えが出たら `answeredHere` に足す。`ask-page` は開いたやりとりが履歴にある (答えを描いている) とき、`answeredHere` にあって `viewed` にない ID なら 1 回送る。`chat.tsx` の推薦のリンクは、`answeredHere` にあって `clicked` にない ID なら `ask`、それ以外は `ask_history` で送る (押した ID は `clicked` に足す)。中クリック (`onAuxClick` の `button === 1`) でも送る。
 7. **open.server.ts**: `discriminatedUnion` に 3 つを足し、`article_click` / `ask_ai` に `placement` を足す。`recommended_count` は `int 0..5`、`away` は boolean。GA4 のパラメータ名は `placement` / `outcome` / `duration_band` / `recommended_count` / `away` (`source` は使わない)。
 8. **プライバシーポリシー**: 「アクセスの計測」に、増えた計測と送らないもの (悩みの文・探す語・やりとりの ID) を書き足す。
 

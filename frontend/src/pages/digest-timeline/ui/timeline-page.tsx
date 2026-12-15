@@ -31,6 +31,7 @@ import { useSearchArticlesTool } from "../model/search-articles-tool";
 import {
   appendNewer,
   noticeMessage,
+  openAfterSearch,
   placementAfterSearch,
   prependOlder,
   startTimeline,
@@ -166,11 +167,9 @@ export const TimelineView = ({ first, date, admin }: ViewProps) => {
               reportAskAi({ ...ask, entryDate: d.entryDate, placement });
             }}
             onOpen={(article) => {
-              const placement = placementAfterSearch(unopened.current, d.entryDate, article.url);
-              // 到達率 (選んだ記事のクリック ÷ 検索の利用) が 1 を超えないよう、選んだ記事の 2 回目からは数えない
-              if (placement === "timeline_search") {
-                unopened.current = undefined;
-              }
+              const opened = openAfterSearch(unopened.current, d.entryDate, article.url);
+              unopened.current = opened.unopened;
+              const { placement } = opened;
               reportArticleOpen({ ...article, entryDate: d.entryDate, placement });
             }}
           />

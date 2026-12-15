@@ -69,3 +69,13 @@ export const placementAfterSearch = (
   entryDate: string,
   url: string,
 ) => (pick?.entryDate === entryDate && pick.url === url ? "timeline_search" : "timeline");
+
+// 到達率 (選んだ記事のクリック ÷ 検索の利用) が 1 を超えないよう、選んだ記事の 2 回目からは数えない
+export const openAfterSearch = <P extends Pick<TitleHit, "entryDate" | "url">>(
+  unopened: P | undefined,
+  entryDate: string,
+  url: string,
+): { placement: ReturnType<typeof placementAfterSearch>; unopened: P | undefined } => {
+  const placement = placementAfterSearch(unopened, entryDate, url);
+  return { placement, unopened: placement === "timeline_search" ? undefined : unopened };
+};

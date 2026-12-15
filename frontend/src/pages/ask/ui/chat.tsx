@@ -61,6 +61,12 @@ const ArticleRow = ({
           href={article.url}
           rel="noopener noreferrer"
           target="_blank"
+          onAuxClick={(e) => {
+            // auxclick は右クリックでも来るので、中クリックだけに絞る
+            if (e.button === 1) {
+              onOpen(article);
+            }
+          }}
           onFocus={show}
           onHoverStart={show}
           onPress={() => {

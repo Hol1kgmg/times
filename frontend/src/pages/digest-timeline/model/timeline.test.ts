@@ -3,6 +3,7 @@ import { digest, TIMELINE_PAGE_SIZE } from "#/shared/api";
 import {
   appendNewer,
   findByTitle,
+  openAfterSearch,
   placementAfterSearch,
   prependOlder,
   timelineSearch,
@@ -123,5 +124,16 @@ describe("where an article opened on the timeline was reached from", () => {
       placementAfterSearch(pick, "2026-11-10", "https://example.com/a"),
       placementAfterSearch(undefined, "2026-11-09", "https://example.com/a"),
     ]).toStrictEqual(["timeline_search", "timeline", "timeline"]);
+  });
+
+  it("counts the picked article as reached from the search only the first time, even after other articles", () => {
+    const other = openAfterSearch(pick, "2026-11-10", "https://example.com/b");
+    const first = openAfterSearch(other.unopened, "2026-11-09", "https://example.com/a");
+    const again = openAfterSearch(first.unopened, "2026-11-09", "https://example.com/a");
+    expect([other.placement, first.placement, again.placement]).toStrictEqual([
+      "timeline",
+      "timeline_search",
+      "timeline",
+    ]);
   });
 });

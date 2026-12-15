@@ -73,6 +73,7 @@ let stored: StoredExchange[] = [];
 // 計測で「そのタブで答えた」と「履歴から読み直した」を分けるので、履歴には残さない
 const answeredHere = new Set<string>();
 const viewed = new Set<string>();
+const clicked = new Set<string>();
 let startedAt = 0;
 // bfcache から戻ると離れたと数えた問いがそのまま続くので、1 つの問いの終わりは 1 回だけ数える
 let reported = false;
@@ -101,8 +102,12 @@ const unwatchLeave = () => {
   window.removeEventListener("pagehide", reportLeft);
 };
 
-export const askPlacement = (id: string): ArticlePlacement =>
-  answeredHere.has(id) ? "ask" : "ask_history";
+// 到達率 (ask のクリック ÷ 答えの表示) が 1 を超えないよう、そのタブで答えたやりとりの 2 回目からは ask_history にする
+export const askPlacement = (id: string): ArticlePlacement => {
+  const first = answeredHere.has(id) && !clicked.has(id);
+  clicked.add(id);
+  return first ? "ask" : "ask_history";
+};
 
 export const viewAnswer = (id: string) => {
   if (answeredHere.has(id) && !viewed.has(id)) {

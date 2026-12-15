@@ -21,6 +21,7 @@
 | 名前 | 中身 | 足すとき | 使うとき |
 |---|---|---|---|
 | `answeredHere` | そのタブで答えが出たやりとりの ID | `send` で答えが出たとき | 推薦のクリックの `ask` / `ask_history`、表示を送るか |
+| `clicked` | 推薦のクリックを送ったやりとりの ID | 推薦のクリックを送ったとき | そのやりとりの 2 回目からのクリックを `ask_history` にする |
 | `viewed` | 表示を送ったやりとりの ID | `ask_answer_view` を送ったとき | 同じ答えで 2 回送らない |
 | `startedAt` | 問いを送った時刻 (`performance.now()`) | `send` の始め | `ask_search` の時間の帯 |
 
