@@ -83,7 +83,7 @@ description: "Task list for specs/024 悩みに近い記事を AI と探す"
   - ~~「availability の値を画面の状態に写す」~~ 実装では写し方が `Record<PromptAvailability, AskState>` の定数表になり、型が網羅を保証する自明な 1 行なので書かない (quality.md)
 - [X] T009 [US1] `frontend/src/pages/ask/ui/ask-page.tsx` と `ask-page.module.css` を作る (plan の「画面」と frontend-ui-design.md):
   - 一番外側に `font-family: var(--font-dynamic)`。通常面だけで強調面は使わない
-  - 上から 説明 1 文 → やりとり (悩みの文、答え) → 状態の 1 行 (高さを普段から取る) → 素の `<textarea>` (`required`・`maxLength={500}`) と「相談する」ボタン (ボタンの型)
+  - チャットの形: AI の投稿 (状態と使い方の案内) → やりとり (悩みの文、答え) → 送信欄 (素の `<textarea>` (`required`・`maxLength={500}`) と送る・止めるのアイコンボタン)
   - 答えの記事行:
     - favicon + タイトルのリンク (`--color-text`、`[data-hovered]` とフォーカスで `--color-accent`、`RouterLink` ではなく外部リンク) + 日付 (`.t-meta`) + 理由 (`.t-body` の `--color-text-secondary`)
     - 0 件なら「近い記事は見つからなかったです」
@@ -146,7 +146,7 @@ description: "Task list for specs/024 悩みに近い記事を AI と探す"
 - [X] T016 [US3] `frontend/src/pages/ask/ui/ask-page.tsx` に、残りの状態の出し分けを入れる:
   - `downloadable` / `downloading` では「AI を準備する」ボタンを状態の行に出し、押したときだけ `create({ monitor })`。進み具合を出し、終われば `ready`
   - 土台がまだないときの初回の送信は「準備中」、それ以降の `thinking` は考えている最中と出し、送る操作を押せない
-  - `error` (JSON が読めない・Zod で落ちる・`QuotaExceededError`・ほか) は状態の行に失敗と「もう一度試す」ボタン。トーストにしない (backend の応答ではないため)
+  - `error` (JSON が読めない・Zod で落ちる・`QuotaExceededError`・ほか) は、送った問いの下の AI の投稿に失敗と「もう一度試す」ボタン。ダウンロードの失敗は状態の AI の投稿に出す。トーストにしない (backend の応答ではないため)
 
 **Checkpoint**: quickstart #1・#2 を手で確かめられる
 

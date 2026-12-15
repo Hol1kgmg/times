@@ -15,7 +15,7 @@ DB と OpenAPI は変えない。どれもブラウザの中だけの形で、Zo
 | `category` | `Category` | 同上 |
 
 - 対象: specs/023 の `findByTitle` と同じ。`concealed` の親は除き、その子は含める。
-- 一意: (`id`, `entryDate`)。同じ記事が別の日に載れば別の行。
+- 一意: `id`。再掲載は元の掲載の日に数え、元の掲載が読み込んだ範囲の外にある再掲載は含めない。隠した記事も含めない。
 
 ## FindArticlesInput (検索の条件)
 
