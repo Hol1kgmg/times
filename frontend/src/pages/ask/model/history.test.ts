@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { digest } from "#/shared/api";
 import type { StoredExchange } from "./history";
-import { addExchange, HISTORY_MAX, parseHistory, resolvePicks } from "./history";
+import { addExchange, HISTORY_MAX, parseHistory, resolvePicks, withStored } from "./history";
 
 const ARTICLE = "1b2a2f3e-0000-4000-8000-000000000001";
 
@@ -52,6 +52,19 @@ describe("履歴", () => {
     expect(history).toHaveLength(HISTORY_MAX);
     expect(history[0]?.question).toBe("悩み 2");
     expect(history.at(-1)?.question).toBe("悩み 99");
+  });
+
+  it("書く前に読み直すと、別のタブが残した分と消した分に合わせ、この画面にだけある行は残す", () => {
+    const stored = parseHistory([exchange(1), exchange(2)]);
+    const onScreen = [
+      ...parseHistory([exchange(3), exchange(1)]).map((x) => ({ ...x, saved: true })),
+      { ...next, saved: false },
+    ];
+    expect(withStored(stored, onScreen).map((x) => x.question)).toStrictEqual([
+      "悩み 1",
+      "悩み 2",
+      "悩み 99",
+    ]);
   });
 
   it("読み込んだ範囲にない推薦は欠けたまま、件数と順を変えない", () => {

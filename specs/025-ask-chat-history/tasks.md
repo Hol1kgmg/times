@@ -51,7 +51,7 @@ description: "Task list for /ask のチャットの履歴 (specs/025)"
 
 **Goal**: 答えが出たやりとりが残り、開き直すと同じ並びで戻る。
 
-**Independent Test**: Storybook の `WithHistory` で、3 件のやりとりが古い順に日時付きで並び、「スレッドを見る」で推薦が残した順に出る。`Ready` で送ると答えが足され、story を開き直すと残っている。
+**Independent Test**: Storybook の `WithHistory` で、3 件のやりとりが古い順に日時付きで並び、新しい順に並び、行を押すと推薦が残した順に出る。`Ready` で送ると答えが足され、story を開き直すと残っている。
 
 - [X] T010 [US1] `frontend/src/pages/ask/ui/ask-page.tsx` の `Exchange` を `StoredExchange & { saved: boolean }` に置き換える。マウント後の effect で `loadHistory()` を呼び、`exchanges` (`saved: true`)・`dropOldest`・`persist` (`"loading" | "storage" | "memory"`) を設定する (SSR では読まない)。履歴を読み込んだときはスレッドを自動で開かない
 - [X] T011 [US1] 同じファイルの `send` で、答えが出たら `Recommendation[]` を `picks` (`{ articleId: article.id, entryDate: article.entryDate, reason }`) に写し、`id`・`askedAt` (今の ISO 日時)・`question` と合わせて `addExchange` に渡す。`persist` が `"storage"` なら `saveHistory` し、false が返ったら `persist` を `"memory"` にする。画面の `exchanges` には `saved` を付けて足す。止めた・失敗したやりとりは今の早期 return のまま残さない (FR-004)
@@ -120,7 +120,7 @@ description: "Task list for /ask のチャットの履歴 (specs/025)"
 - [X] T029 `frontend/src/pages/ask/ui/ask-page.tsx` の `AskView` を、`session` がなければ一覧 (`AskHome`)、あればやりとりの画面 (`SessionDetail` / `SessionMissing`) にする。送るとその ID の画面へ移り、止めたら一覧へ戻す。使わなくなった `Thread` と `ask-page.module.css` を消す
 - [X] T030 `ask-page.stories.tsx` で search param の代わりに story の中で `session` を持ち、`OpenedSession` と `MissingSession` を足す
 - [X] T031 やりとりの画面に移ったら悩みの文へ、一覧に戻ったら見ていた行へフォーカスを移す
-- [X] T032 やりとりの画面の下端に、押せない `Composer` (「このやりとりには返信できません」) と「新しく探す」ボタンを置く。押すと一覧へ戻り、入力欄にフォーカスする
+- [X] T032 やりとりの画面の下端に、押せない `Composer` (「ask AI には返信できません」) と「新しく探す」ボタンを置く。押すと一覧へ戻り、入力欄にフォーカスする
 
 ---
 

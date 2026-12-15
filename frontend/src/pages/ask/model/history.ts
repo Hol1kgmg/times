@@ -4,6 +4,7 @@ import { articleId } from "#/shared/api";
 import type { ArticleHit } from "#/shared/lib/find-articles";
 import { listedArticles } from "#/shared/lib/find-articles";
 import { question } from "./ask";
+import { PICKS_MAX, REASON_MAX } from "./ask-prompt";
 
 export const HISTORY_MAX = 30;
 
@@ -13,14 +14,14 @@ const DROP_OLDEST_KEY = "times.ask.dropOldest";
 const storedPick = z.object({
   articleId,
   entryDate: z.iso.date(),
-  reason: z.string().min(1).max(120),
+  reason: z.string().min(1).max(REASON_MAX),
 });
 
 const storedExchange = z.object({
   id: z.uuid(),
   askedAt: z.iso.datetime(),
   question,
-  picks: z.array(storedPick).max(5),
+  picks: z.array(storedPick).max(PICKS_MAX),
 });
 
 // 読めない ID は消したやりとりと同じく「履歴にない」として出すので、一覧には落とさない
@@ -64,6 +65,12 @@ export const addExchange = (
     : { history, saved: false };
 };
 
+// 別のタブが書いた分を上書きしないよう、書く前に読み直した履歴に、この画面にだけある行を足す
+export const withStored = (stored: StoredExchange[], xs: Exchange[]): Exchange[] => [
+  ...stored.map((x) => ({ ...x, saved: true })),
+  ...xs.filter((x) => !x.saved),
+];
+
 export interface ResolvedPick extends StoredPick {
   article: ArticleHit | undefined;
 }
@@ -97,7 +104,6 @@ export const loadHistory = ():
   }
 };
 
-// ponytail: 別のタブの /ask と同時に書くと後の方で上書きする。困ったら storage イベントで読み直す
 export const saveHistory = (history: StoredExchange[]): boolean => {
   try {
     if (history.length === 0) {

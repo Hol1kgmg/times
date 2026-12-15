@@ -24,6 +24,7 @@ import {
   resolvePicks,
   saveDropOldest,
   saveHistory,
+  withStored,
 } from "../model/history";
 import { AskHome } from "./ask-home";
 import styles from "./ask-page.module.css";
@@ -243,7 +244,11 @@ const AskChat = ({
     setPersist("memory");
   };
 
-  const commit = (next: Exchange[]) => {
+  const commit = (update: (xs: Exchange[]) => Exchange[]) => {
+    const loaded = settings.current.persist === "storage" ? loadHistory() : undefined;
+    const next = update(
+      loaded?.persisted === true ? withStored(loaded.history, latest.current) : latest.current,
+    );
     latest.current = next;
     setExchanges(next);
     if (settings.current.persist === "storage" && !saveHistory(storedOf(next))) {
@@ -335,10 +340,11 @@ const AskChat = ({
             reason,
           })),
         };
-        const xs = latest.current;
-        const { history, saved } = addExchange(storedOf(xs), entry, settings.current.dropOldest);
-        const kept = new Set(history.map((x) => x.id));
-        commit([...xs.filter((x) => !x.saved || kept.has(x.id)), { ...entry, saved }]);
+        commit((xs) => {
+          const { history, saved } = addExchange(storedOf(xs), entry, settings.current.dropOldest);
+          const kept = new Set(history.map((x) => x.id));
+          return [...xs.filter((x) => !x.saved || kept.has(x.id)), { ...entry, saved }];
+        });
         setState({ kind: "ready" });
       },
       "ask",
@@ -357,9 +363,10 @@ const AskChat = ({
   };
 
   const remove = (id: string) => {
-    commit(latest.current.filter((x) => x.id !== id));
+    commit((xs) => xs.filter((x) => x.id !== id));
+    // 消したやりとりは残らないので、戻るで「残ってない」を開かせない
     if (session === id) {
-      onSession(undefined);
+      onSession(undefined, true);
     }
   };
 
@@ -466,7 +473,7 @@ const AskChat = ({
       {confirming && (
         <ClearDialog
           onClear={() => {
-            commit([]);
+            commit(() => []);
           }}
           onClose={() => {
             setConfirming(false);
