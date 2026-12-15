@@ -45,11 +45,24 @@ export const picksPrompt = (question: string, candidates: ArticleHit[]) =>
     ),
   ].join("\n");
 
-const picksOf = <K extends z.ZodType<string>>(key: K) =>
-  z.object({ picks: z.array(z.object({ key, reason: z.string().min(1).max(120) })).max(5) });
+export const PICKS_MAX = 5;
+export const REASON_MAX = 120;
 
-// enum は候補にない鍵を出しにくくするだけで保証ではないので、受け取る側は string で読み、鍵は pickRecommendations で確かめる
-export const picksAnswer = picksOf(z.string());
+// 制約は外れた答えを出しにくくするだけで保証ではないので、受け取る側は鍵・件数・長さで落とさず pickRecommendations で絞る
+export const picksAnswer = z.object({
+  picks: z.array(z.object({ key: z.string(), reason: z.string().min(1) })),
+});
 
 export const picksConstraint = (candidates: ArticleHit[]) =>
-  z.toJSONSchema(picksOf(z.enum(candidates.map((_, i) => candidateKey(i)))));
+  z.toJSONSchema(
+    z.object({
+      picks: z
+        .array(
+          z.object({
+            key: z.enum(candidates.map((_, i) => candidateKey(i))),
+            reason: z.string().min(1).max(REASON_MAX),
+          }),
+        )
+        .max(PICKS_MAX),
+    }),
+  );

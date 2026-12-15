@@ -49,7 +49,7 @@ const setupText = (state: AskState, hasArticles: boolean): string => {
   return {
     checking: "ブラウザに内蔵の AI が使えるか確かめてます…",
     unavailable:
-      "この環境ではブラウザに内蔵の AI が使えないです。外部の AI からは #timeline のツール (search_articles) で記事を探せます",
+      "この環境ではブラウザに内蔵の AI が使えません。外部の AI に頼むなら、#timeline を開けば記事を探してもらえます",
     downloadable: "AI のモデルをダウンロードすると相談できます",
     ready: GUIDE,
     thinking: GUIDE,

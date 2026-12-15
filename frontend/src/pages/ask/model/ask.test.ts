@@ -51,15 +51,15 @@ describe(ask, () => {
     await expect(ask(session, "React", digests, signal)).resolves.toStrictEqual([]);
   });
 
-  it("drops picks outside the candidates and repeats", async () => {
-    const picks = ["c9", "c1", "c1", "c2", "c3"].map((key) => ({
+  it("drops picks outside the candidates and repeats, and keeps the first five", async () => {
+    const picks = ["c9", "c1", "c1", "c2", "c3", "c4", "c5", "c6"].map((key) => ({
       key,
       reason: "理由",
     }));
     const { session } = sessionAnswering({ keywords: ["react"] }, { picks });
     const answer = await ask(session, "React", digests, signal);
     expect(answer.map((r) => r.article.url)).toStrictEqual(
-      [1, 2, 3].map((n) => `https://example.com/${n}`),
+      [1, 2, 3, 4, 5].map((n) => `https://example.com/${n}`),
     );
   });
 });

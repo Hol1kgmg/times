@@ -5,6 +5,8 @@ import { findArticles, findArticlesInput } from "#/shared/lib/find-articles";
 import type { PromptAvailability, PromptSession } from "#/shared/lib/prompt-api";
 import {
   candidateKey,
+  PICKS_MAX,
+  REASON_MAX,
   keywordsAnswer,
   keywordsConstraint,
   keywordsPrompt,
@@ -29,14 +31,16 @@ const pickRecommendations = (
 ): Recommendation[] => {
   const byKey = new Map(candidates.map((c, i) => [candidateKey(i), c]));
   const picked = new Set<string>();
-  return picks.flatMap(({ key, reason }) => {
-    const article = byKey.get(key);
-    if (article === undefined || picked.has(key)) {
-      return [];
-    }
-    picked.add(key);
-    return [{ article, reason }];
-  });
+  return picks
+    .flatMap(({ key, reason }) => {
+      const article = byKey.get(key);
+      if (article === undefined || picked.has(key)) {
+        return [];
+      }
+      picked.add(key);
+      return [{ article, reason: reason.slice(0, REASON_MAX) }];
+    })
+    .slice(0, PICKS_MAX);
 };
 
 const answerOf = async <S extends z.ZodType>(
