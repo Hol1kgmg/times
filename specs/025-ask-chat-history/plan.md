@@ -6,7 +6,7 @@
 
 ## Summary
 
-`/ask` のやりとりを localStorage に残し、開いたときに一覧 (`AskHome` + `SessionList`) に並べ、行を押すとやりとりの画面 (`SessionDetail`、`/ask?session=<id>`) で読み直す (Revision 1: チャット + スレッドから 2 画面に分けた)。推薦は掲載の鍵 (記事 ID と Digest の日付) と理由だけを残し、表示のたびに loader の Digest (`listedArticles`) と突き合わせて、見つからない掲載は「いまは公開してない記事です」の行にする。
+`/ask` のやりとりを localStorage に残し、開いたときに一覧 (`AskHome` + `SessionList`) に並べ、行を押すとやりとりの画面 (`SessionDetail`、`/ask?session=<id>`) で読み直す (Revision 1: チャット + スレッドから 2 画面に分けた)。推薦は掲載の鍵 (記事 ID と Digest の日付) と理由だけを残し、表示のたびに loader の Digest (`listedArticles`) と突き合わせて、見つからない掲載は「いまは公開してない記事」の行にする。
 
 残し方の規則 (形の検証・30 件の上限・古いものを消すかの設定) は `pages/ask/model/history.ts` の Zod と純粋な関数にまとめ、Vitest で押さえる。backend・OpenAPI・DB・サーバー関数は変えない。
 
@@ -108,7 +108,7 @@ frontend/src/
 - **全部消す**: `ModalDialog` で確かめる (「履歴を全部消しますか」+ 消す / やめる)。全部消すのは一覧の画面にだけ置く。
 - **1 件消す**: 各「あなた」の投稿にアイコンボタン (`.icon-button` を `composes`、ゴミ箱の線のアイコン、`aria-label="このやりとりを消す"`)。確かめずに消す (1 件で、押した場所で結果が見えるため)。やりとりの画面で消したら一覧へ戻る。
 - **日時**: 「あなた」の投稿に `askedAt` を `12月10日 14:05` の形 (`.t-meta`、日本時間) で出す。
-- **欠けた掲載の行**: 日付 → 無地の印 (favicon と同じ大きさの `--color-fill-subtle` の角丸) + 「いまは公開してない記事です」(`--color-text-faint`、`cursor: not-allowed`、リンクにしない) → 理由。記事カードは出さない (今の `/ask` の行には AI のアイコンがないので、カードを出さないだけ)。
+- **欠けた掲載の行**: 日付 → 無地の印 (favicon と同じ大きさの `--color-fill-subtle` の角丸) + 「いまは公開してない記事」(`--color-text-faint`、`cursor: not-allowed`、リンクにしない) → 理由。記事カードは出さない (今の `/ask` の行には AI のアイコンがないので、カードを出さないだけ)。
 - **開いたとき**: 一覧から始める。送るとすぐそのやりとりの画面へ移り、答えが届くと同じ ID のまま答えの形に変わる。止めたら一覧へ帰す。止めた問いは入力欄に戻さない (FR-008 Revision 2)。
 - AI が使えない環境でも、帯・一覧・やりとりの画面・消す操作は今どおり出る (FR-012)。
 

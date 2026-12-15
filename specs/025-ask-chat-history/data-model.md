@@ -43,7 +43,7 @@ DB と OpenAPI は変えない。どれもブラウザの中だけの形で、`p
 | 項目 | 型 | 内容 |
 |---|---|---|
 | `entryDate` | string | `StoredPick.entryDate` |
-| `article` | `ArticleHit \| undefined` | `listedArticles(digests)` に (`articleId`, `entryDate`) があれば今の情報、なければ `undefined` (「いまは公開してない記事です」) |
+| `article` | `ArticleHit \| undefined` | `listedArticles(digests)` に (`articleId`, `entryDate`) があれば今の情報、なければ `undefined` (「いまは公開してない記事」) |
 | `reason` | string | `StoredPick.reason` |
 
 件数と順は `picks` のまま (FR-010)。

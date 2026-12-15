@@ -64,11 +64,11 @@ description: "Task list for /ask のチャットの履歴 (specs/025)"
 
 ## Phase 4: User Story 2 - 今は見られない記事は、そうと分かる形で残る (P1)
 
-**Goal**: 範囲にない掲載を、行を消さずに「いまは公開してない記事です」で出す。
+**Goal**: 範囲にない掲載を、行を消さずに「いまは公開してない記事」で出す。
 
-**Independent Test**: Storybook の `WithHistory` の 3 件目のスレッドで、1 行だけが押せない「いまは公開してない記事です」になり、件数と順は変わらない。
+**Independent Test**: Storybook の `WithHistory` の 3 件目のスレッドで、1 行だけが押せない「いまは公開してない記事」になり、件数と順は変わらない。
 
-- [X] T014 [US2] `frontend/src/pages/ask/ui/ask-page.tsx` に、`article` が `undefined` の推薦の行を足す。日付 (`formatEntryDate(entryDate)`) → 無地の印 (favicon と同じ大きさ、`--color-fill-subtle` の地、`--radius-card`) + 「いまは公開してない記事です」(リンクにしない) → 理由。記事カードは出さない
+- [X] T014 [US2] `frontend/src/pages/ask/ui/ask-page.tsx` に、`article` が `undefined` の推薦の行を足す。日付 (`formatEntryDate(entryDate)`) → 無地の印 (favicon と同じ大きさ、`--color-fill-subtle` の地、`--radius-card`) + 「いまは公開してない記事」(リンクにしない) → 理由。記事カードは出さない
 - [X] T015 [P] [US2] `frontend/src/pages/ask/ui/ask-page.module.css` に T014 の行の見た目を足す。文字は `--color-text-faint`、`cursor: not-allowed`。生の値を書かずトークンで指定する
 
 **Checkpoint**: Storybook の `WithHistory` の 3 件目のスレッドをユーザーに確かめてもらう

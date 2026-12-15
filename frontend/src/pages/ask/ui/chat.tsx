@@ -82,7 +82,7 @@ const MissingRow = ({ entryDate, reason }: { entryDate: string; reason: string }
     <span className={styles.date}>{formatEntryDate(entryDate)}</span>
     <span className={styles.titleLine}>
       <span aria-hidden className={styles.blank} />
-      <span className={styles.missing}>いまは公開してない記事です</span>
+      <span className={styles.missing}>いまは公開してない記事</span>
     </span>
     <p className={styles.reason}>{reason}</p>
   </li>
