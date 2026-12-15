@@ -147,6 +147,7 @@ export const TimelineView = ({ first, date, admin }: ViewProps) => {
   const [searching, setSearching] = useState(false);
   const picked = useRef<TitleHit>(undefined);
   const searched = useRef<TitleHit>(undefined);
+  const unopened = useRef<TitleHit>(undefined);
   useSearchArticlesTool(digests);
 
   const posts = useMemo(
@@ -165,15 +166,17 @@ export const TimelineView = ({ first, date, admin }: ViewProps) => {
               reportAskAi({ ...ask, entryDate: d.entryDate, placement });
             }}
             onOpen={(article) => {
-              const placement = placementAfterSearch(searched.current, d.entryDate, article.url);
-              // 選んだ記事を開いた後の 2 回目からは、検索から届いたとは数えない
-              searched.current = undefined;
+              const placement = placementAfterSearch(unopened.current, d.entryDate, article.url);
+              // 到達率 (選んだ記事のクリック ÷ 検索の利用) が 1 を超えないよう、選んだ記事の 2 回目からは数えない
+              if (placement === "timeline_search") {
+                unopened.current = undefined;
+              }
               reportArticleOpen({ ...article, entryDate: d.entryDate, placement });
             }}
           />
         </section>
       )),
-    [digests, loadPreview, searched],
+    [digests, loadPreview, searched, unopened],
   );
 
   useLayoutEffect(() => {
@@ -240,6 +243,7 @@ export const TimelineView = ({ first, date, admin }: ViewProps) => {
           onPick={(hit) => {
             picked.current = hit;
             searched.current = hit;
+            unopened.current = hit;
           }}
         />
       )}
