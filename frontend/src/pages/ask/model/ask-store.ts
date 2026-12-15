@@ -7,7 +7,7 @@ import type { AskState } from "./ask";
 import { ask, stateOf } from "./ask";
 import { SYSTEM } from "./ask-prompt";
 import type { Exchange, Persist, StoredExchange } from "./history";
-import { addExchange, loadHistory, saveDropOldest, saveHistory } from "./history";
+import { addExchange, loadHistory, saveDropOldest, saveHistory, withStored } from "./history";
 import type { Settled } from "./settled-notice";
 import { settledNotice } from "./settled-notice";
 
@@ -78,7 +78,11 @@ const release = () => {
   base = undefined;
 };
 
-const commit = (next: Exchange[]) => {
+const commit = (update: (xs: Exchange[]) => Exchange[]) => {
+  const loaded = current.persist === "storage" ? loadHistory() : undefined;
+  const next = update(
+    loaded?.persisted === true ? withStored(loaded.history, current.exchanges) : current.exchanges,
+  );
   set({ exchanges: next });
   const ids = new Set(next.map((x) => x.id));
   // ページの中だけで持つ間も、消したやりとりは残した分から消さないと読み直しで戻る
@@ -163,10 +167,11 @@ export const send = async (question: string, id: string, digests: Digest[]) => {
       })),
     };
     // 答えは await の後に届くので、その間に消した分を落とさないよう今の並びに足す
-    const xs = current.exchanges;
-    const { history, saved } = addExchange(storedOf(xs), entry, current.dropOldest);
-    const kept = new Set(history.map((x) => x.id));
-    commit([...xs.filter((x) => !x.saved || kept.has(x.id)), { ...entry, saved }]);
+    commit((xs) => {
+      const { history, saved } = addExchange(storedOf(xs), entry, current.dropOldest);
+      const kept = new Set(history.map((x) => x.id));
+      return [...xs.filter((x) => !x.saved || kept.has(x.id)), { ...entry, saved }];
+    });
     set({ state: { kind: "ready" } });
     settle(controller, "answered");
   } catch (error) {
@@ -206,11 +211,11 @@ export const remove = (id: string) => {
   if (current.pending?.id === id) {
     set({ pending: undefined });
   }
-  commit(current.exchanges.filter((x) => x.id !== id));
+  commit((xs) => xs.filter((x) => x.id !== id));
 };
 
 export const clear = () => {
-  commit([]);
+  commit(() => []);
 };
 
 export const changeDropOldest = (on: boolean) => {
@@ -240,10 +245,10 @@ const check = async () => {
   }
 };
 
-// 離れている間の答えをストアに持っているので、履歴は読み直さない
 export const open = () => {
   viewing += 1;
-  if (current.persist === "loading") {
+  // ページの中だけで持つと決めた後に読み直すと、残せなかった間の消した分が戻る
+  if (current.persist !== "memory") {
     const loaded = loadHistory();
     if (loaded.persisted) {
       stored = loaded.history;
@@ -251,7 +256,7 @@ export const open = () => {
     set(
       loaded.persisted
         ? {
-            exchanges: loaded.history.map((x) => ({ ...x, saved: true })),
+            exchanges: withStored(loaded.history, current.exchanges),
             persist: "storage",
             dropOldest: loaded.dropOldest,
           }
