@@ -74,8 +74,17 @@ let stored: StoredExchange[] = [];
 const answeredHere = new Set<string>();
 const viewed = new Set<string>();
 let startedAt = 0;
+// bfcache から戻ると離れたと数えた問いがそのまま続くので、1 つの問いの終わりは 1 回だけ数える
+let reported = false;
 
 const elapsed = () => durationBand(performance.now() - startedAt);
+
+const reportOnce = (outcome: Parameters<typeof reportAskSearch>[0]) => {
+  if (!reported) {
+    reported = true;
+    reportAskSearch(outcome);
+  }
+};
 
 const confirmLeave = (event: BeforeUnloadEvent) => {
   event.preventDefault();
@@ -84,7 +93,7 @@ const confirmLeave = (event: BeforeUnloadEvent) => {
 // beforeunload は取り消されうるので、離れたと決まる pagehide で数える
 const reportLeft = () => {
   window.removeEventListener("pagehide", reportLeft);
-  reportAskSearch({ outcome: "left", durationBand: elapsed() });
+  reportOnce({ outcome: "left", durationBand: elapsed() });
 };
 
 const unwatchLeave = () => {
@@ -164,9 +173,9 @@ const settle = (controller: AbortController, result: Settled, recommendedCount =
   unwatchLeave();
   const away = viewing === 0;
   if (result === "answered") {
-    reportAskSearch({ outcome: "answered", durationBand: elapsed(), recommendedCount, away });
+    reportOnce({ outcome: "answered", durationBand: elapsed(), recommendedCount, away });
   } else if (result === "failed") {
-    reportAskSearch({ outcome: "failed", durationBand: elapsed(), away });
+    reportOnce({ outcome: "failed", durationBand: elapsed(), away });
   }
   const notice = settledNotice(result, viewing > 0);
   if (notice !== undefined) {
@@ -183,6 +192,7 @@ export const send = async (question: string, id: string, digests: Digest[]) => {
   stopping = controller;
   const { signal } = controller;
   startedAt = performance.now();
+  reported = false;
   window.addEventListener("beforeunload", confirmLeave);
   window.addEventListener("pagehide", reportLeft);
   try {
@@ -227,7 +237,7 @@ export const send = async (question: string, id: string, digests: Digest[]) => {
 export const stop = async () => {
   // settle は止めてすぐ送り直すと早く抜けるので、止めたことはここで数える
   if (current.state.kind === "thinking") {
-    reportAskSearch({ outcome: "stopped", durationBand: elapsed() });
+    reportOnce({ outcome: "stopped", durationBand: elapsed() });
   }
   stopping.abort();
   unwatchLeave();
