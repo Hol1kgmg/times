@@ -56,11 +56,12 @@ updates:
           - "minor"
           - "patch"
 
-  # compose.yaml と backend/Dockerfile のイメージタグが対象
+  # compose.yaml・backend/Dockerfile・backend/db/Dockerfile のイメージタグが対象
   - package-ecosystem: "docker"
     directories:
       - "/"
       - "/backend"
+      - "/backend/db"
     schedule:
       interval: "weekly"
       day: "saturday"
