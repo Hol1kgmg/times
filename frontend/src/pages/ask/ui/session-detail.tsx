@@ -136,9 +136,14 @@ export const SessionDetail = ({
         onSubmit={noop}
         onTextChange={noop}
       />
-      <Button className={styles.new} onPress={onNew}>
-        新しく探す
-      </Button>
+      <div className={styles.footer}>
+        <p className={styles.caution}>
+          ask AI は間違えることがあります。記事を開いて確かめてください
+        </p>
+        <Button className={styles.new} onPress={onNew}>
+          新しく探す
+        </Button>
+      </div>
     </div>
   </div>
 );
