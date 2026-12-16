@@ -18,7 +18,7 @@ services:
 
   # one-shot。`just migrate <args>` で任意のサブコマンドも叩ける
   migrate:
-    image: migrate/migrate:v4.18.3
+    image: migrate/migrate:v4.20.1
     volumes:
       # `just migrate-new` がここにファイルを作るので書き込み可
       - ./backend/db/migrations:/migrations
