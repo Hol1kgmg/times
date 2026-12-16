@@ -62,11 +62,9 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      // meta は CSS 変数を読めないので、ダークの --color-bg を直書きする。ライトはブラウザが地の色から取る
+      // meta は CSS 変数を読めないので、ダークの --color-bg を直書きする。ライトは manifest の theme_color を使う
       { name: "theme-color", media: "(prefers-color-scheme: dark)", content: "#1e1f22" },
-      { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: SITE_NAME },
-      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       ...(match._notFound === true
         ? [
             { title: `ページが見つかりません | ${SITE_NAME}` },

@@ -1,13 +1,13 @@
 {
   "id": "/",
   "name": "z_times.dev",
-  "short_name": "z-times",
-  "description": "Web アプリ開発者が見かけて気になった技術や趣味の記事まとめ",
+  "short_name": "z_times.dev",
+  "description": "Web アプリ開発者が見かけて気になった技術や趣味の記事を、日ごとにゆるくまとめてます。",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#1e1f22",
-  "theme_color": "#1e1f22",
+  "background_color": "#fff",
+  "theme_color": "#fff",
   "icons": [
     {
       "src": "/pwa-icon-192.png",
