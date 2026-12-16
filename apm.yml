@@ -28,7 +28,6 @@ dependencies:
     - Hol1kgmg/skills/skills/japanese-tech-writing#main
     # 必要なリポジトリで末尾に足す: Hol1kgmg/skills/skills/speckit-explain#main
 
-    - Hol1kgmg/rules/rules/orca-worktree.instructions.md#main
     # 必要なリポジトリで末尾に足す: Hol1kgmg/rules/rules/code-comment.instructions.md#main など
 
     - ./packages/template
