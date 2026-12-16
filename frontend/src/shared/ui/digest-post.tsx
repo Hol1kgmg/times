@@ -13,6 +13,7 @@ import { categoryIcons } from "#/shared/ui/category-icons";
 import { Favicon } from "#/shared/ui/favicon";
 import { Flame } from "#/shared/ui/icons/flame";
 import { HotBubble } from "#/shared/ui/icons/hot-bubble";
+import { Post } from "#/shared/ui/post";
 import { useLinkPreview } from "#/shared/ui/use-link-preview";
 import styles from "./digest-post.module.css";
 
@@ -193,7 +194,7 @@ type DigestPostProps = {
   | {
       digest: Digest;
       onOpen?: (article: { id: ArticleId; url: string }) => void;
-      onAsk?: (ask: { id: ArticleId; service: AskedService }) => void;
+      onAsk?: (ask: { id: ArticleId; url: string; service: AskedService }) => void;
       ai?: Ai;
     }
   // 下書きの記事は id を持たず、数える記事として送れない (specs/013 FR-009)
@@ -232,7 +233,7 @@ export const DigestPost = (props: DigestPostProps) => {
     ((url, service) => {
       const id = ids.get(url);
       if (id !== undefined) {
-        onAsk({ id, service });
+        onAsk({ id, url, service });
       }
     });
   const count = `${countArticles(digest.articles)} 件`;
@@ -261,11 +262,13 @@ export const DigestPost = (props: DigestPostProps) => {
       {groupByCategory<PostArticle>(digest.articles).map(([name, articles]) => {
         const Icon = categoryIcons[name];
         return (
-          <article key={name} className={styles.post}>
-            <span className={styles.botIcon}>
-              <Icon role="none" size={20} />
-            </span>
-            <h3 className={styles.author}>{name}</h3>
+          <Post
+            key={name}
+            avatar={<Icon role="none" size={20} />}
+            className={styles.post}
+            heading="h3"
+            name={name}
+          >
             <ul className={styles.entries}>
               {articles.map((a, i) => (
                 // 非公開記事は URL を持たないが、子の URL か並びで決まる
@@ -274,7 +277,7 @@ export const DigestPost = (props: DigestPostProps) => {
                 </li>
               ))}
             </ul>
-          </article>
+          </Post>
         );
       })}
     </div>

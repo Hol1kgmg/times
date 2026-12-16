@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ListBox, ListBoxItem } from "react-aria-components";
+import { reportTimelineSearch } from "#/shared/api";
 import type { Digest } from "#/shared/api";
 import { formatEntryDate } from "#/shared/lib/entry-date";
 import { resultText } from "#/shared/lib/result-text";
@@ -19,6 +20,8 @@ export const TimelineSearch = ({
   onClose: () => void;
 }) => {
   const [hits, setHits] = useState<TitleHit[]>();
+  // 開くたびにマウントし直すので、この回で送ったかを持てば開くたびに 1 回になる
+  const reported = useRef(false);
   return (
     <SearchModal
       heading="読み込んだ記事を探す"
@@ -26,6 +29,11 @@ export const TimelineSearch = ({
       message={resultText(hits)}
       onClose={onClose}
       onInput={(q) => {
+        // 閉じたときに送ると、開いたまま離れた分を数え漏らす
+        if (!reported.current && q.trim() !== "") {
+          reported.current = true;
+          reportTimelineSearch();
+        }
         setHits(q.trim() === "" ? undefined : findByTitle(digests, q));
       }}
     >

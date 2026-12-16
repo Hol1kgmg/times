@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { digest, TIMELINE_PAGE_SIZE } from "#/shared/api";
-import { appendNewer, findByTitle, prependOlder, timelineSearch } from "./timeline";
+import {
+  appendNewer,
+  findByTitle,
+  openAfterSearch,
+  placementAfterSearch,
+  prependOlder,
+  timelineSearch,
+} from "./timeline";
 
 describe("the date in the timeline URL", () => {
   it("opens without a date and marks it unreadable instead of failing to open", () => {
@@ -104,6 +111,29 @@ describe(findByTitle, () => {
       "2026-10-06",
       "2026-10-05",
       "2026-10-04",
+    ]);
+  });
+});
+
+describe("where an article opened on the timeline was reached from", () => {
+  const pick = { entryDate: "2026-11-09", url: "https://example.com/a" };
+
+  it("counts only the article picked in the search as reached from the search", () => {
+    expect([
+      placementAfterSearch(pick, "2026-11-09", "https://example.com/a"),
+      placementAfterSearch(pick, "2026-11-10", "https://example.com/a"),
+      placementAfterSearch(undefined, "2026-11-09", "https://example.com/a"),
+    ]).toStrictEqual(["timeline_search", "timeline", "timeline"]);
+  });
+
+  it("counts the picked article as reached from the search only the first time, even after other articles", () => {
+    const other = openAfterSearch(pick, "2026-11-10", "https://example.com/b");
+    const first = openAfterSearch(other.unopened, "2026-11-09", "https://example.com/a");
+    const again = openAfterSearch(first.unopened, "2026-11-09", "https://example.com/a");
+    expect([other.placement, first.placement, again.placement]).toStrictEqual([
+      "timeline",
+      "timeline_search",
+      "timeline",
     ]);
   });
 });

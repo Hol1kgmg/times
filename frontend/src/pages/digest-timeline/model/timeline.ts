@@ -60,6 +60,22 @@ export const findByTitle = (digests: Digest[], q: string): TitleHit[] => {
 
 export const noticeMessage: Record<TimelineNotice | "unreadable", string> = {
   unreadable: "日付は YYYY-MM-DD の形で入れてください。最新の記事を表示してます",
-  missing: "その日の Digest はないです。最新の記事を表示してます",
+  missing: "その日の Digest はありません。最新の記事を表示してます",
   outOfRange: "見られるのは最新から 1 か月分です。最新の記事を表示してます",
+};
+
+export const placementAfterSearch = (
+  pick: Pick<TitleHit, "entryDate" | "url"> | undefined,
+  entryDate: string,
+  url: string,
+) => (pick?.entryDate === entryDate && pick.url === url ? "timeline_search" : "timeline");
+
+// 到達率 (選んだ記事のクリック ÷ 検索の利用) が 1 を超えないよう、選んだ記事の 2 回目からは数えない
+export const openAfterSearch = <P extends Pick<TitleHit, "entryDate" | "url">>(
+  unopened: P | undefined,
+  entryDate: string,
+  url: string,
+): { placement: ReturnType<typeof placementAfterSearch>; unopened: P | undefined } => {
+  const placement = placementAfterSearch(unopened, entryDate, url);
+  return { placement, unopened: placement === "timeline_search" ? undefined : unopened };
 };

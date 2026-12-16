@@ -27,7 +27,15 @@ import { DigestPost } from "#/shared/ui/digest-post";
 import { searchIcon } from "#/shared/ui/icons/search";
 import { LineIcon } from "#/shared/ui/icons/line-icon";
 import { toast } from "#/shared/ui/toast";
-import { appendNewer, noticeMessage, prependOlder, startTimeline } from "../model/timeline";
+import { useSearchArticlesTool } from "../model/search-articles-tool";
+import {
+  appendNewer,
+  noticeMessage,
+  openAfterSearch,
+  placementAfterSearch,
+  prependOlder,
+  startTimeline,
+} from "../model/timeline";
 import type { Timeline, TitleHit } from "../model/timeline";
 import { TimelineSearch } from "./timeline-search";
 import styles from "./timeline-page.module.css";
@@ -139,6 +147,9 @@ export const TimelineView = ({ first, date, admin }: ViewProps) => {
   const ai = useMemo(() => [aiShown, setAiShown] as const, [aiShown]);
   const [searching, setSearching] = useState(false);
   const picked = useRef<TitleHit>(undefined);
+  const searched = useRef<TitleHit>(undefined);
+  const unopened = useRef<TitleHit>(undefined);
+  useSearchArticlesTool(digests);
 
   const posts = useMemo(
     () =>
@@ -151,12 +162,20 @@ export const TimelineView = ({ first, date, admin }: ViewProps) => {
             headingId={`digest-${d.id}`}
             loadPreview={loadPreview}
             stickyDate
-            onAsk={reportAskAi(d.entryDate)}
-            onOpen={reportArticleOpen(d.entryDate)}
+            onAsk={(ask) => {
+              const placement = placementAfterSearch(searched.current, d.entryDate, ask.url);
+              reportAskAi({ ...ask, entryDate: d.entryDate, placement });
+            }}
+            onOpen={(article) => {
+              const opened = openAfterSearch(unopened.current, d.entryDate, article.url);
+              unopened.current = opened.unopened;
+              const { placement } = opened;
+              reportArticleOpen({ ...article, entryDate: d.entryDate, placement });
+            }}
           />
         </section>
       )),
-    [digests, loadPreview],
+    [digests, loadPreview, searched, unopened],
   );
 
   useLayoutEffect(() => {
@@ -190,7 +209,7 @@ export const TimelineView = ({ first, date, admin }: ViewProps) => {
   if (digests.length === 0) {
     return (
       <div className={styles.page}>
-        <p className={styles.empty}>まだ記事がないです</p>
+        <p className={styles.empty}>まだ記事がありません</p>
       </div>
     );
   }
@@ -222,6 +241,8 @@ export const TimelineView = ({ first, date, admin }: ViewProps) => {
           }}
           onPick={(hit) => {
             picked.current = hit;
+            searched.current = hit;
+            unopened.current = hit;
           }}
         />
       )}

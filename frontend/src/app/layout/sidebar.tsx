@@ -1,4 +1,5 @@
 import { Link, useMatchRoute, useRouteContext } from "@tanstack/react-router";
+import { useAskRunning } from "#/pages/ask";
 import type { AdminViewer } from "#/shared/auth";
 import type { Channel } from "#/shared/config/channels";
 import { adminChannels, publicChannels } from "#/shared/config/channels";
@@ -9,6 +10,14 @@ import styles from "./sidebar.module.css";
 interface Props {
   onNavigate?: () => void;
 }
+
+const AskRunning = () =>
+  useAskRunning() && (
+    <>
+      <span className="sr-only">ask AI が動いてます</span>
+      <span aria-hidden="true" className={styles.spinner} />
+    </>
+  );
 
 const ChannelLink = ({ channel, onNavigate }: Props & { channel: Channel }) => {
   const matchRoute = useMatchRoute();
@@ -27,6 +36,7 @@ const ChannelLink = ({ channel, onNavigate }: Props & { channel: Channel }) => {
     >
       <span className={styles.hash}>{channel.mark}</span>
       {channel.label}
+      {channel.to === "/ask" && <AskRunning />}
     </RouterLink>
   );
 };

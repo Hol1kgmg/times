@@ -199,7 +199,7 @@ export const ArticleSearchView = ({ q, result, onSearch }: ViewProps) => {
           name="q"
           pattern=".*\S.*"
           required
-          title="空白だけでは探せないです"
+          title="空白だけでは探せません"
           type="search"
           value={text}
           onChange={(e) => {

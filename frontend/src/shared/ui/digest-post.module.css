@@ -3,15 +3,14 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin: 0;
+  /* margin-left は .hang が狭い画面で決める */
+  margin-block: 0;
   padding: 0;
   list-style: none;
 }
 
 .entries {
-  /* Favicon の img の width / height と同じ値 */
-  --favicon-size: 16px;
-  grid-column: 2;
+  composes: hang from "./post.module.css";
 }
 
 .children {
@@ -388,21 +387,12 @@
 /* 直前は日付の線か投稿なので、どちらとの間もこの 1 か所で空ける */
 .post {
   margin-top: var(--space-3);
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-3) var(--space-2);
-  align-items: center;
   padding: var(--space-1) var(--space-4);
 }
 
 @media (--narrow) {
   .post {
     padding-inline: 0;
-  }
-
-  /* favicon の幅だけ左へ広げ、タイトルを名前の列にそろえる */
-  .entries {
-    margin-left: calc(-1 * (var(--favicon-size) + var(--space-1)));
   }
 
   /* favicon のない行と小さい行は、足りない幅を埋めて文字を名前の列にそろえる */
@@ -413,22 +403,6 @@
   .row:has(.thin) {
     padding-left: calc(var(--favicon-size) - var(--space-2));
   }
-}
-
-.botIcon {
-  display: grid;
-  place-items: center;
-  width: calc(var(--space-4) + var(--space-2));
-  aspect-ratio: 1;
-  border: 1px solid var(--color-brand);
-  border-radius: var(--radius-control);
-  color: var(--color-brand);
-}
-
-.author {
-  composes: t-label from global;
-  margin: 0;
-  color: var(--color-text);
 }
 
 .srOnly {

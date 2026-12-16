@@ -1,0 +1,94 @@
+.text {
+  composes: t-body from global;
+  margin: 0;
+  color: var(--color-text);
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.articles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.article {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.titleLine {
+  composes: hang from "../../../shared/ui/post.module.css";
+  anchor-scope: --preview;
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* 24px の行高に対して 16px を上下中央に置き、折り返したタイトルの 1 行目にそろえる */
+.favicon {
+  margin-top: var(--space-half);
+}
+
+/* 記事が並ぶ面でオレンジが散らばらないよう、タイムラインと同じく下線なしでホバー中だけ色を付ける */
+.title {
+  composes: t-title from global;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.title:is([data-hovered], [data-focus-visible]) {
+  color: var(--color-accent);
+}
+
+.preview {
+  composes: floating from "../../../shared/ui/preview-card.module.css";
+}
+
+/* タッチではタップで記事を開くので、カードはホバーできる環境でだけ出す */
+@media (--hover) {
+  .title {
+    anchor-name: --preview;
+  }
+
+  .title:not([data-dismissed]):is([data-hovered], [data-focus-visible]) + .preview {
+    display: flex;
+  }
+}
+
+.date {
+  composes: t-meta from global;
+  color: var(--color-text-faint);
+}
+
+.reason {
+  composes: t-body from global;
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+/* favicon と同じ大きさの無地の印。押せる記事と見分けるため、地を塗るだけにする */
+.blank {
+  flex-shrink: 0;
+  width: var(--space-3);
+  height: var(--space-3);
+  margin-top: var(--space-half);
+  border-radius: var(--radius-card);
+  background: var(--color-fill-subtle);
+}
+
+.missing {
+  composes: t-title from global;
+  color: var(--color-text-faint);
+  cursor: not-allowed;
+}

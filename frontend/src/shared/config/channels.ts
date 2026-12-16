@@ -4,6 +4,7 @@ import type { AdminUser, Viewer } from "#/shared/auth";
 type RoutePath = RegisteredRouter["routeTree"]["types"]["fileRouteTypes"]["to"];
 const channelPaths = [
   "/timeline",
+  "/ask",
   "/admin/digests/new",
   "/admin/digests",
   "/admin/articles/search",
@@ -21,6 +22,7 @@ export interface Channel {
 // specs/016 FR-001
 export const publicChannels: Channel[] = [
   { to: "/timeline", label: "timeline", mark: "#", resetScroll: false },
+  { to: "/ask", label: "ask", mark: "#" },
 ];
 
 export const adminChannels = (_admin: AdminUser): Channel[] => [

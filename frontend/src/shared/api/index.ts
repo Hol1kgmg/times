@@ -8,7 +8,16 @@ export { listPublishedDigests, loadTimeline, TIMELINE_PAGE_SIZE } from "./list-p
 export type { TimelineNotice } from "./timeline-notice";
 export { loadAnyLinkPreview } from "./load-any-link-preview";
 export { loadLinkPreview } from "./load-link-preview";
-export { reportArticleOpen, reportAskAi, reportPageView } from "./report";
+export type { ArticlePlacement, AskAiPlacement } from "./metrics";
+export { durationBand } from "./metrics";
+export {
+  reportArticleOpen,
+  reportAskAi,
+  reportAskAnswerView,
+  reportAskSearch,
+  reportPageView,
+  reportTimelineSearch,
+} from "./report";
 export { listRepostCandidates } from "./repost-candidates";
 export * from "./schemas";
 export { articleSearchQuery, searchArticles } from "./search-articles";

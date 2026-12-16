@@ -57,3 +57,9 @@
 .link[data-status="active"] .hash {
   color: var(--color-accent);
 }
+
+.spinner {
+  composes: spinner from global;
+  align-self: center;
+  margin-left: auto;
+}

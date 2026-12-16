@@ -1,0 +1,48 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-4);
+  font-family: var(--font-dynamic);
+}
+
+/* 開いてすぐ書けるよう、見出し・状態・入力欄を一覧より先にまとめる */
+.start {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+}
+
+.heading {
+  composes: t-date from global;
+  margin: 0;
+  text-align: center;
+}
+
+.status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 3lh;
+}
+
+.statusText {
+  composes: t-body from global;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.action {
+  composes: t-body button from global;
+  padding: var(--space-1) var(--space-3);
+}
+
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
