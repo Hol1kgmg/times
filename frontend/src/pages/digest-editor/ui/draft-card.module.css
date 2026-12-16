@@ -37,7 +37,7 @@
 .visibilityReason {
   composes: t-meta from global;
   position: absolute;
-  z-index: 2;
+  z-index: var(--z-sticky-bar);
   inset: 100% 0 auto auto;
   width: max-content;
   max-width: 16rem;
