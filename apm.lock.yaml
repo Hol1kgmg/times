@@ -627,21 +627,6 @@ dependencies:
   deployed_file_hashes:
     .agents/rules/code-comment.md: sha256:7808e752bde96c812ebd6b546d3f4e5ba2e468a00b6c471edf3760a18254d813
   content_hash: sha256:3d1c2c0fd35050df6dd070fa95fce38f62c9737d21c7ba3c1c2bb5b1ca0063ee
-- repo_url: hol1kgmg/rules
-  materialization_repo_url: Hol1kgmg/rules
-  name: rules-orca-worktree
-  host: github.com
-  resolved_commit: 9052b86c5e5820d3919dc2553fcf21402592d2c5
-  resolved_ref: main
-  version: 1.0.0
-  virtual_path: rules/orca-worktree.instructions.md
-  is_virtual: true
-  package_type: apm_package
-  deployed_files:
-  - .agents/rules/orca-worktree.md
-  deployed_file_hashes:
-    .agents/rules/orca-worktree.md: sha256:2f54d97de4ea99e07187ae3fbf412a5104d59ddec26779c3baaf8b19e116a241
-  content_hash: sha256:5077b208a2a046b8211dfdefeaa65faffd70a3734a5735cc3bb8661f6c83c914
 - repo_url: hol1kgmg/skills
   materialization_repo_url: Hol1kgmg/skills
   name: cognitive-rhythm-writing
@@ -3173,15 +3158,6 @@ deployments:
   - ./packages/project
   active_owner: ./packages/project
   content_hash: sha256:7dcf0365ac134858bd6d7697fa403a51e9d686ee54541f36370befd0340884e5
-- kind: project-relative
-  target: antigravity
-  value: .agents/rules/orca-worktree.md
-  runtime: null
-  scope: project
-  owners:
-  - hol1kgmg/rules/rules/orca-worktree.instructions.md
-  active_owner: hol1kgmg/rules/rules/orca-worktree.instructions.md
-  content_hash: sha256:2f54d97de4ea99e07187ae3fbf412a5104d59ddec26779c3baaf8b19e116a241
 - kind: project-relative
   target: antigravity
   value: .agents/rules/quality.md
