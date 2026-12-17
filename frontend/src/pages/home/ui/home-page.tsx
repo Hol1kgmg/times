@@ -7,6 +7,7 @@ import { RouterLink } from "#/shared/ui/router-link";
 import { useLatestDigestTool } from "../model/latest-digest-tool";
 import { useNavigateTool } from "../model/navigate-tool";
 import { About } from "./about";
+import { ActivityLog } from "./activity-log";
 import { DigestCard } from "./digest-card";
 import styles from "./home-page.module.css";
 
@@ -18,7 +19,8 @@ const rssIcon = "M5 19m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M4 4a16 16 0 0 1 16 16M4
 
 // トップは入り口ページ (adr/frontend/0003)
 export const HomePage = () => {
-  const digest = route.useLoaderData();
+  const { digest, index } = route.useLoaderData();
+  const { viewer } = route.useRouteContext();
   useNavigateTool();
   useLatestDigestTool(digest);
   return (
@@ -34,6 +36,7 @@ export const HomePage = () => {
           <p className={styles.hint}>記事にカーソルを合わせると中身をちょっと覗けます</p>
         </div>
       </div>
+      {index && <ActivityLog index={index} showRange={viewer.admin === undefined} />}
       <About />
       <footer className={styles.footer}>
         <RouterLink className={styles.feedback} to="/feedback">

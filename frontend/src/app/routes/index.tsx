@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { HomePage, latestDigestMarkdown } from "#/pages/home";
-import { getLatestDigest } from "#/shared/api";
+import { getDigestIndex, getLatestDigest } from "#/shared/api";
 // バレルは server function も再エクスポートしていて、head の定数のために引き込む必要がないため
 import { category } from "#/shared/api/schemas";
 import { loadLatestDigest } from "#/shared/api/index.server";
@@ -61,7 +61,10 @@ export const Route = createFileRoute("/")({
       },
     },
   },
-  loader: async () => await getLatestDigest(),
+  loader: async () => {
+    const [digest, index] = await Promise.all([getLatestDigest(), getDigestIndex()]);
+    return { digest, index };
+  },
   head: () => ({
     meta: [
       { title: DOCUMENT_TITLE },

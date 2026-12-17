@@ -221,6 +221,7 @@ export type Article = z.infer<typeof article>;
 export type VisibleArticle = z.infer<typeof visibleArticle>;
 export type Digest = z.infer<typeof digest>;
 export type DigestSummary = z.infer<typeof digestSummary>;
+export type DigestIndex = z.infer<typeof digestIndex>;
 export type DigestStatus = z.infer<typeof digestStatus>;
 export type NewChildArticle = z.infer<typeof newChildArticle>;
 export type ChildEntry = z.infer<typeof childEntry>;

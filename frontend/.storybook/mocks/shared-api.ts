@@ -4,6 +4,7 @@ import { fn } from "storybook/test";
 export { durationBand } from "#/shared/api/metrics";
 export * from "#/shared/api/schemas";
 
+export const getDigestIndex = fn().mockResolvedValue(null);
 export const listRepostCandidates = fn().mockResolvedValue({ articles: [] });
 export const loadAnyLinkPreview = fn().mockResolvedValue(null);
 export const translateTitle = fn().mockResolvedValue(null);
