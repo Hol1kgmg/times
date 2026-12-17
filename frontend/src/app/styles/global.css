@@ -70,6 +70,11 @@
   --space-3: 16px;
   --space-4: 24px;
   --space-modal-top: 15dvh;
+  --z-behind: -1;
+  /* 同じ値どうしは DOM の順で重なり、後の日付のピルが前の日の記事カードを隠すため段を分ける */
+  --z-sticky-marker: 1;
+  --z-preview: 2;
+  --z-sticky-bar: 3;
   --z-menu-overlay: 10;
   --z-header: 20;
   --z-modal: 30;

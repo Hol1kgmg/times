@@ -204,7 +204,7 @@
     position: absolute;
     top: 100%;
     left: var(--space-4);
-    z-index: 1;
+    z-index: var(--z-preview);
     display: flex;
     transition:
       opacity 0.15s ease-out 0.3s,
@@ -352,8 +352,7 @@
   grid-column: 2;
   position: sticky;
   top: calc(var(--header-offset) + var(--space-2));
-  /* 記事プレビュー (z-index: 1) とは同じ値にして、DOM で後のプレビューを上に重ねる */
-  z-index: 1;
+  z-index: var(--z-sticky-marker);
   container-type: scroll-state;
 }
 

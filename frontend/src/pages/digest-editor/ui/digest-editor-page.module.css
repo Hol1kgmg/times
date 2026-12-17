@@ -12,8 +12,7 @@
 .header {
   position: sticky;
   top: 0;
-  /* カードのプレビュー (z-index: 1) より手前に出す */
-  z-index: 2;
+  z-index: var(--z-sticky-bar);
   display: flex;
   flex-wrap: wrap;
   grid-column: 1 / -1;

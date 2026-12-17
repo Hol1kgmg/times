@@ -47,7 +47,7 @@
 
 .safe {
   position: fixed;
-  z-index: -1;
+  z-index: var(--z-behind);
   inset: 0;
   /* 座標が入る前に全画面を覆って、ほかの操作を塞がないため */
   clip-path: polygon(0 0, 0 0, 0 0);
