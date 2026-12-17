@@ -15,6 +15,7 @@ const LINK = [
 ].join(", ");
 
 const TITLE = "Web アプリ開発者が気になった技術や趣味の記事まとめ";
+const DOCUMENT_TITLE = `${SITE_NAME} | 技術記事まとめ`;
 // 画面のヒーローとカテゴリ一覧に出ている内容だけで書く
 const DESCRIPTION = `${SITE_DESCRIPTION}${category.options.map((c) => `「${c}」`).join("")}のカテゴリに分けて、元の記事へのリンクを並べてます。`;
 
@@ -63,7 +64,7 @@ export const Route = createFileRoute("/")({
   loader: async () => await getLatestDigest(),
   head: () => ({
     meta: [
-      { title: `${TITLE} | ${SITE_NAME}` },
+      { title: DOCUMENT_TITLE },
       { name: "description", content: DESCRIPTION },
       { property: "og:title", content: TITLE },
       { property: "og:description", content: DESCRIPTION },
