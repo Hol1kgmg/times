@@ -44,6 +44,8 @@ const config = defineConfig({
   // Safari 16.4未満で判定されず崩れるため、明示的にターゲットを指定して従来のmax-width構文を維持する
   build: {
     cssTarget: ["safari16.3", "ios16.3"],
+    // 小さなフォントの分割が CSS に埋め込まれ、使わない範囲まで全ページで読ませるため
+    assetsInlineLimit: (filePath) => (/\.woff2?$/u.test(filePath) ? false : undefined),
   },
 });
 
