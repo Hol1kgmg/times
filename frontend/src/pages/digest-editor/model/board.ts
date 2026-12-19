@@ -39,7 +39,13 @@ export interface Link {
   hidden?: true;
   // もう 1 つのタイトル (原文と訳)。どちらを載せるかは保存までに選ぶので保存しない
   // swapped は候補の側を出している印で、切り替えの動きの向きを決める
-  alternate?: { title: string; translation: string | null; swapped?: true };
+  // shownTranslation は「変更を戻す」で外した、出している側の訳。切り替えで候補へ回すときに使う
+  alternate?: {
+    title: string;
+    translation: string | null;
+    swapped?: true;
+    shownTranslation?: string;
+  };
 }
 
 export interface LinkEdit {
@@ -205,7 +211,7 @@ export const swapTitle = (board: Board, id: string): Board =>
           translated: alternate.translation !== null,
           alternate: {
             title: l.initial.title,
-            translation: l.translated ? l.title : null,
+            translation: l.translated ? l.title : (alternate.shownTranslation ?? null),
             ...(alternate.swapped === undefined && { swapped: true as const }),
           },
         };
@@ -217,6 +223,8 @@ export const revert = (board: Board, id: string): Board =>
     url: l.initial.url,
     title: l.initial.title,
     translated: false,
+    ...(l.alternate !== undefined &&
+      l.translated && { alternate: { ...l.alternate, shownTranslation: l.title } }),
   }));
 
 export const settleCategory = (board: Board, id: string, suggested: Category | null): Board => {

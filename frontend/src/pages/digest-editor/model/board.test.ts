@@ -725,6 +725,12 @@ describe("タイトルの候補の切り替え", () => {
     expect(revert(withAlternate, "a")[UNSORTED][0]?.alternate).toBeDefined();
   });
 
+  it("still shows each title's translation when swapping after a revert", () => {
+    const reverted = revert(swapTitle(withAlternate, "a"), "a");
+    const back = swapTitle(swapTitle(reverted, "a"), "a");
+    expect(back[UNSORTED][0]).toMatchObject({ title: "候補の訳", translated: true });
+  });
+
   it("does not send the alternative when saving", () => {
     const sorted = settleCategory(swapTitle(withAlternate, "a"), "a", "その他");
     expect(toNewDigest(sorted, "2026-12-19").articles[0]).toStrictEqual({

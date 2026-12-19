@@ -242,7 +242,7 @@ const DigestForm = <S extends DigestStatus>({
     swapTitle: (id, back) => {
       startTransition(() => {
         addTransitionType(back ? "title-switch-back" : "title-switch");
-        setBoard(swapTitle(board, id));
+        setBoard((b) => swapTitle(b, id));
       });
     },
     toggleHot: (id) => {
