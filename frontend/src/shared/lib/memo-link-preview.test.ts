@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SESSION_EXPIRED } from "#/shared/auth";
 import { memoLinkPreview } from "./memo-link-preview";
 
-const preview = { title: "A", description: null, image: null };
+const preview = { title: "A", altTitle: null, description: null, image: null };
 
 describe(memoLinkPreview, () => {
   afterEach(() => {

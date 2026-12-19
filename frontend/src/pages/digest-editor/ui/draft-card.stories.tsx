@@ -41,11 +41,13 @@ const meta = {
     box: "セキュリティ",
     actions: {
       atLimit: false,
+      submitting: false,
       registered: new Set(),
       converted: new Set(),
       unavailable: new Set(),
       edit: fn<CardActions["edit"]>(() => null),
       revert: fn<CardActions["revert"]>(),
+      swapTitle: fn<CardActions["swapTitle"]>(),
       toggleHot: fn<CardActions["toggleHot"]>(),
       remove: fn<CardActions["remove"]>(),
       canMakeChild: () => false,
@@ -66,6 +68,11 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 export const Hot: Story = { args: { draft: draft({ hot: true }) } };
+export const WithAlternateTitle: Story = {
+  args: {
+    draft: draft({ alternate: { title: "Next.js Security News", translation: null } }),
+  },
+};
 export const WithChildren: Story = { args: { draft: draft({ children: [child] }) } };
 export const Repost: Story = {
   args: {

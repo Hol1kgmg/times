@@ -1,6 +1,6 @@
 import { useSortable } from "@dnd-kit/react/sortable";
 import { useServerFn } from "@tanstack/react-start";
-import { useId, useState } from "react";
+import { useId, useState, ViewTransition } from "react";
 import type { ReactNode } from "react";
 import {
   Link as AriaLink,
@@ -13,9 +13,11 @@ import {
 } from "react-aria-components";
 import { loadAnyLinkPreview, translateTitle } from "#/shared/api";
 import type { Category } from "#/shared/api";
+import { reducedMotion } from "#/shared/lib/reduced-motion";
 import { useHovered } from "#/shared/lib/use-hovered";
 import { Favicon } from "#/shared/ui/favicon";
 import { Flame } from "#/shared/ui/icons/flame";
+import { RefreshCw } from "#/shared/ui/icons/refresh-cw";
 import { Translate } from "#/shared/ui/icons/translate";
 import { ModalDialog } from "#/shared/ui/modal";
 import { toast } from "#/shared/ui/toast";
@@ -29,11 +31,14 @@ import styles from "./draft-card.module.css";
 
 export interface CardActions {
   atLimit: boolean;
+  submitting: boolean;
   registered: ReadonlySet<string>;
   converted: ReadonlySet<string>;
   unavailable: ReadonlySet<string>;
   edit: (id: string, next: LinkEdit) => Rejected | null;
   revert: (id: string) => void;
+  // back は最初のタイトルへ戻す向き。動きを逆にする
+  swapTitle: (id: string, back: boolean) => void;
   toggleHot: (id: string) => void;
   remove: (id: string, childCount: number) => void;
   canMakeChild: (id: string) => boolean;
@@ -260,6 +265,59 @@ const EditDialog = ({
   );
 };
 
+// 候補を捨てたら、消える動きを見せ終えてから外す
+const SwapTitle = ({
+  alternate,
+  disabled,
+  onSwap,
+}: {
+  alternate: Link["alternate"];
+  disabled: boolean;
+  onSwap: (back: boolean) => void;
+}) => {
+  const shown = alternate !== undefined;
+  const back = alternate?.swapped === true;
+  // 切り替えは transition で遅れて描くので、押した時点の向きを覚えておく
+  const [spin, setSpin] = useState({ turns: 0, back: false });
+  const [wasShown, setWasShown] = useState(shown);
+  const [leaving, setLeaving] = useState(false);
+  if (shown !== wasShown) {
+    setWasShown(shown);
+    setLeaving(!shown && !reducedMotion());
+  }
+  if (!shown && !leaving) {
+    return null;
+  }
+  return (
+    <span
+      className={styles.swap}
+      data-leaving={leaving ? "" : undefined}
+      onAnimationEnd={(e) => {
+        if (e.target === e.currentTarget) {
+          setLeaving(false);
+        }
+      }}
+    >
+      <Button
+        aria-label="もう 1 つのタイトルに切り替え"
+        className={styles.swapButton}
+        isDisabled={disabled || leaving}
+        onPress={() => {
+          setSpin((s) => ({ turns: s.turns + 1, back }));
+          onSwap(back);
+        }}
+      >
+        <RefreshCw
+          key={spin.turns}
+          animate={spin.turns > 0 && !reducedMotion() && (spin.back ? "reverse" : "default")}
+          aria-hidden="true"
+          size={16}
+        />
+      </Button>
+    </span>
+  );
+};
+
 // 公開ページの細い「再掲載」の行と同じく、印・タイトル・注記を 1 行に収める
 const SlimText = ({ ghost, children }: { ghost: boolean; children: ReactNode }) => (
   <span className={styles.slimText} data-ghost={ghost ? "" : undefined}>
@@ -284,6 +342,7 @@ const LinkRow = ({
   handle,
   action,
   menu,
+  swap,
   onEdit,
 }: {
   link: Link;
@@ -300,6 +359,7 @@ const LinkRow = ({
   handle?: ReactNode;
   action?: ReactNode;
   menu: MenuItem[];
+  swap: { disabled: boolean; onSwap: (back: boolean) => void };
   // 再掲載は元の記事を書き換えないので、渡さず「編集」を出さない
   onEdit?: (next: LinkEdit) => Rejected | null;
 }) => {
@@ -332,9 +392,19 @@ const LinkRow = ({
       onFocus={show}
       onHoverStart={show}
     >
-      <span className={styles.titleText} title={link.title}>
-        {link.title === "" ? host : link.title}
-      </span>
+      {/* 手直しや並べ替えで動かさないよう、切り替えの type のときだけ滑らせる */}
+      <ViewTransition
+        default="none"
+        update={{
+          "title-switch": styles.titleSwitch,
+          "title-switch-back": styles.titleSwitchBack,
+          default: "none",
+        }}
+      >
+        <span className={styles.titleText} title={link.title}>
+          {link.title === "" ? host : link.title}
+        </span>
+      </ViewTransition>
       {hot && (
         <span className={styles.hot}>
           {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- <img> だと currentColor で塗れない */}
@@ -365,6 +435,7 @@ const LinkRow = ({
           <LinkMeta {...meta} repost={false} />
         </SlimText>
       )}
+      <SwapTitle {...swap} alternate={link.alternate} />
       {action}
       <Menu
         items={[
@@ -578,6 +649,12 @@ export const DraftCard = ({
         repost={draft.repost !== undefined}
         slim={draft.repost?.listed === false ? { ghost: isGhost(draft) } : undefined}
         suggested={draft.suggested}
+        swap={{
+          disabled: actions.submitting,
+          onSwap: (back) => {
+            actions.swapTitle(draft.id, back);
+          },
+        }}
         unavailable={actions.unavailable.has(draft.url)}
         onEdit={draft.repost === undefined ? (next) => actions.edit(draft.id, next) : undefined}
       />
@@ -638,6 +715,12 @@ export const DraftCard = ({
                 note={categoryNote(child, box, child.repostChild === true)}
                 registered={actions.registered.has(child.url)}
                 repost={child.repostChild === true}
+                swap={{
+                  disabled: actions.submitting,
+                  onSwap: (back) => {
+                    actions.swapTitle(child.id, back);
+                  },
+                }}
                 onEdit={
                   child.repostChild === true ? undefined : (next) => actions.edit(child.id, next)
                 }

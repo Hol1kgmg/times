@@ -37,6 +37,9 @@ export interface Link {
   unpublished?: true;
   // 子がほかの日にいて外せないので、外す代わりに隠した行
   hidden?: true;
+  // もう 1 つのタイトル (原文と訳)。どちらを載せるかは保存までに選ぶので保存しない
+  // swapped は候補の側を出している印で、切り替えの動きの向きを決める
+  alternate?: { title: string; translation: string | null; swapped?: true };
 }
 
 export interface LinkEdit {
@@ -141,6 +144,7 @@ export const addDraft = (
   id: string,
   title: string,
   translation: string | null,
+  alternate?: Link["alternate"],
 ): Board | Rejected => {
   const rejected = rejectAdd(board, url);
   if (rejected !== null) {
@@ -156,6 +160,7 @@ export const addDraft = (
     hot: false,
     suggested: false,
     children: [],
+    ...(alternate !== undefined && { alternate }),
   };
   return replaceBox(board, UNSORTED, [...board[UNSORTED], draft]);
 };
@@ -173,14 +178,38 @@ export const editLink = (board: Board, id: string, next: LinkEdit): Board | Reje
   const url = stripTracking(next.url);
   return findDuplicate(board, url, id)
     ? "duplicate"
-    : mapLink(board, id, (l) => ({
-        ...l,
-        url,
-        title: next.title,
-        // 訳した後に手で直しても、訳し直すのは「変更を戻す」の後だけにする
-        translated: l.translated || next.translated === true,
-      }));
+    : mapLink(board, id, (l) => {
+        const edited = {
+          ...l,
+          url,
+          title: next.title,
+          // 訳した後に手で直しても、訳し直すのは「変更を戻す」の後だけにする
+          translated: l.translated || next.translated === true,
+        };
+        // 手で直した文を切り替えで失わないよう、直したら候補を捨てる (specs/029 FR-008)
+        return url === l.url && next.title === l.title
+          ? edited
+          : { ...edited, alternate: undefined };
+      });
 };
+
+export const swapTitle = (board: Board, id: string): Board =>
+  mapLink(board, id, (l) => {
+    const { alternate } = l;
+    return alternate === undefined
+      ? l
+      : {
+          ...l,
+          title: alternate.translation ?? alternate.title,
+          initial: { url: l.initial.url, title: alternate.title },
+          translated: alternate.translation !== null,
+          alternate: {
+            title: l.initial.title,
+            translation: l.translated ? l.title : null,
+            ...(alternate.swapped === undefined && { swapped: true as const }),
+          },
+        };
+  });
 
 export const revert = (board: Board, id: string): Board =>
   mapLink(board, id, (l) => ({
@@ -261,6 +290,7 @@ export const fillTitle = (
   id: string,
   title: string,
   translation: string | null,
+  alternate?: Link["alternate"],
 ): Board =>
   mapLink(board, id, (l) =>
     l.title === "" && l.initial.title === ""
@@ -269,6 +299,7 @@ export const fillTitle = (
           title: translation ?? title,
           initial: { url: l.initial.url, title },
           translated: translation !== null,
+          ...(alternate !== undefined && { alternate }),
         }
       : l,
   );
@@ -334,7 +365,16 @@ export const makeChild = (board: Board, id: string): Board => {
   return replaceBox(board, at.box, items);
 };
 
-const asChild = ({ id, url, title, initial, translated, hot, category: saved }: Draft): Link => ({
+const asChild = ({
+  id,
+  url,
+  title,
+  initial,
+  translated,
+  hot,
+  category: saved,
+  alternate,
+}: Draft): Link => ({
   id,
   url,
   title,
@@ -342,6 +382,7 @@ const asChild = ({ id, url, title, initial, translated, hot, category: saved }: 
   translated,
   hot,
   ...(saved !== undefined && { category: saved }),
+  ...(alternate !== undefined && { alternate }),
 });
 
 // 子を持つ記事を子にすると孫になり、再掲載と隠した行は記事の親を書き換えられない
@@ -528,7 +569,10 @@ export const updateDraft = (
   id: string,
   { title, category: box, hot }: DraftUpdate,
 ): Board => {
-  const titled = title === undefined ? board : mapLink(board, id, (l) => ({ ...l, title }));
+  const titled =
+    title === undefined
+      ? board
+      : mapLink(board, id, (l) => ({ ...l, title, alternate: undefined }));
   // moveToBoxEnd は箱を移ると印を消すが、エージェントが移したことは人に見せる
   const moved =
     box === undefined

@@ -54,6 +54,7 @@ const meta = {
   beforeEach: () => {
     loadPreview.mockResolvedValue({
       title: "プレビューのタイトル",
+      altTitle: null,
       description: "プレビューの説明文",
       image: null,
     });

@@ -1,6 +1,15 @@
 import { getRouteApi, useBlocker } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useId, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import {
+  addTransitionType,
+  startTransition,
+  useEffect,
+  useId,
+  useReducer,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { SetStateAction } from "react";
 import { Button } from "react-aria-components";
 import { category } from "#/shared/api";
@@ -30,6 +39,7 @@ import {
   remove,
   restoreHidden,
   revert,
+  swapTitle,
   setListed,
   successorOf,
   toggleHot,
@@ -221,12 +231,19 @@ const DigestForm = <S extends DigestStatus>({
 
   const actions: CardActions = {
     atLimit: draftCount(board) >= MAX_DRAFTS,
+    submitting,
     registered,
     converted,
     unavailable,
     edit: (id, next) => apply(editLink(board, id, next)),
     revert: (id) => {
       setBoard(revert(board, id));
+    },
+    swapTitle: (id, back) => {
+      startTransition(() => {
+        addTransitionType(back ? "title-switch-back" : "title-switch");
+        setBoard(swapTitle(board, id));
+      });
     },
     toggleHot: (id) => {
       setBoard(toggleHot(board, id));

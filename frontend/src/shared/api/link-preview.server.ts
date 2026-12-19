@@ -85,7 +85,7 @@ const loadYouTube = async (url: string, id: string): Promise<LinkPreview> => {
   } catch (error) {
     unlessUnreachable(error);
   }
-  return { ...parseOEmbed(json), image: youTubeThumbnail(id) };
+  return { ...parseOEmbed(json), altTitle: null, image: youTubeThumbnail(id) };
 };
 
 // リダイレクト後のページにある相対 og:image は最終 URL 基準で解決するので、最終 URL も返す
@@ -109,8 +109,8 @@ export const loadLinkPreviewCached = createServerOnlyFn(
   async (url: string): Promise<LinkPreview | null> =>
     // 利用者 URL をそのままキーにすると digest の固定キーを上書きできてしまう
     await cachedJson(
-      // v4: 文字参照を戻さずに覚えた旧キャッシュ (#113, #297) を読まないためにキーを変える
-      `https://cache.times.invalid/preview/v4/${encodeURIComponent(url)}`,
+      // v5: altTitle を持たない旧キャッシュを読まないためにキーを変える
+      `https://cache.times.invalid/preview/v5/${encodeURIComponent(url)}`,
       linkPreview.nullable(),
       ttlOf,
       async () => {

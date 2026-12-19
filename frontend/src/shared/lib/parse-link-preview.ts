@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const linkPreview = z.object({
   title: z.string().nullable(),
+  altTitle: z.string().nullable(),
   description: z.string().nullable(),
   image: z.string().nullable(),
 });
@@ -70,18 +71,36 @@ const httpUrl = (raw: string | undefined, base: string) => {
   return u?.protocol === "https:" || u?.protocol === "http:" ? u.href : null;
 };
 
+const escapeRegExp = (s: string) => s.replaceAll(/[$()*+.?[\\\]^{|}]/gu, String.raw`\$&`);
+
+// サイト名がないときに区切り以降を推測で削ると、「サイト名 | 記事名」の順のサイトで記事名を消すため
+const withoutSiteName = (pageTitle: string, siteName: string | null) =>
+  siteName === null
+    ? pageTitle
+    : pageTitle
+        .replace(
+          new RegExp(String.raw`(?:^|\s*[-|\u2013\u2014:])\s*${escapeRegExp(siteName)}\s*$`, "u"),
+          "",
+        )
+        .trim();
+
 export const parseLinkPreview = (html: string, pageUrl: string): LinkPreview | null => {
   const meta = metaTags(html);
-  const title =
-    nonEmpty(meta.get("og:title")) ??
-    nonEmpty(
-      decodeEntities(/<title[^>]*>(?<t>[^<]*)<\/title>/iu.exec(html)?.groups?.t ?? "").trim(),
-    );
+  const ogTitle = nonEmpty(meta.get("og:title"));
+  const pageTitle = decodeEntities(
+    /<title[^>]*>(?<t>[^<]*)<\/title>/iu.exec(html)?.groups?.t ?? "",
+  ).trim();
+  const title = ogTitle ?? nonEmpty(pageTitle);
+  const stripped =
+    ogTitle === null
+      ? null
+      : nonEmpty(withoutSiteName(pageTitle, nonEmpty(meta.get("og:site_name"))));
+  const altTitle = stripped === ogTitle ? null : stripped;
   const description = nonEmpty(meta.get("og:description")) ?? nonEmpty(meta.get("description"));
   const image = httpUrl(meta.get("og:image") ?? meta.get("twitter:image"), pageUrl);
   return title === null && description === null && image === null
     ? null
-    : { title, description, image };
+    : { title, altTitle, description, image };
 };
 
 const youtubeHosts = new Set(["youtube.com", "www.youtube.com", "m.youtube.com"]);
