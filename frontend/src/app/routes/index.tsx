@@ -62,7 +62,11 @@ export const Route = createFileRoute("/")({
     },
   },
   // 索引は公開済みを記事ごと全件読んで遅いので、待たずに流してヒーローを先に返す
-  loader: async () => ({ digest: await getLatestDigest(), index: getDigestIndex() }),
+  // サーバー関数の中の catch は画面内の移動で通信ごと失敗したときを拾わず、Await がトップごと落とす
+  loader: async () => ({
+    digest: await getLatestDigest(),
+    index: getDigestIndex().catch(() => null),
+  }),
   head: () => ({
     meta: [
       { title: DOCUMENT_TITLE },

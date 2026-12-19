@@ -101,7 +101,7 @@ const CellFace = ({
 
 // ponytail: 索引を全件クライアントへ渡す。件数が増えたらサーバーで 1 年分に絞る
 // 公開範囲は未ログインのタイムラインの範囲で、全期間を見られる管理者には意味がない
-export const ActivityLog = ({ index, showRange }: { index: DigestIndex; showRange: boolean }) => {
+export const ActivityLog = ({ index, showRange }: { index?: DigestIndex; showRange: boolean }) => {
   const ref = useRef<HTMLElement>(null);
   const [view, setView] = useState<{ today: string; weeks: number }>();
   const [hovered, setHovered] = useState<ActivityCell>();
@@ -138,10 +138,13 @@ export const ActivityLog = ({ index, showRange }: { index: DigestIndex; showRang
     };
   }, []);
 
-  const log = useMemo(() => view && activityCells(index, view.today, view.weeks), [index, view]);
+  const log = useMemo(
+    () => view && index && activityCells(index, view.today, view.weeks),
+    [index, view],
+  );
   // 狭い画面で週を減らしても、合計は見出しのとおり 1 年分にする
   const total = useMemo(
-    () => view && activityCells(index, view.today, MAX_WEEKS).total,
+    () => view && index && activityCells(index, view.today, MAX_WEEKS).total,
     [index, view],
   );
   const labelOf = showRange ? cellLabel : cellSummary;
@@ -178,9 +181,6 @@ export const ActivityLog = ({ index, showRange }: { index: DigestIndex; showRang
     [log, labelOf],
   );
 
-  if (index.digests.length === 0) {
-    return null;
-  }
   const pointed = hovered ?? (isFocusVisible ? focused : undefined);
   // 0 件は色で分かり、出しても日付しか増えない
   const active = pointed && pointed.count > 0 ? pointed : undefined;

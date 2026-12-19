@@ -37,10 +37,14 @@ export const HomePage = () => {
           <p className={styles.hint}>記事にカーソルを合わせると中身をちょっと覗けます</p>
         </div>
       </div>
-      <Suspense>
+      {/* 索引を待つ間も同じ高さを取り、届いたときに下の FAQ を押し下げない */}
+      <Suspense fallback={<ActivityLog showRange={viewer.admin === undefined} />}>
         <Await promise={index}>
           {(loaded) =>
-            loaded && <ActivityLog index={loaded} showRange={viewer.admin === undefined} />
+            loaded &&
+            loaded.digests.length > 0 && (
+              <ActivityLog index={loaded} showRange={viewer.admin === undefined} />
+            )
           }
         </Await>
       </Suspense>
