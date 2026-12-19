@@ -118,6 +118,17 @@
   border-radius: inherit;
 }
 
+.face {
+  position: relative;
+}
+
+/* パネルは滑って移るので、隙間で反応しない理由がない */
+.face::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--space-half) / -2);
+}
+
 .face[data-hovered] {
   outline: 1px solid var(--color-text-muted);
   outline-offset: 1px;
@@ -219,7 +230,7 @@
   composes: t-meta from global;
   position: absolute;
   bottom: calc(100% + var(--space-half));
-  left: 50%;
+  left: 0;
   z-index: var(--z-preview);
   display: flex;
   flex-direction: column;
@@ -231,21 +242,14 @@
   box-shadow: var(--shadow-menu);
   color: var(--color-text);
   white-space: nowrap;
-  translate: -50% 0;
-  /* 端の列への寄せも right ではなく left と translate で書き、行き来でも補間させる */
-  transition:
-    left 0.2s ease-out,
-    translate 0.2s ease-out;
-}
-
-.panel[data-edge="start"] {
-  left: 0;
-  translate: 0 0;
-}
-
-.panel[data-edge="end"] {
-  left: 100%;
-  translate: -100% 0;
+  /* 端の列ごとにマスの端へ寄せると、中央寄せから切り替わる列でパネルが内側へ跳ぶ */
+  translate: clamp(
+      calc(-1 * var(--week) * var(--step)),
+      calc(var(--cell) / 2 - 50%),
+      calc(var(--weeks) * var(--step) - var(--space-half) - var(--week) * var(--step) - 100%)
+    )
+    0;
+  transition: translate 0.2s ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {

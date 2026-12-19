@@ -15,22 +15,10 @@ import styles from "./activity-log.module.css";
 const GAP_PX = 4;
 const WEEK_PX = 16;
 const MAX_WEEKS = 53;
-// パネルの半分 (約 60px) が余白 (--space-4) を越えてはみ出す端の列の数
-const EDGE_WEEKS = 3;
 const levels = [0, 1, 2, 3, 4] as const;
 // activity-log.module.css の reveal の長さと、週ごとにずらす間隔
 const REVEAL_MS = 200;
 const REVEAL_STEP_MS = 10;
-
-const edgeOf = (week: number, weeks: number) => {
-  if (week < EDGE_WEEKS) {
-    return "start";
-  }
-  if (week >= weeks - EDGE_WEEKS) {
-    return "end";
-  }
-  return "middle";
-};
 
 const monthMarks = (cells: ActivityCell[]) =>
   cells
@@ -228,7 +216,6 @@ export const ActivityLog = ({ index, showRange }: { index?: DigestIndex; showRan
   const active = isFocusVisible && focused ? focused : (tapped ?? hovered);
   const activeAt = log && active ? log.cells.findIndex((c) => c.date === active.date) : -1;
   const activeWeek = Math.floor(activeAt / 7);
-  const edge = view && edgeOf(activeWeek, view.weeks);
   // マスが出そろう前に枠だけ浮くと、どこを囲んでいるか分からない
   const rangeDelay = view ? (view.weeks - 1) * REVEAL_STEP_MS + REVEAL_MS : 0;
 
@@ -284,11 +271,15 @@ export const ActivityLog = ({ index, showRange }: { index?: DigestIndex; showRan
                     {active && activeAt >= 0 && (
                       <span
                         className={styles.anchor}
-                        style={{
-                          translate: `calc(${activeWeek} * var(--step)) calc(${activeAt % 7} * var(--step))`,
-                        }}
+                        style={
+                          {
+                            "--week": activeWeek,
+                            "--weeks": view?.weeks,
+                            translate: `calc(${activeWeek} * var(--step)) calc(${activeAt % 7} * var(--step))`,
+                          } as CSSProperties
+                        }
                       >
-                        <span className={styles.panel} data-edge={edge}>
+                        <span className={styles.panel}>
                           <span className={styles.panelDate}>{formatEntryDate(active.date)}</span>
                           <span className={styles.panelRow}>
                             載せた記事
