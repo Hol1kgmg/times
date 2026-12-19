@@ -55,8 +55,8 @@ description: "Task list for 028-top-activity-log"
 - [X] T005 `src/pages/home/ui/activity-log.tsx` と `activity-log.module.css` を新規作成 (見た目とホバーまで。押した先と Tab の止まる先は US2・US3 で足す):
   - props は `index: DigestIndex`。`index.digests` が空なら `null` を返す (FR-012)
   - マウント後に今日を `Temporal.Now.plainDateISO("Asia/Tokyo")` で決め、面の幅から週数 (最大 53、マスの大きさは固定) を `ResizeObserver` で決める。SSR とマウント前は同じ高さの空の枠だけ出す (research R2、押す対象を動かさない)
-  - マス目は react-aria-components の `GridList` (`layout="grid"`・`orientation="horizontal"`・`aria-label="更新の記録"`) + `GridListItem` (`aria-label` は `cellLabel`)。CSS は `display: grid; grid-template-rows: repeat(7, …); grid-auto-flow: column`。マスの地は `--color-activity-{level}` (research R1, R7)。押せないマスは `disabledKeys` に入れず (矢印キーで飛ばされるため)、`data-unavailable` を付けてカーソルを `not-allowed` にする (FR-007)
-  - 見出しは「更新の記録」(`.t-label`)。列の上に月の区切り、行の横に月・水・金を `.t-meta` で出す (FR-011)
+  - マス目は react-aria-components の `GridList` (`layout="grid"`・`orientation="horizontal"`・`aria-label="Contributions Calendar"`) + `GridListItem` (`aria-label` は `cellLabel`)。CSS は `display: grid; grid-template-rows: repeat(7, …); grid-auto-flow: column`。マスの地は `--color-activity-{level}` (research R1, R7)。押せないマスは `disabledKeys` に入れず (矢印キーで飛ばされるため)、`data-unavailable` を付けてカーソルを `not-allowed` にする (FR-007)
+  - 見出しは「Contributions Calendar」(`.t-label`)。列の上に月の区切り、行の横に月・水・金を `.t-meta` で出す (FR-011)
   - マス目の下に固定の高さの 1 行の欄 (`.t-meta`、`aria-live` なし: マスの `aria-label` で読み上げ済みのため)。ホバー中 (`GridListItem` の `onHoverStart` / `onHoverEnd`) またはキーボードのフォーカス中のマスがあればその `cellLabel`、なければ合計「この 1 年で 42 日・318 件」(research R6、FR-009)。ホバーできない環境では合計だけ (`@media (--hover)`、`any-hover` は使わない)
   - 面は通常面 (`--color-bg` の地、上下を `--color-border` の 1px 線)、余白は `--space-*` のトークンだけ、生の値を書かない
   - 索引を全件クライアントへ渡す簡略化に `ponytail:` コメントを 1 行残す (件数が増えたらサーバーで 1 年分に絞る、plan の constitution IV)。ほかのコメントは why だけ、1 行 (code-comment.md)

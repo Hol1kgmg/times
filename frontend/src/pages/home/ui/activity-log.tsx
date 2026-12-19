@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
+import { useFocusVisible } from "react-aria";
 import { GridList, GridListItem } from "react-aria-components";
 // 既定の入口は実行環境の Temporal を優先し、Workers が壊れた Temporal を出した障害 (2026-07) を踏む
 import { Temporal } from "temporal-polyfill/implementation";
@@ -13,7 +14,27 @@ import styles from "./activity-log.module.css";
 const GAP_PX = 4;
 const WEEK_PX = 16;
 const MAX_WEEKS = 53;
+// パネルの半分 (約 50px) が余白 (--space-4) を越えてはみ出す端の列の数
+const EDGE_WEEKS = 3;
 const levels = [0, 1, 2, 3, 4] as const;
+// 週の数は幅を測るまで分からないので、入りきらない古い週を左で切る
+const placeholder = (
+  <div aria-hidden="true" className={styles.placeholder}>
+    {Array.from({ length: MAX_WEEKS * 7 }, (_, i) => (
+      <span key={i} className={styles.cell} />
+    ))}
+  </div>
+);
+
+const edgeOf = (week: number, weeks: number) => {
+  if (week < EDGE_WEEKS) {
+    return "start";
+  }
+  if (week >= weeks - EDGE_WEEKS) {
+    return "end";
+  }
+  return "middle";
+};
 
 const monthMarks = (cells: ActivityCell[]) =>
   cells
@@ -86,10 +107,11 @@ const CellFace = ({
 // 公開範囲は未ログインのタイムラインの範囲で、全期間を見られる管理者には意味がない
 export const ActivityLog = ({ index, showRange }: { index: DigestIndex; showRange: boolean }) => {
   const ref = useRef<HTMLElement>(null);
-  const pointing = useRef(false);
   const [view, setView] = useState<{ today: string; weeks: number }>();
   const [hovered, setHovered] = useState<ActivityCell>();
   const [focused, setFocused] = useState<ActivityCell>();
+  // クリックでもマスにフォーカスが来るので、パネルはキーボードのフォーカスでだけ出す
+  const { isFocusVisible } = useFocusVisible();
 
   // 幅はブラウザでしか分からず、今日もブラウザで決めれば日付の変わり目に SSR とずれない
   useEffect(() => {
@@ -107,99 +129,121 @@ export const ActivityLog = ({ index, showRange }: { index: DigestIndex; showRang
     };
   }, []);
 
+  const log = useMemo(() => view && activityCells(index, view.today, view.weeks), [index, view]);
+  // 狭い画面で週を減らしても、合計は見出しのとおり 1 年分にする
+  const total = useMemo(
+    () => view && activityCells(index, view.today, MAX_WEEKS).total,
+    [index, view],
+  );
+  const labelOf = showRange ? cellLabel : cellSummary;
+  // ホバーのたびに数百のマスを描き直すと、マスの枠が一瞬遅れて付く
+  const grid = useMemo(
+    () =>
+      log && (
+        <GridList
+          aria-label="Contributions Calendar"
+          className={styles.grid}
+          layout="grid"
+          orientation="horizontal"
+        >
+          {log.cells.map((cell) => (
+            <GridListItem
+              key={cell.date}
+              className={styles.cell}
+              data-level={cell.level}
+              id={cell.date}
+              textValue={labelOf(cell)}
+              onBlur={() => {
+                setFocused(undefined);
+              }}
+              onFocus={() => {
+                setFocused(cell);
+              }}
+            >
+              <CellFace cell={cell} label={labelOf(cell)} onHover={setHovered} />
+            </GridListItem>
+          ))}
+        </GridList>
+      ),
+    [log, labelOf],
+  );
+
   if (index.digests.length === 0) {
     return null;
   }
-  const log = view && activityCells(index, view.today, view.weeks);
-  // 狭い画面で週を減らしても、合計は見出しのとおり 1 年分にする
-  const total = view && activityCells(index, view.today, MAX_WEEKS).total;
-  const active = hovered ?? focused;
-  const labelOf = showRange ? cellLabel : cellSummary;
+  const pointed = hovered ?? (isFocusVisible ? focused : undefined);
+  // 0 件は色で分かり、出しても日付しか増えない
+  const active = pointed && pointed.count > 0 ? pointed : undefined;
   const activeAt = log && active ? log.cells.findIndex((c) => c.date === active.date) : -1;
+  const activeWeek = Math.floor(activeAt / 7);
+  const edge = view && edgeOf(activeWeek, view.weeks);
 
   return (
-    <section ref={ref} aria-labelledby="activity-log-heading" className={styles.log}>
+    <section
+      ref={ref}
+      aria-busy={log === undefined}
+      aria-labelledby="activity-log-heading"
+      className={styles.log}
+    >
       <div className={styles.inner}>
         <h2 className={styles.heading} id="activity-log-heading">
-          更新の記録
+          Contributions Calendar
         </h2>
         <div className={styles.weeks}>
-          {log && (
-            <>
-              <div aria-hidden="true" className={styles.months}>
-                {monthMarks(log.cells).map((month, i) => (
-                  <span key={i}>{month}</span>
-                ))}
-              </div>
-              {/* GridList は既定のフォーカスキーを受けず、Tab で入ると最も古いマスに止まるため、今日へ移す */}
-              <div
-                className={styles.cells}
-                onFocus={(e) => {
-                  const entering = !e.currentTarget.contains(e.relatedTarget);
-                  if (entering && !pointing.current) {
-                    e.currentTarget
-                      .querySelector<HTMLElement>(`[data-key="${view.today}"]`)
-                      ?.focus();
-                  }
-                  pointing.current = false;
-                }}
-                onPointerDown={() => {
-                  pointing.current = true;
-                }}
-              >
-                <div aria-hidden="true" className={styles.overlay}>
-                  {(showRange ? rangeParts(log.cells) : []).map(({ part, style, head, tail }) => (
-                    <span
-                      key={part}
-                      className={styles.range}
-                      data-after-head={head === true ? "" : undefined}
-                      data-before-tail={tail === true ? "" : undefined}
-                      data-part={part}
-                      style={style}
-                    />
-                  ))}
-                </div>
-                <GridList
-                  aria-label="更新の記録"
-                  className={styles.grid}
-                  layout="grid"
-                  orientation="horizontal"
+          <div aria-hidden="true" className={styles.months}>
+            {log && monthMarks(log.cells).map((month, i) => <span key={i}>{month}</span>)}
+          </div>
+          {/* GridList に入れ替わる間も同じマスを見せるため、描いた後も下に敷いたままにする */}
+          <div className={styles.stage}>
+            {placeholder}
+            {log === undefined && <span aria-hidden="true" className={styles.spinner} />}
+            {log && (
+              <>
+                {/* GridList は既定のフォーカスキーを受けず、Tab で入ると最も古いマスに止まるため、今日へ移す */}
+                <div
+                  className={styles.cells}
+                  onFocus={(e) => {
+                    const entering = !e.currentTarget.contains(e.relatedTarget);
+                    if (entering && e.target.matches(":focus-visible")) {
+                      e.currentTarget
+                        .querySelector<HTMLElement>(`[data-key="${view?.today}"]`)
+                        ?.focus();
+                    }
+                  }}
                 >
-                  {log.cells.map((cell) => (
-                    <GridListItem
-                      key={cell.date}
-                      className={styles.cell}
-                      data-level={cell.level}
-                      id={cell.date}
-                      textValue={labelOf(cell)}
-                      onBlur={() => {
-                        setFocused(undefined);
-                      }}
-                      onFocus={() => {
-                        setFocused(cell);
-                      }}
-                    >
-                      <CellFace cell={cell} label={labelOf(cell)} onHover={setHovered} />
-                    </GridListItem>
-                  ))}
-                </GridList>
-                {/* マスごとに読み上げ済みなので読み上げない */}
-                <div aria-hidden="true" className={styles.overlay}>
-                  {active && activeAt >= 0 && (
-                    <span
-                      className={styles.anchor}
-                      style={{
-                        gridColumn: Math.floor(activeAt / 7) + 1,
-                        gridRow: (activeAt % 7) + 1,
-                      }}
-                    >
-                      <span className={styles.panel}>{cellSummary(active)}</span>
-                    </span>
-                  )}
+                  <div aria-hidden="true" className={styles.overlay}>
+                    {(showRange ? rangeParts(log.cells) : []).map(({ part, style, head, tail }) => (
+                      <span
+                        key={part}
+                        className={styles.range}
+                        data-after-head={head === true ? "" : undefined}
+                        data-before-tail={tail === true ? "" : undefined}
+                        data-part={part}
+                        style={style}
+                      />
+                    ))}
+                  </div>
+                  {grid}
+                  {/* マスごとに読み上げ済みなので読み上げない */}
+                  <div aria-hidden="true" className={styles.overlay}>
+                    {active && activeAt >= 0 && (
+                      <span
+                        className={styles.anchor}
+                        style={{
+                          gridColumn: activeWeek + 1,
+                          gridRow: (activeAt % 7) + 1,
+                        }}
+                      >
+                        <span className={styles.panel} data-edge={edge}>
+                          {cellSummary(active)}
+                        </span>
+                      </span>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </>
-          )}
+              </>
+            )}
+          </div>
         </div>
         <div className={styles.field}>
           <p className={styles.total}>

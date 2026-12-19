@@ -34,7 +34,7 @@ dependencies:
   - .agents/skills/speckit-taskstoissues
   - .agents/skills/speckit-taskstoissues/SKILL.md
   deployed_file_hashes:
-    .agents/rules/frontend-ui-design.md: sha256:8b79bdac941d72bd035cbcff390147cc9ae836d3d2ef1af3faebf628396d2d37
+    .agents/rules/frontend-ui-design.md: sha256:3b66ef3d748e03182efaac16c77f5fc9e6bb65d785a33d2617a99c6bf089fbfd
     .agents/rules/official-docs.md: sha256:7dcf0365ac134858bd6d7697fa403a51e9d686ee54541f36370befd0340884e5
     .agents/rules/quality.md: sha256:37b070ad9b83b6e63b1ab742d0e8687ae270c555ccb9e136e99c20f3ee2973b8
     .agents/rules/typescript-app.md: sha256:13c0a3141995e5b04b033bb0962972fb4be44aa984a418824a02bae1c154b064
@@ -50,7 +50,7 @@ dependencies:
     .agents/skills/speckit-taskstoissues/SKILL.md: sha256:76a6ec1fcc2d4f2f4ae4d1a70e59eca034fd9a3f97c5454094b023ed3da65151
   source: local
   local_path: ./packages/project
-  content_hash: sha256:f0c81369980e00f8b607eaf40b5b0618a30aadcd9b8f36f1901bbad844d52d2f
+  content_hash: sha256:ae9683755f9fc697e3429a324f23f2a7780cd127d6db72c3d19b80ea52ec486b
 - repo_url: _local/template
   name: template
   version: 0.0.0
@@ -3148,7 +3148,7 @@ deployments:
   owners:
   - ./packages/project
   active_owner: ./packages/project
-  content_hash: sha256:8b79bdac941d72bd035cbcff390147cc9ae836d3d2ef1af3faebf628396d2d37
+  content_hash: sha256:3b66ef3d748e03182efaac16c77f5fc9e6bb65d785a33d2617a99c6bf089fbfd
 - kind: project-relative
   target: antigravity
   value: .agents/rules/official-docs.md

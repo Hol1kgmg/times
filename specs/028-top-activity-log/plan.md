@@ -105,7 +105,7 @@ packages/project/.apm/instructions/frontend-ui-design.instructions.md  # トッ�
 - **管理者**: `HomePage` が root の context の `viewer.admin` を見て `ActivityLog` に `showRange` を渡し、管理者では枠・凡例の「公開範囲」・読み上げの「公開範囲の外」を出さない (1 行の分岐なのでテストは書かず、`Admin` の story で見る)
 - **範囲の枠**: `since` から最新の公開日までを、マス目と同じ格子を後ろに敷いて、始まりの週の残り・間の週・終わりの週の頭の最大 3 つの矩形で囲む
 - **色**: `--color-activity-0〜4` と範囲の地 `--color-activity-range` ([research.md R7](./research.md))
-- **文言**: 見出し「更新の記録」、合計「この 1 年で 42 日・318 件」、マス「12月17日(木) 12 件」、範囲外の読み上げ「公開範囲の外」、凡例「公開範囲」「Less」「More」。日付は `formatEntryDate` を使う
+- **文言**: 見出し「Contributions Calendar」、合計「この 1 年で 42 日・318 件」、マス「12月17日(木) 12 件」、範囲外の読み上げ「公開範囲の外」、凡例「公開範囲」「Less」「More」。日付は `formatEntryDate` を使う
 
 ## テスト
 
