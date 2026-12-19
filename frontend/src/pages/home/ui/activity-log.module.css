@@ -204,8 +204,15 @@
   border-top-right-radius: 0;
 }
 
+/* grid の配置は補間できないので、マスの位置へ translate で動かす */
 .anchor {
-  position: relative;
+  --step: calc(var(--cell) + var(--space-half));
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--cell);
+  height: var(--cell);
+  transition: translate 0.2s ease-out;
 }
 
 /* ホバーできない環境ではタップのフォーカスで出さず、下の合計だけにする */
@@ -226,17 +233,26 @@
   color: var(--color-text);
   white-space: nowrap;
   translate: -50% 0;
+  /* 端の列への寄せも right ではなく left と translate で書き、行き来でも補間させる */
+  transition:
+    left 0.2s ease-out,
+    translate 0.2s ease-out;
 }
 
 .panel[data-edge="start"] {
   left: 0;
-  translate: none;
+  translate: 0 0;
 }
 
 .panel[data-edge="end"] {
-  right: 0;
-  left: auto;
-  translate: none;
+  left: 100%;
+  translate: -100% 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.anchor, .panel) {
+    transition: none;
+  }
 }
 
 .panelDate {
