@@ -134,9 +134,10 @@
     --color-shadow: rgb(0 0 0 / 0.4);
     --color-shadow-soft: rgb(0 0 0 / 0.5);
     /* 暗い地で明るさだけ下げると泥色になるので、地と混ぜて沈める */
-    --color-activity-1: color-mix(in oklch, var(--color-brand) 25%, var(--color-bg));
-    --color-activity-2: color-mix(in oklch, var(--color-brand) 50%, var(--color-bg));
-    --color-activity-3: color-mix(in oklch, var(--color-brand) 75%, var(--color-bg));
+    /* oklch だと青みの地 (色相 271°) へ近い側の弧で回り、紫を通るので oklab で混ぜる */
+    --color-activity-1: color-mix(in oklab, var(--color-brand) 25%, var(--color-bg));
+    --color-activity-2: color-mix(in oklab, var(--color-brand) 50%, var(--color-bg));
+    --color-activity-3: color-mix(in oklab, var(--color-brand) 75%, var(--color-bg));
     /* --color-brand-faint は地と同じ色になり、範囲の枠が見えない */
     --color-activity-range: var(--color-fill-subtle);
   }
