@@ -4,6 +4,7 @@ import {
   addTransitionType,
   startTransition,
   useEffect,
+  useCallback,
   useId,
   useReducer,
   useRef,
@@ -144,13 +145,17 @@ const DigestForm = <S extends DigestStatus>({
   const entryDate = editedDate ?? initialDate ?? defaultDate;
   // ドラッグ・削除・エージェントのどれで動いても、子のない再掲載を元のカテゴリに留める。
   // ドラッグの途中で戻すと dnd-kit の並びとずれるので、途中の並びだけはそのまま置き、終わりで戻す
-  const [board, setBoard] = useReducer(
-    (b: Board, next: SetStateAction<Board> | { dragging: Board }) =>
-      typeof next !== "function" && "dragging" in next
-        ? next.dragging
-        : pinReposts(typeof next === "function" ? next(b) : next),
-    initialBoard,
-  );
+  const [board, show] = useReducer((_: Board, next: Board) => next, initialBoard);
+  // updater を描画まで遅らせると、当てた結果 (断られたか) を呼んだ側が知れないので、その場で当てる
+  const latest = useRef(initialBoard);
+  const setBoard = useCallback((action: SetStateAction<Board> | { dragging: Board }) => {
+    if (typeof action === "function") {
+      latest.current = pinReposts(action(latest.current));
+    } else {
+      latest.current = "dragging" in action ? action.dragging : pinReposts(action);
+    }
+    show(latest.current);
+  }, []);
   // URL を続けて足すと推定が重なるので、件数で持つ
   const [suggesting, setSuggesting] = useState(0);
   // エージェントは取得の途中でも続けて足せるので、件数で持つ
@@ -204,17 +209,13 @@ const DigestForm = <S extends DigestStatus>({
   // 選んだ後もピッカーはフェードアウトの間開いていて、閉じきる前に移しても中へ引き戻される
   const afterPick = useRef<() => void>(undefined);
 
-  // 推定・取得・エージェントの更新を消さないよう最新のボードに当て、描画中のボードに当てた結果を断りとフォーカスの行き先に使う
   const update = (f: (b: Board) => Board | Rejected): Board | Rejected => {
-    const next = f(board);
+    const next = f(latest.current);
     if (typeof next === "string") {
       return next;
     }
-    setBoard((b) => {
-      const latest = f(b);
-      return typeof latest === "string" ? b : latest;
-    });
-    return pinReposts(next);
+    setBoard(next);
+    return latest.current;
   };
 
   const actions: CardActions = {
@@ -407,10 +408,10 @@ const DigestForm = <S extends DigestStatus>({
       >
         <div className={styles.collect}>
           <UrlAddForm
-            board={board}
             setAdding={setAddingCount}
             setBoard={setBoard}
             setSuggesting={setSuggesting}
+            update={update}
           />
           <RepostAdd
             atLimit={actions.atLimit}

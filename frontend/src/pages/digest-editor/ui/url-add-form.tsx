@@ -7,20 +7,20 @@ import { clipboardIcon } from "#/shared/ui/icons/clipboard";
 import { LineIcon } from "#/shared/ui/icons/line-icon";
 import { toast } from "#/shared/ui/toast";
 import { rejectedText, useAddUrl } from "../model/add-url";
-import { addDraft, rejectAdd, stripTracking } from "../model/board";
-import type { Board } from "../model/board";
+import { addDraft, stripTracking } from "../model/board";
+import type { Board, Rejected } from "../model/board";
 import styles from "./url-add-form.module.css";
 
 const clearIcon = "M18 6l-12 12M6 6l12 12";
 
 interface UrlAddFormProps {
-  board: Board;
   setBoard: Dispatch<SetStateAction<Board>>;
+  update: (f: (b: Board) => Board | Rejected) => Board | Rejected;
   setSuggesting: Dispatch<SetStateAction<number>>;
   setAdding: Dispatch<SetStateAction<number>>;
 }
 
-export const UrlAddForm = ({ board, setBoard, setSuggesting, setAdding }: UrlAddFormProps) => {
+export const UrlAddForm = ({ setBoard, update, setSuggesting, setAdding }: UrlAddFormProps) => {
   const { fill, settle } = useAddUrl(setBoard, setSuggesting);
   const [url, setUrl] = useState("");
   // クリップボードを読めないのは欄の誤りではないので、欄を invalid にしない
@@ -34,18 +34,13 @@ export const UrlAddForm = ({ board, setBoard, setSuggesting, setAdding }: UrlAdd
       return;
     }
     const link = stripTracking(input);
-    const rejected = rejectAdd(board, link);
-    if (rejected !== null) {
-      setAddError({ text: rejectedText[rejected], invalid: true });
+    const id = crypto.randomUUID();
+    const added = update((b) => addDraft(b, link, id));
+    if (typeof added === "string") {
+      setAddError({ text: rejectedText[added], invalid: true });
       return;
     }
     setAddError(undefined);
-    const id = crypto.randomUUID();
-    // 判定と押下の間に取得やエージェントで同じ URL が入ったら、2 つ目は入れない
-    setBoard((b) => {
-      const added = addDraft(b, link, id);
-      return typeof added === "string" ? b : added;
-    });
     setUrl("");
     setAdding((n) => n + 1);
     try {
