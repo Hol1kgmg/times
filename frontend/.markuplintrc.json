@@ -15,7 +15,13 @@
     "security/no-event-handler-attr": false,
     "no-unknown-attr": {
       "options": {
-        "allowAttrs": ["onPointerDown", "onPointerDownCapture", "onPointerMove", "onPointerUp","onKeyDownCapture"]
+        "allowAttrs": [
+          "onPointerDown",
+          "onPointerDownCapture",
+          "onPointerMove",
+          "onPointerUp",
+          "onKeyDownCapture"
+        ]
       }
     }
   },
