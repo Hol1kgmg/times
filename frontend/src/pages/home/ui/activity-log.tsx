@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { useFocusVisible } from "react-aria";
+import { useFocusVisible, useHover } from "react-aria";
 import { GridList, GridListItem } from "react-aria-components";
 // 既定の入口は実行環境の Temporal を優先し、Workers が壊れた Temporal を出した障害 (2026-07) を踏む
 import { Temporal } from "temporal-polyfill/implementation";
@@ -82,18 +82,30 @@ const CellFace = ({
   cell,
   label,
   onHover,
+  onTap,
 }: {
   cell: ActivityCell;
   label: string;
-  onHover: (cell: ActivityCell | undefined) => void;
+  onHover: (cell: ActivityCell) => void;
+  onTap: (cell: ActivityCell) => void;
 }) => {
+  // 離れたときは消さず、マス目の外へ出たときに消す。隙間で消えて出し直すとちらつく
   const hovered = useHovered({
-    onHoverChange: (isHovered) => {
-      onHover(isHovered ? cell : undefined);
+    onHoverStart: () => {
+      onHover(cell);
     },
   });
   return (
-    <span {...hovered} className={styles.face}>
+    <span
+      {...hovered}
+      className={styles.face}
+      // スクロールのドラッグは pointercancel で終わるので、ここに来るのはタップだけ
+      onPointerUp={(e) => {
+        if (e.pointerType !== "mouse") {
+          onTap(cell);
+        }
+      }}
+    >
       <span className="sr-only">{label}</span>
     </span>
   );
@@ -106,10 +118,29 @@ export const ActivityLog = ({ index, showRange }: { index?: DigestIndex; showRan
   const [view, setView] = useState<{ today: string; weeks: number }>();
   const [hovered, setHovered] = useState<ActivityCell>();
   const [focused, setFocused] = useState<ActivityCell>();
+  const [tapped, setTapped] = useState<ActivityCell>();
+  const cellsRef = useRef<HTMLDivElement>(null);
+  // blur も useInteractOutside (click) も、iOS Safari では押せない所のタップで届かない
+  useEffect(() => {
+    const close = (e: PointerEvent) => {
+      if (!(e.target instanceof Node && cellsRef.current?.contains(e.target) === true)) {
+        setTapped(undefined);
+      }
+    };
+    document.addEventListener("pointerdown", close, true);
+    return () => {
+      document.removeEventListener("pointerdown", close, true);
+    };
+  }, []);
   // ヒーローが窓の高さを取るので、描いた時点ではまだ画面の外にある
   const [seen, setSeen] = useState(false);
   // クリックでもマスにフォーカスが来るので、パネルはキーボードのフォーカスでだけ出す
   const { isFocusVisible } = useFocusVisible();
+  const { hoverProps: cellsHover } = useHover({
+    onHoverEnd: () => {
+      setHovered(undefined);
+    },
+  });
 
   // 幅はブラウザでしか分からず、今日もブラウザで決めれば日付の変わり目に SSR とずれない
   useEffect(() => {
@@ -173,7 +204,19 @@ export const ActivityLog = ({ index, showRange }: { index?: DigestIndex; showRan
                 setFocused(cell);
               }}
             >
-              <CellFace cell={cell} label={labelOf(cell)} onHover={setHovered} />
+              <CellFace
+                cell={cell}
+                label={labelOf(cell)}
+                onHover={(c) => {
+                  setHovered(c);
+                  setTapped(undefined);
+                  setFocused(undefined);
+                }}
+                onTap={(c) => {
+                  setTapped(c);
+                  setFocused(undefined);
+                }}
+              />
             </GridListItem>
           ))}
         </GridList>
@@ -181,9 +224,8 @@ export const ActivityLog = ({ index, showRange }: { index?: DigestIndex; showRan
     [log, labelOf],
   );
 
-  const pointed = hovered ?? (isFocusVisible ? focused : undefined);
-  // 0 件は色で分かり、出しても日付しか増えない
-  const active = pointed && pointed.count > 0 ? pointed : undefined;
+  // hovered はマス目の隙間でも残るので、後から来たキーボードのフォーカスを優先する
+  const active = isFocusVisible && focused ? focused : (tapped ?? hovered);
   const activeAt = log && active ? log.cells.findIndex((c) => c.date === active.date) : -1;
   const activeWeek = Math.floor(activeAt / 7);
   const edge = view && edgeOf(activeWeek, view.weeks);
@@ -212,6 +254,8 @@ export const ActivityLog = ({ index, showRange }: { index?: DigestIndex; showRan
               <>
                 {/* GridList は既定のフォーカスキーを受けず、Tab で入ると最も古いマスに止まるため、今日へ移す */}
                 <div
+                  {...cellsHover}
+                  ref={cellsRef}
                   className={styles.cells}
                   onFocus={(e) => {
                     const entering = !e.currentTarget.contains(e.relatedTarget);
@@ -241,8 +285,7 @@ export const ActivityLog = ({ index, showRange }: { index?: DigestIndex; showRan
                       <span
                         className={styles.anchor}
                         style={{
-                          gridColumn: activeWeek + 1,
-                          gridRow: (activeAt % 7) + 1,
+                          translate: `calc(${activeWeek} * var(--step)) calc(${activeAt % 7} * var(--step))`,
                         }}
                       >
                         <span className={styles.panel} data-edge={edge}>
