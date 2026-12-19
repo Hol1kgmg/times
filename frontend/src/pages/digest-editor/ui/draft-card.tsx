@@ -77,6 +77,27 @@ interface MenuItem {
   description?: string | null;
 }
 
+const hotItem = (actions: CardActions, link: Link): MenuItem => ({
+  label: link.hot ? "ホットを外す" : "ホットにする",
+  onSelect: () => {
+    actions.toggleHot(link.id);
+  },
+});
+
+const revertItem = (actions: CardActions, id: string): MenuItem => ({
+  label: "変更を戻す",
+  onSelect: () => {
+    actions.revert(id);
+  },
+});
+
+const removeItem = (actions: CardActions, id: string, childCount: number): MenuItem => ({
+  label: "削除",
+  onSelect: () => {
+    actions.remove(id, childCount);
+  },
+});
+
 const Menu = ({ items }: { items: MenuItem[] }) => (
   <MenuTrigger>
     <Button aria-label="メニュー" className={styles.more} data-card-menu="">
@@ -267,18 +288,18 @@ const EditDialog = ({
 
 // 候補を捨てたら、消える動きを見せ終えてから外す
 const SwapTitle = ({
-  alternate,
+  link,
   disabled,
   editable,
   onSwap,
 }: {
-  alternate: Link["alternate"];
+  link: Link;
   disabled: boolean;
   editable: boolean;
   onSwap: (back: boolean) => void;
 }) => {
-  const shown = editable && alternate !== undefined;
-  const back = alternate?.swapped === true;
+  const shown = editable && link.alternate !== undefined;
+  const back = link.swapped === true;
   // 切り替えは transition で遅れて描くので、押した時点の向きを覚えておく
   const [spin, setSpin] = useState({ turns: 0, back: false });
   const [wasShown, setWasShown] = useState(shown);
@@ -333,7 +354,6 @@ const LinkRow = ({
   link,
   hot = false,
   suggested = false,
-  registered,
   repost = false,
   firstPublishedOn,
   converted = false,
@@ -344,13 +364,12 @@ const LinkRow = ({
   handle,
   action,
   menu,
-  swap,
-  onEdit,
+  actions,
+  editable,
 }: {
   link: Link;
   hot?: boolean;
   suggested?: boolean;
-  registered: boolean;
   repost?: boolean;
   firstPublishedOn?: string;
   converted?: boolean;
@@ -361,11 +380,12 @@ const LinkRow = ({
   handle?: ReactNode;
   action?: ReactNode;
   menu: MenuItem[];
-  swap: { disabled: boolean; onSwap: (back: boolean) => void };
-  // 再掲載は元の記事を書き換えないので、渡さず「編集」を出さない
-  onEdit?: (next: LinkEdit) => Rejected | null;
+  actions: CardActions;
+  // 再掲載は元の記事を書き換えないので、「編集」と切り替えを出さない
+  editable: boolean;
 }) => {
   const [editing, setEditing] = useState(false);
+  const registered = actions.registered.has(link.url);
   const host = new URL(link.url).hostname;
   const { show, dismissed, card } = useLinkPreview({
     url: link.url,
@@ -398,8 +418,8 @@ const LinkRow = ({
       <ViewTransition
         default="none"
         update={{
-          "title-switch": styles.titleSwitch,
-          "title-switch-back": styles.titleSwitchBack,
+          [`title-switch:${link.id}`]: styles.titleSwitch,
+          [`title-switch-back:${link.id}`]: styles.titleSwitchBack,
           default: "none",
         }}
       >
@@ -437,30 +457,37 @@ const LinkRow = ({
           <LinkMeta {...meta} repost={false} />
         </SlimText>
       )}
-      <SwapTitle {...swap} alternate={link.alternate} editable={onEdit !== undefined} />
+      <SwapTitle
+        disabled={actions.submitting}
+        editable={editable}
+        link={link}
+        onSwap={(back) => {
+          actions.swapTitle(link.id, back);
+        }}
+      />
       {action}
       <Menu
         items={[
-          ...(onEdit === undefined
-            ? []
-            : [
+          ...(editable
+            ? [
                 {
                   label: "編集",
                   onSelect: () => {
                     setEditing(true);
                   },
                 },
-              ]),
+              ]
+            : []),
           ...menu,
         ]}
       />
-      {editing && onEdit !== undefined && (
+      {editing && (
         <EditDialog
           link={link}
           onClose={() => {
             setEditing(false);
           }}
-          onEdit={onEdit}
+          onEdit={(next) => actions.edit(link.id, next)}
         />
       )}
     </div>
@@ -512,21 +539,11 @@ export const DraftCard = ({
     data: { title: draft.title === "" ? new URL(draft.url).hostname : draft.title, box },
   });
   const last = draft.children.length - 1;
-  const remove = {
-    label: "削除",
-    onSelect: () => {
-      actions.remove(draft.id, draft.children.length);
-    },
-  };
+  const remove = removeItem(actions, draft.id, draft.children.length);
   const menuOf = (): MenuItem[] => {
     if (draft.repost === undefined) {
       return [
-        {
-          label: draft.hot ? "ホットを外す" : "ホットにする",
-          onSelect: () => {
-            actions.toggleHot(draft.id);
-          },
-        },
+        hotItem(actions, draft),
         {
           label: "上の記事の関連記事にする",
           disabled: !actions.canMakeChild(draft.id),
@@ -541,12 +558,7 @@ export const DraftCard = ({
             actions.startLink(draft.id);
           },
         },
-        {
-          label: "変更を戻す",
-          onSelect: () => {
-            actions.revert(draft.id);
-          },
-        },
+        revertItem(actions, draft.id),
         remove,
       ];
     }
@@ -635,7 +647,9 @@ export const DraftCard = ({
             </span>
           )
         }
+        actions={actions}
         converted={actions.converted.has(draft.url)}
+        editable={draft.repost === undefined}
         firstPublishedOn={draft.repost?.firstPublishedOn}
         handle={
           <button ref={handleRef} aria-label="並べ替え" className={styles.handle} type="button">
@@ -647,34 +661,23 @@ export const DraftCard = ({
         link={draft}
         menu={menuOf()}
         note={categoryNote(draft, box, draft.repost !== undefined)}
-        registered={actions.registered.has(draft.url)}
         repost={draft.repost !== undefined}
         slim={draft.repost?.listed === false ? { ghost: isGhost(draft) } : undefined}
         suggested={draft.suggested}
-        swap={{
-          disabled: actions.submitting,
-          onSwap: (back) => {
-            actions.swapTitle(draft.id, back);
-          },
-        }}
         unavailable={actions.unavailable.has(draft.url)}
-        onEdit={draft.repost === undefined ? (next) => actions.edit(draft.id, next) : undefined}
       />
       {draft.children.length > 0 && (
         <ul className={styles.children}>
           {draft.children.map((child, i) => (
             <li key={child.id} data-draft-id={child.id}>
               <LinkRow
+                actions={actions}
+                editable={child.repostChild !== true}
                 hidden={child.hidden === true}
                 hot={child.hot}
                 link={child}
                 menu={[
-                  {
-                    label: child.hot ? "ホットを外す" : "ホットにする",
-                    onSelect: () => {
-                      actions.toggleHot(child.id);
-                    },
-                  },
+                  hotItem(actions, child),
                   {
                     label: "上へ",
                     disabled: i === 0,
@@ -700,32 +703,12 @@ export const DraftCard = ({
                             actions.unmakeChild(draft.id, child.id);
                           },
                         },
-                        {
-                          label: "変更を戻す",
-                          onSelect: () => {
-                            actions.revert(child.id);
-                          },
-                        },
+                        revertItem(actions, child.id),
                       ]),
-                  {
-                    label: "削除",
-                    onSelect: () => {
-                      actions.remove(child.id, 0);
-                    },
-                  },
+                  removeItem(actions, child.id, 0),
                 ]}
                 note={categoryNote(child, box, child.repostChild === true)}
-                registered={actions.registered.has(child.url)}
                 repost={child.repostChild === true}
-                swap={{
-                  disabled: actions.submitting,
-                  onSwap: (back) => {
-                    actions.swapTitle(child.id, back);
-                  },
-                }}
-                onEdit={
-                  child.repostChild === true ? undefined : (next) => actions.edit(child.id, next)
-                }
               />
             </li>
           ))}

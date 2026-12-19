@@ -4,6 +4,7 @@ import {
   addTransitionType,
   startTransition,
   useEffect,
+  useCallback,
   useId,
   useReducer,
   useRef,
@@ -24,7 +25,6 @@ import {
   canLink,
   canMakeChild,
   boxOf,
-  convertToReposts,
   draftCount,
   editLink,
   emptyBoard,
@@ -37,7 +37,6 @@ import {
   moveChild,
   pinReposts,
   remove,
-  restoreHidden,
   revert,
   swapTitle,
   setListed,
@@ -52,7 +51,8 @@ import {
 } from "../model/board";
 import type { Blocker, Board, BoxId, Rejected } from "../model/board";
 import { useArticleTools } from "../model/article-tools";
-import { rowRejectionOf } from "../model/row-rejection";
+import { saveRejectionOf } from "../model/row-rejection";
+import type { DateRejection } from "../model/row-rejection";
 import { AiSortingStatus } from "./ai-sorting-status";
 import { BoardDragDrop } from "./board-drag-drop";
 import { Box } from "./box";
@@ -96,6 +96,8 @@ const focusOn = (to: { draft: string } | { box: BoxId } | null, scroll = false) 
   });
 };
 
+const rejectedOf = (next: Board | Rejected) => (typeof next === "string" ? next : null);
+
 const blockerText = (b: Blocker) => {
   switch (b.kind) {
     case "empty": {
@@ -111,24 +113,6 @@ const blockerText = (b: Blocker) => {
       return b satisfies never;
     }
   }
-};
-
-const dateErrorText = {
-  "digest-already-exists": "その日の Digest は登録済みです。日付を変えてください",
-  "future-publish": "未来の日付は公開できません。日付を直すか、下書きで保存してください",
-} as const;
-
-// どの行かは行の印で示すので、トーストは直し方だけを伝える
-const rejectionText = (
-  reason: "url-already-registered" | "repost-unavailable",
-  leftToRemove: boolean,
-) => {
-  if (reason === "repost-unavailable") {
-    return "再掲載できない記事が含まれてます。印の付いた記事を削除してください";
-  }
-  return leftToRemove
-    ? "登録済みの記事が含まれてます。印の付いた記事を削除してください"
-    : "登録済みの記事を再掲載に切り替えました。確かめてから保存してください";
 };
 
 interface FormProps<S extends DigestStatus> {
@@ -161,13 +145,17 @@ const DigestForm = <S extends DigestStatus>({
   const entryDate = editedDate ?? initialDate ?? defaultDate;
   // ドラッグ・削除・エージェントのどれで動いても、子のない再掲載を元のカテゴリに留める。
   // ドラッグの途中で戻すと dnd-kit の並びとずれるので、途中の並びだけはそのまま置き、終わりで戻す
-  const [board, setBoard] = useReducer(
-    (b: Board, next: SetStateAction<Board> | { dragging: Board }) =>
-      typeof next !== "function" && "dragging" in next
-        ? next.dragging
-        : pinReposts(typeof next === "function" ? next(b) : next),
-    initialBoard,
-  );
+  const [board, show] = useReducer((_: Board, next: Board) => next, initialBoard);
+  // updater を描画まで遅らせると、当てた結果 (断られたか) を呼んだ側が知れないので、その場で当てる
+  const latest = useRef(initialBoard);
+  const setBoard = useCallback((action: SetStateAction<Board> | { dragging: Board }) => {
+    if (typeof action === "function") {
+      latest.current = pinReposts(action(latest.current));
+    } else {
+      latest.current = "dragging" in action ? action.dragging : pinReposts(action);
+    }
+    show(latest.current);
+  }, []);
   // URL を続けて足すと推定が重なるので、件数で持つ
   const [suggesting, setSuggesting] = useState(0);
   // エージェントは取得の途中でも続けて足せるので、件数で持つ
@@ -182,7 +170,7 @@ const DigestForm = <S extends DigestStatus>({
   // 日付で断られた理由。日付を変えれば印も消える
   const [dateRejection, setDateRejection] = useState<{
     entryDate: string;
-    reason: "digest-already-exists" | "future-publish";
+    reason: DateRejection;
   }>();
   const [previewing, setPreviewing] = useState(false);
   const [linking, setLinking] = useState<string>();
@@ -221,12 +209,13 @@ const DigestForm = <S extends DigestStatus>({
   // 選んだ後もピッカーはフェードアウトの間開いていて、閉じきる前に移しても中へ引き戻される
   const afterPick = useRef<() => void>(undefined);
 
-  const apply = (next: Board | Rejected): Rejected | null => {
+  const update = (f: (b: Board) => Board | Rejected): Board | Rejected => {
+    const next = f(latest.current);
     if (typeof next === "string") {
       return next;
     }
     setBoard(next);
-    return null;
+    return latest.current;
   };
 
   const actions: CardActions = {
@@ -235,57 +224,61 @@ const DigestForm = <S extends DigestStatus>({
     registered,
     converted,
     unavailable,
-    edit: (id, next) => apply(editLink(board, id, next)),
+    edit: (id, next) => rejectedOf(update((b) => editLink(b, id, next))),
     revert: (id) => {
-      setBoard(revert(board, id));
+      update((b) => revert(b, id));
     },
     swapTitle: (id, back) => {
       startTransition(() => {
-        addTransitionType(back ? "title-switch-back" : "title-switch");
-        setBoard((b) => swapTitle(b, id));
+        const type = back ? "title-switch-back" : "title-switch";
+        addTransitionType(type);
+        // type は遷移全体に付くので、押した行だけ滑らせるには行の id を足す
+        addTransitionType(`${type}:${id}`);
+        update((b) => swapTitle(b, id));
       });
     },
     toggleHot: (id) => {
-      setBoard(toggleHot(board, id));
+      update((b) => toggleHot(b, id));
     },
     remove: (id, childCount) => {
       const message = `関連記事 ${childCount} 件も消えます。削除しますか？`;
       // oxlint-disable-next-line eslint/no-alert -- 上の useBlocker と同じ理由
       if (childCount === 0 || window.confirm(message)) {
-        const next = remove(board, id);
-        setBoard(next);
-        focusOn(successorOf(board, next, id));
+        const next = update((b) => remove(b, id));
+        if (typeof next !== "string") {
+          focusOn(successorOf(board, next, id));
+        }
       }
     },
     canMakeChild: (id) => canMakeChild(board, id),
     makeChild: (id) => {
-      setBoard(makeChild(board, id));
+      update((b) => makeChild(b, id));
       focusOn({ draft: id });
     },
     unmakeChild: (parentId, childId) => {
-      if (apply(unmakeChild(board, parentId, childId)) === null) {
+      if (rejectedOf(update((b) => unmakeChild(b, parentId, childId))) === null) {
         focusOn({ draft: childId });
       }
     },
     moveChild: (parentId, childId, step) => {
-      setBoard(moveChild(board, parentId, childId, step));
+      update((b) => moveChild(b, parentId, childId, step));
     },
     unhide: (id) => {
-      setBoard(unhide(board, id));
+      update((b) => unhide(b, id));
     },
     canLink: (id) => entryDate !== "" && canLink(board, id),
     startLink: setLinking,
     unlink: (id) => {
-      const next = unlinkParent(board, id);
+      const next = update((b) => unlinkParent(b, id));
       if (typeof next !== "string") {
-        setBoard(next);
         focusOn(successorOf(board, next, id));
       }
     },
     setListed: (id, listed) => {
-      const next = pinReposts(setListed(board, id, listed));
-      setBoard(next);
-      follow(next, id);
+      const next = update((b) => setListed(b, id, listed));
+      if (typeof next !== "string") {
+        follow(next, id);
+      }
     },
   };
 
@@ -299,27 +292,17 @@ const DigestForm = <S extends DigestStatus>({
         toast.success(`${submitLabel}しました`);
         return;
       }
-      // 日付で断られたときは URL を確かめる前に止まっているので、前の行の印を残す
-      if ("duplicateUrls" in rejected) {
-        const repostable = rejected.reason === "url-already-registered" ? rejected.repostable : [];
-        setRowRejection(rowRejectionOf(rejected));
-        // 自動では保存し直さず、切り替えた行を見てから保存してもらう
-        setBoard((b) => convertToReposts(b, repostable));
-        toast.error(
-          rejectionText(rejected.reason, repostable.length < rejected.duplicateUrls.length),
-        );
+      const { message, rows, board: fix, date } = saveRejectionOf(rejected, initialBoard);
+      if (rows !== undefined) {
+        setRowRejection(rows);
       }
-      if (rejected.reason === "parent-has-children") {
-        // 自動では保存し直さず、戻した行を見てから保存してもらう
-        setBoard((b) => restoreHidden(b, rejected.hideable, initialBoard));
-        toast.error(
-          "子がほかの日にいる記事は外せないので、隠した行に戻しました。確かめてから保存してください",
-        );
+      if (fix !== undefined) {
+        setBoard(fix);
       }
-      if (rejected.reason === "digest-already-exists" || rejected.reason === "future-publish") {
-        setDateRejection({ entryDate: entry.entryDate, reason: rejected.reason });
-        toast.error(dateErrorText[rejected.reason]);
+      if (date !== undefined) {
+        setDateRejection({ entryDate: entry.entryDate, reason: date });
       }
+      toast.error(message);
       setSubmitting(false);
     } catch (error) {
       toast.error(failureMessage(error, submitLabel));
@@ -399,12 +382,11 @@ const DigestForm = <S extends DigestStatus>({
           }}
           onPick={(c) => {
             const parentId = crypto.randomUUID();
-            const link = (b: Board) => linkToParent(b, linking, c, parentId);
-            // 開いている間にエージェントが変えたボードを、開いたときのボードで上書きしない
-            setBoard(link);
-            const next = pinReposts(link(board));
+            const next = update((b) => linkToParent(b, linking, c, parentId));
             afterPick.current = () => {
-              follow(next, linking);
+              if (typeof next !== "string") {
+                follow(next, linking);
+              }
             };
           }}
         />
@@ -426,11 +408,10 @@ const DigestForm = <S extends DigestStatus>({
       >
         <div className={styles.collect}>
           <UrlAddForm
-            adding={adding}
-            board={board}
             setAdding={setAddingCount}
             setBoard={setBoard}
             setSuggesting={setSuggesting}
+            update={update}
           />
           <RepostAdd
             atLimit={actions.atLimit}
@@ -438,8 +419,7 @@ const DigestForm = <S extends DigestStatus>({
             entryDate={entryDate}
             onPick={(c) => {
               const id = crypto.randomUUID();
-              // 開いている間に推定・取得・エージェントが変えたボードを、開いたときのボードで上書きしない
-              setBoard((b) => addRepost(b, c, id));
+              update((b) => addRepost(b, c, id));
             }}
           />
           {renderBox(UNSORTED)}

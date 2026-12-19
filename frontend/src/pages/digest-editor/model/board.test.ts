@@ -48,9 +48,13 @@ const link = (id: string, title = `title ${id}`): Link => ({
   id,
   url: `https://example.com/${id}`,
   title,
-  initial: { url: `https://example.com/${id}`, title },
+  initialUrl: `https://example.com/${id}`,
+  source: { title, translation: null },
   translated: false,
   hot: false,
+});
+const loaded = (title: string, translation: string | null = null) => ({
+  source: { title, translation },
 });
 const draft = (id: string, extra: Partial<Draft> = {}): Draft => ({
   ...link(id),
@@ -65,6 +69,7 @@ const ok = (b: Board | string): Board => {
   }
   return b;
 };
+const added = ok(addDraft(emptyBoard(), "https://example.com/a", "a"));
 
 describe("集める", () => {
   it("drops tracking parameters from an added URL", () => {
@@ -87,13 +92,13 @@ describe("集める", () => {
 
   it("rejects a URL already used by an article or a related article", () => {
     const b = board({ その他: [draft("a", { children: [link("b")] })] });
-    expect(addDraft(b, "https://example.com/a", "x", "t", null)).toBe("duplicate");
-    expect(addDraft(b, "https://example.com/b", "x", "t", null)).toBe("duplicate");
+    expect(addDraft(b, "https://example.com/a", "x")).toBe("duplicate");
+    expect(addDraft(b, "https://example.com/b", "x")).toBe("duplicate");
   });
 
   it("rejects the 101st article", () => {
     const b = board({ その他: Array.from({ length: 100 }, (_, i) => draft(String(i))) });
-    expect(addDraft(b, "https://example.com/new", "x", "t", null)).toBe("limit");
+    expect(addDraft(b, "https://example.com/new", "x")).toBe("limit");
   });
 });
 
@@ -663,37 +668,36 @@ describe("エージェントの更新", () => {
   });
 
   it("keeps a title entered while the fetch was in flight", () => {
-    const empty = ok(addDraft(emptyBoard(), "https://example.com/a", "a", "", null));
-    const b = fillTitle(updateDraft(empty, "a", { title: "手入力" }), "a", "取得", null);
+    const empty = ok(addDraft(emptyBoard(), "https://example.com/a", "a"));
+    const b = fillTitle(updateDraft(empty, "a", { title: "手入力" }), "a", loaded("取得"));
     expect(b[UNSORTED][0]?.title).toBe("手入力");
   });
 });
 
 describe("タイトルの自動翻訳", () => {
   it("shows the translated title and keeps the fetched title for reverting", () => {
-    const b = ok(addDraft(emptyBoard(), "https://example.com/a", "a", "title a", "訳"));
+    const b = fillTitle(added, "a", loaded("title a", "訳"));
     expect(b[UNSORTED][0]).toMatchObject({
       title: "訳",
       translated: true,
-      initial: { title: "title a" },
+      source: { title: "title a" },
     });
   });
 });
 
 describe("タイトルの候補の切り替え", () => {
-  const withAlternate = ok(
-    addDraft(emptyBoard(), "https://example.com/a", "a", "title", "訳", {
-      title: "alt",
-      translation: "候補の訳",
-    }),
-  );
+  const withAlternate = fillTitle(added, "a", {
+    source: { title: "title", translation: "訳" },
+    alternate: { title: "alt", translation: "候補の訳" },
+  });
 
   it("swaps the shown title with the alternative, keeping originals for reverting", () => {
     expect(swapTitle(withAlternate, "a")[UNSORTED][0]).toMatchObject({
       title: "候補の訳",
-      initial: { url: "https://example.com/a", title: "alt" },
+      source: { title: "alt", translation: "候補の訳" },
       translated: true,
-      alternate: { title: "title", translation: "訳", swapped: true },
+      alternate: { title: "title", translation: "訳" },
+      swapped: true,
     });
   });
 

@@ -1,4 +1,4 @@
-import type { Link } from "./board";
+import type { Loaded } from "./board";
 import { rethrowSessionExpired } from "./rethrow-session-expired";
 
 type Translate = (title: string) => Promise<string | null>;
@@ -20,13 +20,13 @@ export const translateTitles = async (
   title: string,
   altTitle: string | null,
   translate: Translate,
-): Promise<{ translation: string | null; alternate: Link["alternate"] }> => {
+): Promise<Loaded> => {
   const [translation, altTranslation] = await Promise.all([
     orUntranslated(title, translate),
     altTitle === null ? null : orUntranslated(altTitle, translate),
   ]);
   return {
-    translation,
-    alternate: altTitle === null ? undefined : { title: altTitle, translation: altTranslation },
+    source: { title, translation },
+    ...(altTitle !== null && { alternate: { title: altTitle, translation: altTranslation } }),
   };
 };

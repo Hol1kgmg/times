@@ -10,10 +10,10 @@ import {
   addUntitled,
   describeBoard,
   pinReposts,
-  fillTitle,
   MAX_DRAFTS,
   rejectUpdate,
   stripTracking,
+  emptyTitle,
   updateDraft,
 } from "./board";
 import type { Board, UpdateRejected } from "./board";
@@ -71,11 +71,11 @@ interface Props {
 
 // adr/frontend/0014
 export const useArticleTools = ({ board, setBoard, setSuggesting, setAdding }: Props) => {
-  const { load, settle } = useAddUrl(setBoard, setSuggesting);
+  const { fill, settle } = useAddUrl(setBoard, setSuggesting);
   // board が変わるたびに登録し直すと、呼ばれている途中のツールまで外れる
-  const latest = useRef({ board, load, settle });
+  const latest = useRef({ board, fill, settle });
   useEffect(() => {
-    latest.current = { board, load, settle };
+    latest.current = { board, fill, settle };
   });
   useEffect(() => {
     const controller = new AbortController();
@@ -105,12 +105,8 @@ export const useArticleTools = ({ board, setBoard, setSuggesting, setAdding }: P
           };
           const loaded = await Promise.all(
             accepted.map(async ({ id, url }) => {
-              const { title, translation, alternate } = await orExpired(latest.current.load(url), {
-                title: "",
-                translation: null,
-                alternate: undefined,
-              });
-              setBoard((b) => fillTitle(b, id, title, translation, alternate));
+              const fetched = await orExpired(latest.current.fill(id, url), emptyTitle);
+              const { title, translation } = fetched.source;
               const shown = translation ?? title;
               return {
                 line: `- ${id}: ${url} / ${shown === "" ? "タイトルを取れませんでした" : shown}`,
