@@ -269,13 +269,15 @@ const EditDialog = ({
 const SwapTitle = ({
   alternate,
   disabled,
+  editable,
   onSwap,
 }: {
   alternate: Link["alternate"];
   disabled: boolean;
+  editable: boolean;
   onSwap: (back: boolean) => void;
 }) => {
-  const shown = alternate !== undefined;
+  const shown = editable && alternate !== undefined;
   const back = alternate?.swapped === true;
   // 切り替えは transition で遅れて描くので、押した時点の向きを覚えておく
   const [spin, setSpin] = useState({ turns: 0, back: false });
@@ -435,7 +437,7 @@ const LinkRow = ({
           <LinkMeta {...meta} repost={false} />
         </SlimText>
       )}
-      <SwapTitle {...swap} alternate={link.alternate} />
+      <SwapTitle {...swap} alternate={link.alternate} editable={onEdit !== undefined} />
       {action}
       <Menu
         items={[

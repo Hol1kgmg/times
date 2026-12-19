@@ -79,7 +79,10 @@ const withoutSiteName = (pageTitle: string, siteName: string | null) =>
     ? pageTitle
     : pageTitle
         .replace(
-          new RegExp(String.raw`(?:^|\s*[-|\u2013\u2014:])\s*${escapeRegExp(siteName)}\s*$`, "u"),
+          new RegExp(
+            String.raw`(?:^|\s*[-|\u2013\u2014:\uff5c\uff1a\u30fb\u00b7\u2022])\s*${escapeRegExp(siteName)}\s*$`,
+            "u",
+          ),
           "",
         )
         .trim();

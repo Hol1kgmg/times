@@ -58,6 +58,7 @@ describe(parseLinkPreview, () => {
     expect(
       parseLinkPreview(`<title> 記事名  |サイト名 </title>${site}`, page)?.altTitle,
     ).toBeNull();
+    expect(parseLinkPreview(`<title>記事名｜サイト名</title>${site}`, page)?.altTitle).toBeNull();
   });
 
   it("offers no alternative when the page title is only the site name", () => {

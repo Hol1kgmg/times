@@ -738,6 +738,7 @@ export const convertToReposts = (board: Board, repostable: readonly Repostable[]
         : {
             ...d,
             title: r.title,
+            alternate: undefined,
             hot: false,
             category: r.category,
             repost: { category: r.category, firstPublishedOn: r.firstPublishedOn, listed: true },
