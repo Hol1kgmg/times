@@ -36,19 +36,21 @@ describe(activityCells, () => {
     expect(total).toStrictEqual({ days: 0, articles: 0 });
   });
 
-  it("maps article counts to levels relative to the busiest day, keeping one article above zero", () => {
+  it("maps article counts to quartiles of days with articles, so one busy day does not fade the rest", () => {
     const { cells } = activityCells(
       index(
         [
           ["2026-12-16", 40],
-          ["2026-12-15", 1],
+          ["2026-12-15", 3],
+          ["2026-12-14", 2],
+          ["2026-12-13", 1],
         ],
         "2026-12-01",
       ),
       today,
       1,
     );
-    expect(cells.map((c) => c.level)).toStrictEqual([0, 0, 1, 4]);
+    expect(cells.map((c) => c.level)).toStrictEqual([1, 2, 3, 4]);
   });
 
   it("marks only days from the public timeline's start to the latest published day as in range", () => {

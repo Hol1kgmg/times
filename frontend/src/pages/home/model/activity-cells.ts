@@ -14,6 +14,10 @@ export interface ActivityCell {
 
 const levels = [1, 2, 3, 4] as const;
 
+// 最大で割ると突出した 1 日のほかが全部薄くなるので、記事のある日の四分位で分ける
+const levelOf = (count: number, quartiles: number[]): ActivityLevel =>
+  count === 0 ? 0 : (levels[quartiles.filter((q) => count > q).length] ?? 4);
+
 export const activityCells = (index: DigestIndex, today: string, weeks: number) => {
   const end = Temporal.PlainDate.from(today);
   const start = end.subtract({ days: (end.dayOfWeek % 7) + (weeks - 1) * 7 });
@@ -21,7 +25,11 @@ export const activityCells = (index: DigestIndex, today: string, weeks: number) 
   const dates = Array.from({ length: start.until(end).days + 1 }, (_, i) =>
     start.add({ days: i }).toString(),
   );
-  const max = Math.max(0, ...dates.map((date) => counts.get(date) ?? 0));
+  const sorted = dates
+    .map((date) => counts.get(date) ?? 0)
+    .filter((count) => count > 0)
+    .toSorted((a, b) => a - b);
+  const quartiles = [0.25, 0.5, 0.75].map((p) => sorted[Math.ceil(p * sorted.length) - 1] ?? 0);
   // backend の範囲は最新の公開日から数えるので、更新が途切れた後の日は範囲に入れない
   const latest = index.digests[0]?.entryDate;
   const cells = dates.map((date): ActivityCell => {
@@ -29,7 +37,7 @@ export const activityCells = (index: DigestIndex, today: string, weeks: number) 
     return {
       date,
       count,
-      level: count === 0 ? 0 : (levels[Math.ceil((count / max) * 4) - 1] ?? 4),
+      level: levelOf(count, quartiles),
       inRange:
         index.since !== undefined && latest !== undefined && date >= index.since && date <= latest,
     };

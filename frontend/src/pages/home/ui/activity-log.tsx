@@ -5,6 +5,7 @@ import { GridList, GridListItem } from "react-aria-components";
 // 既定の入口は実行環境の Temporal を優先し、Workers が壊れた Temporal を出した障害 (2026-07) を踏む
 import { Temporal } from "temporal-polyfill/implementation";
 import type { DigestIndex } from "#/shared/api/schemas";
+import { formatEntryDate } from "#/shared/lib/entry-date";
 import { useHovered } from "#/shared/lib/use-hovered";
 import { activityCells, cellLabel, cellSummary } from "../model/activity-cells";
 import type { ActivityCell } from "../model/activity-cells";
@@ -14,17 +15,12 @@ import styles from "./activity-log.module.css";
 const GAP_PX = 4;
 const WEEK_PX = 16;
 const MAX_WEEKS = 53;
-// パネルの半分 (約 50px) が余白 (--space-4) を越えてはみ出す端の列の数
+// パネルの半分 (約 60px) が余白 (--space-4) を越えてはみ出す端の列の数
 const EDGE_WEEKS = 3;
 const levels = [0, 1, 2, 3, 4] as const;
-// 週の数は幅を測るまで分からないので、入りきらない古い週を左で切る
-const placeholder = (
-  <div aria-hidden="true" className={styles.placeholder}>
-    {Array.from({ length: MAX_WEEKS * 7 }, (_, i) => (
-      <span key={i} className={styles.cell} />
-    ))}
-  </div>
-);
+// activity-log.module.css の reveal の長さと、週ごとにずらす間隔
+const REVEAL_MS = 200;
+const REVEAL_STEP_MS = 10;
 
 const edgeOf = (week: number, weeks: number) => {
   if (week < EDGE_WEEKS) {
@@ -110,6 +106,8 @@ export const ActivityLog = ({ index, showRange }: { index: DigestIndex; showRang
   const [view, setView] = useState<{ today: string; weeks: number }>();
   const [hovered, setHovered] = useState<ActivityCell>();
   const [focused, setFocused] = useState<ActivityCell>();
+  // ヒーローが窓の高さを取るので、描いた時点ではまだ画面の外にある
+  const [seen, setSeen] = useState(false);
   // クリックでもマスにフォーカスが来るので、パネルはキーボードのフォーカスでだけ出す
   const { isFocusVisible } = useFocusVisible();
 
@@ -121,11 +119,22 @@ export const ActivityLog = ({ index, showRange }: { index: DigestIndex; showRang
       const weeks = Math.floor((width + GAP_PX) / WEEK_PX);
       setView({ today, weeks: Math.min(MAX_WEEKS, Math.max(1, weeks)) });
     });
+    const visibility = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setSeen(true);
+          visibility.disconnect();
+        }
+      },
+      { threshold: 0.5 },
+    );
     if (ref.current) {
       observer.observe(ref.current);
+      visibility.observe(ref.current);
     }
     return () => {
       observer.disconnect();
+      visibility.disconnect();
     };
   }, []);
 
@@ -146,12 +155,13 @@ export const ActivityLog = ({ index, showRange }: { index: DigestIndex; showRang
           layout="grid"
           orientation="horizontal"
         >
-          {log.cells.map((cell) => (
+          {log.cells.map((cell, i) => (
             <GridListItem
               key={cell.date}
               className={styles.cell}
               data-level={cell.level}
               id={cell.date}
+              style={{ animationDelay: `${Math.floor(i / 7) * REVEAL_STEP_MS}ms` }}
               textValue={labelOf(cell)}
               onBlur={() => {
                 setFocused(undefined);
@@ -177,6 +187,8 @@ export const ActivityLog = ({ index, showRange }: { index: DigestIndex; showRang
   const activeAt = log && active ? log.cells.findIndex((c) => c.date === active.date) : -1;
   const activeWeek = Math.floor(activeAt / 7);
   const edge = view && edgeOf(activeWeek, view.weeks);
+  // マスが出そろう前に枠だけ浮くと、どこを囲んでいるか分からない
+  const rangeDelay = view ? (view.weeks - 1) * REVEAL_STEP_MS + REVEAL_MS : 0;
 
   return (
     <section
@@ -184,6 +196,7 @@ export const ActivityLog = ({ index, showRange }: { index: DigestIndex; showRang
       aria-busy={log === undefined}
       aria-labelledby="activity-log-heading"
       className={styles.log}
+      data-seen={seen ? "" : undefined}
     >
       <div className={styles.inner}>
         <h2 className={styles.heading} id="activity-log-heading">
@@ -193,9 +206,7 @@ export const ActivityLog = ({ index, showRange }: { index: DigestIndex; showRang
           <div aria-hidden="true" className={styles.months}>
             {log && monthMarks(log.cells).map((month, i) => <span key={i}>{month}</span>)}
           </div>
-          {/* GridList に入れ替わる間も同じマスを見せるため、描いた後も下に敷いたままにする */}
           <div className={styles.stage}>
-            {placeholder}
             {log === undefined && <span aria-hidden="true" className={styles.spinner} />}
             {log && (
               <>
@@ -219,7 +230,7 @@ export const ActivityLog = ({ index, showRange }: { index: DigestIndex; showRang
                         data-after-head={head === true ? "" : undefined}
                         data-before-tail={tail === true ? "" : undefined}
                         data-part={part}
-                        style={style}
+                        style={{ ...style, animationDelay: `${rangeDelay}ms` }}
                       />
                     ))}
                   </div>
@@ -235,7 +246,11 @@ export const ActivityLog = ({ index, showRange }: { index: DigestIndex; showRang
                         }}
                       >
                         <span className={styles.panel} data-edge={edge}>
-                          {cellSummary(active)}
+                          <span className={styles.panelDate}>{formatEntryDate(active.date)}</span>
+                          <span className={styles.panelRow}>
+                            載せた記事
+                            <span className={styles.panelCount}>{active.count} 件</span>
+                          </span>
                         </span>
                       </span>
                     )}
