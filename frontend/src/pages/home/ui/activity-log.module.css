@@ -215,14 +215,13 @@
   transition: translate 0.2s ease-out;
 }
 
-/* ホバーできない環境ではタップのフォーカスで出さず、下の合計だけにする */
 .panel {
   composes: t-meta from global;
   position: absolute;
   bottom: calc(100% + var(--space-half));
   left: 50%;
   z-index: var(--z-preview);
-  display: none;
+  display: flex;
   flex-direction: column;
   gap: var(--space-half);
   padding: var(--space-1) var(--space-2);
@@ -267,10 +266,4 @@
 
 .panelCount {
   font-weight: 600;
-}
-
-@media (--hover) {
-  .panel {
-    display: flex;
-  }
 }

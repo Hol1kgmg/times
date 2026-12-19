@@ -82,10 +82,12 @@ const CellFace = ({
   cell,
   label,
   onHover,
+  onTap,
 }: {
   cell: ActivityCell;
   label: string;
   onHover: (cell: ActivityCell) => void;
+  onTap: (cell: ActivityCell) => void;
 }) => {
   // 離れたときは消さず、マス目の外へ出たときに消す。隙間で消えて出し直すとちらつく
   const hovered = useHovered({
@@ -94,7 +96,16 @@ const CellFace = ({
     },
   });
   return (
-    <span {...hovered} className={styles.face}>
+    <span
+      {...hovered}
+      className={styles.face}
+      // スクロールのドラッグは pointercancel で終わるので、ここに来るのはタップだけ
+      onPointerUp={(e) => {
+        if (e.pointerType !== "mouse") {
+          onTap(cell);
+        }
+      }}
+    >
       <span className="sr-only">{label}</span>
     </span>
   );
@@ -107,6 +118,20 @@ export const ActivityLog = ({ index, showRange }: { index?: DigestIndex; showRan
   const [view, setView] = useState<{ today: string; weeks: number }>();
   const [hovered, setHovered] = useState<ActivityCell>();
   const [focused, setFocused] = useState<ActivityCell>();
+  const [tapped, setTapped] = useState<ActivityCell>();
+  const cellsRef = useRef<HTMLDivElement>(null);
+  // blur も useInteractOutside (click) も、iOS Safari では押せない所のタップで届かない
+  useEffect(() => {
+    const close = (e: PointerEvent) => {
+      if (!(e.target instanceof Node && cellsRef.current?.contains(e.target) === true)) {
+        setTapped(undefined);
+      }
+    };
+    document.addEventListener("pointerdown", close, true);
+    return () => {
+      document.removeEventListener("pointerdown", close, true);
+    };
+  }, []);
   // ヒーローが窓の高さを取るので、描いた時点ではまだ画面の外にある
   const [seen, setSeen] = useState(false);
   // クリックでもマスにフォーカスが来るので、パネルはキーボードのフォーカスでだけ出す
@@ -184,6 +209,11 @@ export const ActivityLog = ({ index, showRange }: { index?: DigestIndex; showRan
                 label={labelOf(cell)}
                 onHover={(c) => {
                   setHovered(c);
+                  setTapped(undefined);
+                  setFocused(undefined);
+                }}
+                onTap={(c) => {
+                  setTapped(c);
                   setFocused(undefined);
                 }}
               />
@@ -195,7 +225,7 @@ export const ActivityLog = ({ index, showRange }: { index?: DigestIndex; showRan
   );
 
   // hovered はマス目の隙間でも残るので、後から来たキーボードのフォーカスを優先する
-  const active = isFocusVisible && focused ? focused : hovered;
+  const active = isFocusVisible && focused ? focused : (tapped ?? hovered);
   const activeAt = log && active ? log.cells.findIndex((c) => c.date === active.date) : -1;
   const activeWeek = Math.floor(activeAt / 7);
   const edge = view && edgeOf(activeWeek, view.weeks);
@@ -225,6 +255,7 @@ export const ActivityLog = ({ index, showRange }: { index?: DigestIndex; showRan
                 {/* GridList は既定のフォーカスキーを受けず、Tab で入ると最も古いマスに止まるため、今日へ移す */}
                 <div
                   {...cellsHover}
+                  ref={cellsRef}
                   className={styles.cells}
                   onFocus={(e) => {
                     const entering = !e.currentTarget.contains(e.relatedTarget);
