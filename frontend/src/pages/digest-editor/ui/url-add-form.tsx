@@ -8,9 +8,8 @@ import { clipboardIcon } from "#/shared/ui/icons/clipboard";
 import { LineIcon } from "#/shared/ui/icons/line-icon";
 import { toast } from "#/shared/ui/toast";
 import { rejectedText, useAddUrl } from "../model/add-url";
-import type { Loaded } from "../model/add-url";
 import { rejectAdd, stripTracking } from "../model/board";
-import type { Board } from "../model/board";
+import type { Board, Loaded } from "../model/board";
 import { failureMessage } from "./failure-message";
 import styles from "./url-add-form.module.css";
 

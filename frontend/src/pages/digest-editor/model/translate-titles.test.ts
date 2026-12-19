@@ -11,7 +11,7 @@ const failOnAlternative = async (t: string) => {
 describe(translateTitles, () => {
   it("keeps the title's translation and leaves the alternative untranslated when only its translation fails", async () => {
     await expect(translateTitles("title", "alt", failOnAlternative)).resolves.toStrictEqual({
-      translation: "訳",
+      source: { title: "title", translation: "訳" },
       alternate: { title: "alt", translation: null },
     });
   });

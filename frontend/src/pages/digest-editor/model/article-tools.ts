@@ -14,6 +14,7 @@ import {
   MAX_DRAFTS,
   rejectUpdate,
   stripTracking,
+  emptyTitle,
   updateDraft,
 } from "./board";
 import type { Board, UpdateRejected } from "./board";
@@ -105,12 +106,9 @@ export const useArticleTools = ({ board, setBoard, setSuggesting, setAdding }: P
           };
           const loaded = await Promise.all(
             accepted.map(async ({ id, url }) => {
-              const { title, translation, alternate } = await orExpired(latest.current.load(url), {
-                title: "",
-                translation: null,
-                alternate: undefined,
-              });
-              setBoard((b) => fillTitle(b, id, title, translation, alternate));
+              const fetched = await orExpired(latest.current.load(url), emptyTitle);
+              setBoard((b) => fillTitle(b, id, fetched));
+              const { title, translation } = fetched.source;
               const shown = translation ?? title;
               return {
                 line: `- ${id}: ${url} / ${shown === "" ? "タイトルを取れませんでした" : shown}`,

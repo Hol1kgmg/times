@@ -267,18 +267,18 @@ const EditDialog = ({
 
 // 候補を捨てたら、消える動きを見せ終えてから外す
 const SwapTitle = ({
-  alternate,
+  link,
   disabled,
   editable,
   onSwap,
 }: {
-  alternate: Link["alternate"];
+  link: Link;
   disabled: boolean;
   editable: boolean;
   onSwap: (back: boolean) => void;
 }) => {
-  const shown = editable && alternate !== undefined;
-  const back = alternate?.swapped === true;
+  const shown = editable && link.alternate !== undefined;
+  const back = link.swapped === true;
   // 切り替えは transition で遅れて描くので、押した時点の向きを覚えておく
   const [spin, setSpin] = useState({ turns: 0, back: false });
   const [wasShown, setWasShown] = useState(shown);
@@ -437,7 +437,7 @@ const LinkRow = ({
           <LinkMeta {...meta} repost={false} />
         </SlimText>
       )}
-      <SwapTitle {...swap} alternate={link.alternate} editable={onEdit !== undefined} />
+      <SwapTitle {...swap} editable={onEdit !== undefined} link={link} />
       {action}
       <Menu
         items={[
