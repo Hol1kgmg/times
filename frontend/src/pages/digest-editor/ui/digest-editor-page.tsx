@@ -436,7 +436,6 @@ const DigestForm = <S extends DigestStatus>({
       >
         <div className={styles.collect}>
           <UrlAddForm
-            adding={adding}
             board={board}
             setAdding={setAddingCount}
             setBoard={setBoard}

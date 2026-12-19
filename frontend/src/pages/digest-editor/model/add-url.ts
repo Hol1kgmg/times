@@ -2,7 +2,7 @@ import { useServerFn } from "@tanstack/react-start";
 import type { Dispatch, SetStateAction } from "react";
 import { autoTranslateTitle, fetchAnyLinkPreview, suggestCategory } from "#/shared/api";
 import type { Category } from "#/shared/api";
-import { addDraft, draftTitle, MAX_DRAFTS, settleCategory } from "./board";
+import { draftTitle, fillTitle, MAX_DRAFTS, settleCategory } from "./board";
 import type { Board, Loaded, Rejected } from "./board";
 import { rethrowSessionExpired } from "./rethrow-session-expired";
 import { translateTitles } from "./translate-titles";
@@ -58,15 +58,11 @@ export const useAddUrl = (
     }
   };
 
-  const add = async (link: string, loaded: Loaded) => {
-    const id = crypto.randomUUID();
-    // ponytail: 待つ間に別の記事の URL を同じに直すなどで断られたら、何も出さずに捨てる。起きるようなら入力欄に残して知らせる
-    setBoard((b) => {
-      const added = addDraft(b, link, id, loaded);
-      return typeof added === "string" ? b : added;
-    });
-    await settle(id, link, loaded.source.title);
+  const fill = async (id: string, link: string): Promise<Loaded> => {
+    const loaded = await load(link);
+    setBoard((b) => fillTitle(b, id, loaded));
+    return loaded;
   };
 
-  return { load, settle, add };
+  return { fill, settle };
 };

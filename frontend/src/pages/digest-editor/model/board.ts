@@ -158,12 +158,6 @@ const showSource = <T extends Link>(l: T, source: TitleSource): T => ({
   translated: source.translation !== null,
 });
 
-const withLoaded = <T extends Link>(l: T, { source, alternate }: Loaded): T => ({
-  ...showSource(l, source),
-  alternate,
-  swapped: undefined,
-});
-
 // 手で直した文を切り替えで失わないよう、直したら候補を捨てる (specs/029 FR-008)
 const dropAlternate = <T extends Link>(l: T): T => ({
   ...l,
@@ -171,24 +165,17 @@ const dropAlternate = <T extends Link>(l: T): T => ({
   swapped: undefined,
 });
 
-export const addDraft = (
-  board: Board,
-  url: string,
-  id: string,
-  loaded: Loaded,
-): Board | Rejected => {
+// タイトルは取得を待たずに空で出し、fillTitle で埋める
+export const addDraft = (board: Board, url: string, id: string): Board | Rejected => {
   const rejected = rejectAdd(board, url);
   if (rejected !== null) {
     return rejected;
   }
-  const draft: Draft = withLoaded(
-    {
-      ...savedLink({ id, url, title: "", hot: false }),
-      suggested: false,
-      children: [],
-    },
-    loaded,
-  );
+  const draft: Draft = {
+    ...savedLink({ id, url, title: "", hot: false }),
+    suggested: false,
+    children: [],
+  };
   return replaceBox(board, UNSORTED, [...board[UNSORTED], draft]);
 };
 
@@ -303,8 +290,12 @@ export const rejectUpdate = (
 };
 
 // 取得を待つ間にエージェントや人が入れたタイトルを、後から届いた取得結果で消さない
-export const fillTitle = (board: Board, id: string, loaded: Loaded): Board =>
-  mapLink(board, id, (l) => (l.title === "" && l.source.title === "" ? withLoaded(l, loaded) : l));
+export const fillTitle = (board: Board, id: string, { source, alternate }: Loaded): Board =>
+  mapLink(board, id, (l) =>
+    l.title === "" && l.source.title === ""
+      ? { ...showSource(l, source), alternate, swapped: undefined }
+      : l,
+  );
 
 export const emptyTitle: Loaded = { source: { title: "", translation: null } };
 
@@ -318,7 +309,7 @@ export const addUntitled = (board: Board, entries: readonly Entry[]) => {
   const accepted: Entry[] = [];
   const rejected: { url: string; reason: Rejected }[] = [];
   for (const entry of entries) {
-    const added = addDraft(next, entry.url, entry.id, emptyTitle);
+    const added = addDraft(next, entry.url, entry.id);
     if (typeof added === "string") {
       rejected.push({ url: entry.url, reason: added });
     } else {
