@@ -118,6 +118,17 @@
   border-radius: inherit;
 }
 
+.face {
+  position: relative;
+}
+
+/* パネルは滑って移るので、隙間で反応しない理由がない */
+.face::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--space-half) / -2);
+}
+
 .face[data-hovered] {
   outline: 1px solid var(--color-text-muted);
   outline-offset: 1px;
