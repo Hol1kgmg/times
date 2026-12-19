@@ -24,7 +24,6 @@ import {
   canLink,
   canMakeChild,
   boxOf,
-  convertToReposts,
   draftCount,
   editLink,
   emptyBoard,
@@ -37,7 +36,6 @@ import {
   moveChild,
   pinReposts,
   remove,
-  restoreHidden,
   revert,
   swapTitle,
   setListed,
@@ -52,7 +50,8 @@ import {
 } from "../model/board";
 import type { Blocker, Board, BoxId, Rejected } from "../model/board";
 import { useArticleTools } from "../model/article-tools";
-import { rowRejectionOf } from "../model/row-rejection";
+import { saveRejectionOf } from "../model/row-rejection";
+import type { DateRejection } from "../model/row-rejection";
 import { AiSortingStatus } from "./ai-sorting-status";
 import { BoardDragDrop } from "./board-drag-drop";
 import { Box } from "./box";
@@ -115,24 +114,6 @@ const blockerText = (b: Blocker) => {
   }
 };
 
-const dateErrorText = {
-  "digest-already-exists": "その日の Digest は登録済みです。日付を変えてください",
-  "future-publish": "未来の日付は公開できません。日付を直すか、下書きで保存してください",
-} as const;
-
-// どの行かは行の印で示すので、トーストは直し方だけを伝える
-const rejectionText = (
-  reason: "url-already-registered" | "repost-unavailable",
-  leftToRemove: boolean,
-) => {
-  if (reason === "repost-unavailable") {
-    return "再掲載できない記事が含まれてます。印の付いた記事を削除してください";
-  }
-  return leftToRemove
-    ? "登録済みの記事が含まれてます。印の付いた記事を削除してください"
-    : "登録済みの記事を再掲載に切り替えました。確かめてから保存してください";
-};
-
 interface FormProps<S extends DigestStatus> {
   heading: string;
   initialDate?: string;
@@ -184,7 +165,7 @@ const DigestForm = <S extends DigestStatus>({
   // 日付で断られた理由。日付を変えれば印も消える
   const [dateRejection, setDateRejection] = useState<{
     entryDate: string;
-    reason: "digest-already-exists" | "future-publish";
+    reason: DateRejection;
   }>();
   const [previewing, setPreviewing] = useState(false);
   const [linking, setLinking] = useState<string>();
@@ -310,27 +291,17 @@ const DigestForm = <S extends DigestStatus>({
         toast.success(`${submitLabel}しました`);
         return;
       }
-      // 日付で断られたときは URL を確かめる前に止まっているので、前の行の印を残す
-      if ("duplicateUrls" in rejected) {
-        const repostable = rejected.reason === "url-already-registered" ? rejected.repostable : [];
-        setRowRejection(rowRejectionOf(rejected));
-        // 自動では保存し直さず、切り替えた行を見てから保存してもらう
-        setBoard((b) => convertToReposts(b, repostable));
-        toast.error(
-          rejectionText(rejected.reason, repostable.length < rejected.duplicateUrls.length),
-        );
+      const { message, rows, board: fix, date } = saveRejectionOf(rejected, initialBoard);
+      if (rows !== undefined) {
+        setRowRejection(rows);
       }
-      if (rejected.reason === "parent-has-children") {
-        // 自動では保存し直さず、戻した行を見てから保存してもらう
-        setBoard((b) => restoreHidden(b, rejected.hideable, initialBoard));
-        toast.error(
-          "子がほかの日にいる記事は外せないので、隠した行に戻しました。確かめてから保存してください",
-        );
+      if (fix !== undefined) {
+        setBoard(fix);
       }
-      if (rejected.reason === "digest-already-exists" || rejected.reason === "future-publish") {
-        setDateRejection({ entryDate: entry.entryDate, reason: rejected.reason });
-        toast.error(dateErrorText[rejected.reason]);
+      if (date !== undefined) {
+        setDateRejection({ entryDate: entry.entryDate, reason: date });
       }
+      toast.error(message);
       setSubmitting(false);
     } catch (error) {
       toast.error(failureMessage(error, submitLabel));
