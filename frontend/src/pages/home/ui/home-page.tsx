@@ -1,4 +1,5 @@
-import { getRouteApi } from "@tanstack/react-router";
+import { Suspense } from "react";
+import { Await, getRouteApi } from "@tanstack/react-router";
 import { Link } from "react-aria-components";
 import { FEED_PATH, SITE_DESCRIPTION } from "#/shared/config/site";
 import { LineIcon } from "#/shared/ui/icons/line-icon";
@@ -36,7 +37,13 @@ export const HomePage = () => {
           <p className={styles.hint}>記事にカーソルを合わせると中身をちょっと覗けます</p>
         </div>
       </div>
-      {index && <ActivityLog index={index} showRange={viewer.admin === undefined} />}
+      <Suspense>
+        <Await promise={index}>
+          {(loaded) =>
+            loaded && <ActivityLog index={loaded} showRange={viewer.admin === undefined} />
+          }
+        </Await>
+      </Suspense>
       <About />
       <footer className={styles.footer}>
         <RouterLink className={styles.feedback} to="/feedback">

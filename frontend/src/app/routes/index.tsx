@@ -61,10 +61,8 @@ export const Route = createFileRoute("/")({
       },
     },
   },
-  loader: async () => {
-    const [digest, index] = await Promise.all([getLatestDigest(), getDigestIndex()]);
-    return { digest, index };
-  },
+  // 索引は公開済みを記事ごと全件読んで遅いので、待たずに流してヒーローを先に返す
+  loader: async () => ({ digest: await getLatestDigest(), index: getDigestIndex() }),
   head: () => ({
     meta: [
       { title: DOCUMENT_TITLE },
