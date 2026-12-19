@@ -12,6 +12,7 @@ describe(parseLinkPreview, () => {
     </head></html>`;
     expect(parseLinkPreview(html, page)).toStrictEqual({
       title: null,
+      altTitle: null,
       description: 'og & "quoted"',
       image: "https://x.example/img/a.png",
     });
@@ -21,6 +22,7 @@ describe(parseLinkPreview, () => {
     const html = `<meta name="Description" content="plain"><meta property="og:image" content="data:image/png;base64,AAAA">`;
     expect(parseLinkPreview(html, page)).toStrictEqual({
       title: null,
+      altTitle: null,
       description: "plain",
       image: null,
     });
@@ -42,6 +44,35 @@ describe(parseLinkPreview, () => {
     expect(parseLinkPreview(html, page)?.title).toBe(
       "MCP \u00A0|\u00A0 Google \u2014 Docs &unknown;",
     );
+  });
+
+  it("offers the page title without the trailing site name when it differs from og:title", () => {
+    const html = `<title>キーボード Advent Calendar 2026 - Adventar</title>
+      <meta property="og:title" content="キーボード"><meta property="og:site_name" content="Adventar">`;
+    expect(parseLinkPreview(html, page)?.altTitle).toBe("キーボード Advent Calendar 2026");
+  });
+
+  it("offers no alternative when the page title is og:title plus the site name", () => {
+    const site = `<meta property="og:title" content="記事名"><meta property="og:site_name" content="サイト名">`;
+    expect(parseLinkPreview(`<title>記事名 - サイト名</title>${site}`, page)?.altTitle).toBeNull();
+    expect(
+      parseLinkPreview(`<title> 記事名  |サイト名 </title>${site}`, page)?.altTitle,
+    ).toBeNull();
+    expect(parseLinkPreview(`<title>記事名｜サイト名</title>${site}`, page)?.altTitle).toBeNull();
+  });
+
+  it("offers no alternative when the page title is only the site name", () => {
+    const html = `<title>サイト名</title><meta property="og:title" content="記事名"><meta property="og:site_name" content="サイト名">`;
+    expect(parseLinkPreview(html, page)?.altTitle).toBeNull();
+  });
+
+  it("offers no alternative without og:title", () => {
+    expect(parseLinkPreview(`<title>記事名 - サイト名</title>`, page)?.altTitle).toBeNull();
+  });
+
+  it("compares the page title as is when no site name is declared", () => {
+    const html = `<title>記事名 - サイト名</title><meta property="og:title" content="記事名">`;
+    expect(parseLinkPreview(html, page)?.altTitle).toBe("記事名 - サイト名");
   });
 
   it("returns null when nothing usable is present", () => {

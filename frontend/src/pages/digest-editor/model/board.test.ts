@@ -27,6 +27,7 @@ import {
   restoreHidden,
   revert,
   setListed,
+  swapTitle,
   settleCategory,
   stripTracking,
   successorOf,
@@ -579,7 +580,7 @@ describe("外せない親を隠す", () => {
 });
 
 describe("取得したタイトルの初期値", () => {
-  const preview = { title: "動画", description: "チャンネル", image: null };
+  const preview = { title: "動画", altTitle: null, description: "チャンネル", image: null };
 
   it("YouTube はチャンネル名を前に付ける", () => {
     expect(draftTitle("https://youtu.be/P7sK966R3eI", preview)).toBe("YouTube チャンネル - 動画");
@@ -675,6 +676,70 @@ describe("タイトルの自動翻訳", () => {
       title: "訳",
       translated: true,
       initial: { title: "title a" },
+    });
+  });
+});
+
+describe("タイトルの候補の切り替え", () => {
+  const withAlternate = ok(
+    addDraft(emptyBoard(), "https://example.com/a", "a", "title", "訳", {
+      title: "alt",
+      translation: "候補の訳",
+    }),
+  );
+
+  it("swaps the shown title with the alternative, keeping originals for reverting", () => {
+    expect(swapTitle(withAlternate, "a")[UNSORTED][0]).toMatchObject({
+      title: "候補の訳",
+      initial: { url: "https://example.com/a", title: "alt" },
+      translated: true,
+      alternate: { title: "title", translation: "訳", swapped: true },
+    });
+  });
+
+  it("returns to the first title when swapped twice", () => {
+    expect(swapTitle(swapTitle(withAlternate, "a"), "a")).toStrictEqual(withAlternate);
+  });
+
+  it("drops the alternative once the title or URL is edited by hand", () => {
+    const retitled = ok(
+      editLink(withAlternate, "a", { url: "https://example.com/a", title: "直した" }),
+    );
+    const moved = ok(editLink(withAlternate, "a", { url: "https://example.com/b", title: "訳" }));
+    expect(retitled[UNSORTED][0]?.alternate).toBeUndefined();
+    expect(moved[UNSORTED][0]?.alternate).toBeUndefined();
+  });
+
+  it("keeps the alternative when an edit changes neither title nor URL", () => {
+    const same = ok(editLink(withAlternate, "a", { url: "https://example.com/a", title: "訳" }));
+    expect(same[UNSORTED][0]?.alternate).toBeDefined();
+  });
+
+  it("drops the alternative when the agent rewrites the title", () => {
+    expect(
+      updateDraft(withAlternate, "a", { title: "AI" })[UNSORTED][0]?.alternate,
+    ).toBeUndefined();
+  });
+
+  it("keeps the alternative on revert", () => {
+    expect(revert(withAlternate, "a")[UNSORTED][0]?.alternate).toBeDefined();
+  });
+
+  it("still shows each title's translation when swapping after a revert", () => {
+    const reverted = revert(swapTitle(withAlternate, "a"), "a");
+    const back = swapTitle(swapTitle(reverted, "a"), "a");
+    expect(back[UNSORTED][0]).toMatchObject({ title: "候補の訳", translated: true });
+  });
+
+  it("does not send the alternative when saving", () => {
+    const sorted = settleCategory(swapTitle(withAlternate, "a"), "a", "その他");
+    expect(toNewDigest(sorted, "2026-12-19").articles[0]).toStrictEqual({
+      category: "その他",
+      hot: false,
+      hidden: false,
+      title: "候補の訳",
+      url: "https://example.com/a",
+      children: [],
     });
   });
 });

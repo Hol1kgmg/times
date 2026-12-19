@@ -9,6 +9,7 @@ const meta = {
     className: "",
     preview: Promise.resolve({
       title: "プレビューのタイトル",
+      altTitle: null,
       description: "プレビューの説明文",
       image: "/og.png",
     }),
@@ -21,12 +22,22 @@ type Story = StoryObj<typeof meta>;
 export const WithImage: Story = {};
 export const WithoutImage: Story = {
   args: {
-    preview: Promise.resolve({ title: null, description: "説明文だけ取れた記事", image: null }),
+    preview: Promise.resolve({
+      title: null,
+      altTitle: null,
+      description: "説明文だけ取れた記事",
+      image: null,
+    }),
   },
 };
 export const ImageFailed: Story = {
   args: {
-    preview: Promise.resolve({ title: null, description: null, image: "/missing.png" }),
+    preview: Promise.resolve({
+      title: null,
+      altTitle: null,
+      description: null,
+      image: "/missing.png",
+    }),
   },
 };
 export const NotFetched: Story = { args: { preview: Promise.resolve(null) } };

@@ -16,7 +16,7 @@ export const PreviewCard = ({
   preview: Promise<LinkPreview | null>;
   className: string;
 }) => {
-  const meta = use(preview) ?? { title: null, description: null, image: null };
+  const meta = use(preview) ?? { title: null, altTitle: null, description: null, image: null };
   const [imageFailed, setImageFailed] = useState(false);
   return (
     <div className={`${styles.card} ${className}`}>

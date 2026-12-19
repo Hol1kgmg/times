@@ -392,6 +392,98 @@
   padding: var(--space-half) var(--space-2);
 }
 
+.swap {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.swap[data-leaving] {
+  animation: swap-leave 0.2s ease-out forwards;
+}
+
+@keyframes swap-leave {
+  to {
+    opacity: 0;
+  }
+}
+
+.swapButton {
+  composes: icon-button from global;
+  padding: var(--space-half);
+}
+
+.swapButton[data-disabled] {
+  color: var(--color-text-faint);
+  cursor: not-allowed;
+}
+
+/* 区切られた面の中で回すので、上下に抜けた文字を外へ出さない */
+::view-transition-image-pair(.titleSwitch),
+::view-transition-image-pair(.titleSwitchBack) {
+  overflow: clip;
+}
+
+/* 既定の 100% の幅だと、長さの違う 2 つの文が group の幅の補間に合わせて伸び縮みする */
+::view-transition-old(.titleSwitch),
+::view-transition-new(.titleSwitch),
+::view-transition-old(.titleSwitchBack),
+::view-transition-new(.titleSwitchBack) {
+  width: auto;
+}
+
+::view-transition-group(.titleSwitch),
+::view-transition-group(.titleSwitchBack) {
+  animation-duration: 0.3s;
+  animation-timing-function: ease-out;
+}
+
+::view-transition-old(.titleSwitch) {
+  animation: title-out-up 0.3s ease-out both;
+}
+
+::view-transition-new(.titleSwitch) {
+  animation: title-in-up 0.3s ease-out both;
+}
+
+::view-transition-old(.titleSwitchBack) {
+  animation: title-out-down 0.3s ease-out both;
+}
+
+::view-transition-new(.titleSwitchBack) {
+  animation: title-in-down 0.3s ease-out both;
+}
+
+@keyframes title-out-up {
+  to {
+    translate: 0 -100%;
+  }
+}
+
+@keyframes title-in-up {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes title-out-down {
+  to {
+    translate: 0 100%;
+  }
+}
+
+@keyframes title-in-down {
+  from {
+    translate: 0 -100%;
+  }
+}
+
+/* view transition 中は Chrome がボタンにクリックを通さず、押すと文字選択のドラッグになる */
+:root:active-view-transition-type(title-switch, title-switch-back),
+:root:active-view-transition-type(title-switch, title-switch-back) * {
+  cursor: not-allowed;
+  user-select: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .card,
   .translate {
@@ -400,5 +492,14 @@
 
   .translate[data-pressed] {
     transform: none;
+  }
+
+  ::view-transition-group(.titleSwitch),
+  ::view-transition-old(.titleSwitch),
+  ::view-transition-new(.titleSwitch),
+  ::view-transition-group(.titleSwitchBack),
+  ::view-transition-old(.titleSwitchBack),
+  ::view-transition-new(.titleSwitchBack) {
+    animation: none;
   }
 }
