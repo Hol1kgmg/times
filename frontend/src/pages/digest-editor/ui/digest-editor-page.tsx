@@ -241,7 +241,10 @@ const DigestForm = <S extends DigestStatus>({
     },
     swapTitle: (id, back) => {
       startTransition(() => {
-        addTransitionType(back ? "title-switch-back" : "title-switch");
+        const type = back ? "title-switch-back" : "title-switch";
+        addTransitionType(type);
+        // type は遷移全体に付くので、押した行だけ滑らせるには行の id を足す
+        addTransitionType(`${type}:${id}`);
         setBoard((b) => swapTitle(b, id));
       });
     },

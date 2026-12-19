@@ -398,8 +398,8 @@ const LinkRow = ({
       <ViewTransition
         default="none"
         update={{
-          "title-switch": styles.titleSwitch,
-          "title-switch-back": styles.titleSwitchBack,
+          [`title-switch:${link.id}`]: styles.titleSwitch,
+          [`title-switch-back:${link.id}`]: styles.titleSwitchBack,
           default: "none",
         }}
       >
