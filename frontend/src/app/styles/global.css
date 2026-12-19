@@ -60,6 +60,14 @@
   --shadow-floating: 0 1px 2px var(--color-shadow), 0 1px 8px var(--color-shadow-soft);
   --backdrop-floating: blur(12px);
   --color-surface-floating: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  /* 0 件を地と同じ色にすると、途切れた期間が見えなくなる */
+  --color-activity-0: var(--color-fill-faint);
+  /* 白と混ぜると彩度が落ちて灰色にくすむので、彩度を保って明るさだけ上げる */
+  --color-activity-1: oklch(from var(--color-brand) 0.95 c h);
+  --color-activity-2: oklch(from var(--color-brand) 0.86 c h);
+  --color-activity-3: oklch(from var(--color-brand) 0.78 c h);
+  --color-activity-4: var(--color-brand);
+  --color-activity-range: var(--color-brand-faint);
   --radius-favicon: 2px;
   --radius-card: 6px;
   --radius-control: 8px;
@@ -125,6 +133,12 @@
     --color-skeleton-highlight: #3f4147;
     --color-shadow: rgb(0 0 0 / 0.4);
     --color-shadow-soft: rgb(0 0 0 / 0.5);
+    /* 暗い地で明るさだけ下げると泥色になるので、地と混ぜて沈める */
+    --color-activity-1: color-mix(in oklch, var(--color-brand) 25%, var(--color-bg));
+    --color-activity-2: color-mix(in oklch, var(--color-brand) 50%, var(--color-bg));
+    --color-activity-3: color-mix(in oklch, var(--color-brand) 75%, var(--color-bg));
+    /* --color-brand-faint は地と同じ色になり、範囲の枠が見えない */
+    --color-activity-range: var(--color-fill-subtle);
   }
 }
 
