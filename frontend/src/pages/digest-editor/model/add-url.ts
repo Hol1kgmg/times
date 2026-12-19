@@ -2,8 +2,8 @@ import { useServerFn } from "@tanstack/react-start";
 import type { Dispatch, SetStateAction } from "react";
 import { autoTranslateTitle, fetchAnyLinkPreview, suggestCategory } from "#/shared/api";
 import type { Category } from "#/shared/api";
-import { addDraft, draftTitle, MAX_DRAFTS, settleCategory } from "./board";
-import type { Board, Link, Rejected } from "./board";
+import { draftTitle, fillTitle, MAX_DRAFTS, settleCategory } from "./board";
+import type { Board, Loaded, Rejected } from "./board";
 import { rethrowSessionExpired } from "./rethrow-session-expired";
 import { translateTitles } from "./translate-titles";
 
@@ -13,12 +13,6 @@ export const rejectedText: Record<Rejected, string> = {
 };
 
 export type Suggested = Category | null | "failed";
-
-export interface Loaded {
-  title: string;
-  translation: string | null;
-  alternate: Link["alternate"];
-}
 
 export const useAddUrl = (
   setBoard: Dispatch<SetStateAction<Board>>,
@@ -39,12 +33,11 @@ export const useAddUrl = (
       rethrowSessionExpired(error);
       // 取れなかったときはタイトル空の候補として出し、手で入れてもらう
     }
-    const translated = await translateTitles(
+    return await translateTitles(
       title,
       altTitle,
       async (t) => await autoTranslate({ data: { title: t } }),
     );
-    return { title, ...translated };
   };
 
   const settle = async (id: string, link: string, title: string): Promise<Suggested> => {
@@ -65,15 +58,11 @@ export const useAddUrl = (
     }
   };
 
-  const add = async (link: string, { title, translation, alternate }: Loaded) => {
-    const id = crypto.randomUUID();
-    // ponytail: 待つ間に別の記事の URL を同じに直すなどで断られたら、何も出さずに捨てる。起きるようなら入力欄に残して知らせる
-    setBoard((b) => {
-      const added = addDraft(b, link, id, title, translation, alternate);
-      return typeof added === "string" ? b : added;
-    });
-    await settle(id, link, title);
+  const fill = async (id: string, link: string): Promise<Loaded> => {
+    const loaded = await load(link);
+    setBoard((b) => fillTitle(b, id, loaded));
+    return loaded;
   };
 
-  return { load, settle, add };
+  return { fill, settle };
 };

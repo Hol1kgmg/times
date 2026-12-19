@@ -116,6 +116,7 @@ test("トップを開くと閲覧の記録が送られ、URL を貼って集め�
     articleId: expect.stringMatching(/^[\da-f-]{36}$/u),
     url: securityUrl,
     entryDate: date,
+    placement: "top",
   });
   const articleTab = await tab;
   await articleTab.close();
