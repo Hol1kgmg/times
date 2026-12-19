@@ -96,6 +96,8 @@ const focusOn = (to: { draft: string } | { box: BoxId } | null, scroll = false) 
   });
 };
 
+const rejectedOf = (next: Board | Rejected) => (typeof next === "string" ? next : null);
+
 const blockerText = (b: Blocker) => {
   switch (b.kind) {
     case "empty": {
@@ -221,12 +223,17 @@ const DigestForm = <S extends DigestStatus>({
   // 選んだ後もピッカーはフェードアウトの間開いていて、閉じきる前に移しても中へ引き戻される
   const afterPick = useRef<() => void>(undefined);
 
-  const apply = (next: Board | Rejected): Rejected | null => {
+  // 推定・取得・エージェントの更新を消さないよう最新のボードに当て、描画中のボードに当てた結果を断りとフォーカスの行き先に使う
+  const update = (f: (b: Board) => Board | Rejected): Board | Rejected => {
+    const next = f(board);
     if (typeof next === "string") {
       return next;
     }
-    setBoard(next);
-    return null;
+    setBoard((b) => {
+      const latest = f(b);
+      return typeof latest === "string" ? b : latest;
+    });
+    return pinReposts(next);
   };
 
   const actions: CardActions = {
@@ -235,9 +242,9 @@ const DigestForm = <S extends DigestStatus>({
     registered,
     converted,
     unavailable,
-    edit: (id, next) => apply(editLink(board, id, next)),
+    edit: (id, next) => rejectedOf(update((b) => editLink(b, id, next))),
     revert: (id) => {
-      setBoard(revert(board, id));
+      update((b) => revert(b, id));
     },
     swapTitle: (id, back) => {
       startTransition(() => {
@@ -245,50 +252,51 @@ const DigestForm = <S extends DigestStatus>({
         addTransitionType(type);
         // type は遷移全体に付くので、押した行だけ滑らせるには行の id を足す
         addTransitionType(`${type}:${id}`);
-        setBoard((b) => swapTitle(b, id));
+        update((b) => swapTitle(b, id));
       });
     },
     toggleHot: (id) => {
-      setBoard(toggleHot(board, id));
+      update((b) => toggleHot(b, id));
     },
     remove: (id, childCount) => {
       const message = `関連記事 ${childCount} 件も消えます。削除しますか？`;
       // oxlint-disable-next-line eslint/no-alert -- 上の useBlocker と同じ理由
       if (childCount === 0 || window.confirm(message)) {
-        const next = remove(board, id);
-        setBoard(next);
-        focusOn(successorOf(board, next, id));
+        const next = update((b) => remove(b, id));
+        if (typeof next !== "string") {
+          focusOn(successorOf(board, next, id));
+        }
       }
     },
     canMakeChild: (id) => canMakeChild(board, id),
     makeChild: (id) => {
-      setBoard(makeChild(board, id));
+      update((b) => makeChild(b, id));
       focusOn({ draft: id });
     },
     unmakeChild: (parentId, childId) => {
-      if (apply(unmakeChild(board, parentId, childId)) === null) {
+      if (rejectedOf(update((b) => unmakeChild(b, parentId, childId))) === null) {
         focusOn({ draft: childId });
       }
     },
     moveChild: (parentId, childId, step) => {
-      setBoard(moveChild(board, parentId, childId, step));
+      update((b) => moveChild(b, parentId, childId, step));
     },
     unhide: (id) => {
-      setBoard(unhide(board, id));
+      update((b) => unhide(b, id));
     },
     canLink: (id) => entryDate !== "" && canLink(board, id),
     startLink: setLinking,
     unlink: (id) => {
-      const next = unlinkParent(board, id);
+      const next = update((b) => unlinkParent(b, id));
       if (typeof next !== "string") {
-        setBoard(next);
         focusOn(successorOf(board, next, id));
       }
     },
     setListed: (id, listed) => {
-      const next = pinReposts(setListed(board, id, listed));
-      setBoard(next);
-      follow(next, id);
+      const next = update((b) => setListed(b, id, listed));
+      if (typeof next !== "string") {
+        follow(next, id);
+      }
     },
   };
 
@@ -402,12 +410,11 @@ const DigestForm = <S extends DigestStatus>({
           }}
           onPick={(c) => {
             const parentId = crypto.randomUUID();
-            const link = (b: Board) => linkToParent(b, linking, c, parentId);
-            // 開いている間にエージェントが変えたボードを、開いたときのボードで上書きしない
-            setBoard(link);
-            const next = pinReposts(link(board));
+            const next = update((b) => linkToParent(b, linking, c, parentId));
             afterPick.current = () => {
-              follow(next, linking);
+              if (typeof next !== "string") {
+                follow(next, linking);
+              }
             };
           }}
         />
@@ -441,8 +448,7 @@ const DigestForm = <S extends DigestStatus>({
             entryDate={entryDate}
             onPick={(c) => {
               const id = crypto.randomUUID();
-              // 開いている間に推定・取得・エージェントが変えたボードを、開いたときのボードで上書きしない
-              setBoard((b) => addRepost(b, c, id));
+              update((b) => addRepost(b, c, id));
             }}
           />
           {renderBox(UNSORTED)}
