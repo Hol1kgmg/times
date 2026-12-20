@@ -1,13 +1,14 @@
 # 開発用 AI エージェントの MCP
 
-開発時に AI エージェントが公式ドキュメントを引くための MCP サーバー (issue #284)。本番アプリには組み込まない。
+開発時に AI エージェントが公式ドキュメントを引く (issue #284) ためと、ブラウザで本番の画面を確かめる (issue #144) ための MCP サーバー。本番アプリには組み込まない。
 
 設定はリポジトリ直下の `.mcp.json` に直接書いてコミットする。apm は `claude` target を使わず (adr/from-template/0011) Claude Code 用の `.mcp.json` を作れないので、apm では管理しない。鍵は書かず、接続時に 1Password から読む (下の「鍵を渡す」)。
 
-| サーバー | 調べるもの | 鍵 | 普段の状態 |
+| サーバー | 使いみち | 鍵 | 普段の状態 |
 |---|---|---|---|
 | `google-developer-knowledge` | Google の製品 | 要る (1Password) | Disable |
 | `mdn` | Web 仕様・ブラウザー互換性 | 要らない | Enable |
+| `kitesurf` | 本番の画面と WebMCP ツール | 要らない | Disable |
 
 ## Google Developer Knowledge MCP
 
@@ -91,3 +92,36 @@ curl -s -X POST https://mcp.mdn.mozilla.net/ \
   -H 'X-Moz-1st-Party-Data-Opt-Out: 1' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
+
+## kitesurf (ヘッドレスブラウザ)
+
+ローカルで動かした [kitesurf](https://github.com/cloudflare/kitesurf) (Cloudflare の実験的なブラウザエンジン) に [chrome-devtools-mcp](https://github.com/ChromeDevTools/chrome-devtools-mcp) でつなぎ、本番の画面を開いてページの WebMCP ツール (adr/frontend/0014) を呼ぶ。公式の Docker イメージを使うので、ビルドは要らない。
+
+今できるのは未ログインで見られる画面の確認だけ。運用データを読む閲覧セッションは、AI 用のトークン (#280) と集計の API (#124) ができてから足す。
+
+### 使い方
+
+1. Docker を起動し、`just kitesurf` を実行したままにする。`curl http://127.0.0.1:8787/health` が `kitesurf: OK` を返せば動いている
+2. Claude Code の `/mcp` で `kitesurf` を Enable にする
+3. 「docs/agent-mcp.md の手順で、kitesurf で https://z-times.dev/ を開いて、WebMCP の `get_latest_digest` を呼んで」と頼む。エージェントは次の順に呼ぶ
+   1. `new_page` で `about:blank` を開く
+   2. `emulate` で `userAgent` を `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.0.0 Safari/537.36` にする。既定は普通の Chrome と同じで、AI の閲覧が GA4 の UU に数えられるため (受付は `headless` を除く。docs/analytics.md)。ページごとの設定なので、`new_page` のたびに行う
+   3. `navigate_page` で本番の URL へ移る
+   4. `list_webmcp_tools` → `execute_webmcp_tool`。最新の Digest が Markdown で返る
+4. 終わったら `just kitesurf` を Ctrl+C で止め、`/mcp` で Disable に戻す
+
+- どのツールにも `pageId` (`new_page` か `list_pages` が返す番号) を渡す
+- `execute_webmcp_tool` の `input` は JSON 文字列で渡す (`"{\"keywords\":[\"NGINX\"]}"`)
+- 開いた直後は、ツールがまだ登録しきれていないことがある。足りなければ `list_webmcp_tools` を呼び直す
+- `/timeline` では `wait_for` が kitesurf の 32MiB の上限で失敗する。`take_snapshot` で確かめる
+
+### 守ること
+
+- 開くのはこのサイトだけにする。kitesurf はページの JS を堅牢なサンドボックスではない `workerd` で動かすため
+- 公開 playground (`kitesurf.dev`) は使わない。他人も使うエンジンのため
+- 管理者の Cookie (`times_admin`) を渡さない
+- `KITESURF_ALLOW_PRIVATE_NETWORK` を設定しない
+
+### 版を上げるとき
+
+kitesurf は `justfile`、chrome-devtools-mcp は `.mcp.json` で版を固定している。上げたら「使い方」の 3 で `execute_webmcp_tool` まで通ることを確かめる。2026-12-20 の時点で、chrome-devtools-mcp 1.17.0 は kitesurf 2026.12.7 でツールの実行だけが `WebMCP.invokeTool: frameId and toolName are required` で失敗する (1.13.0〜1.16.0 は通る)。

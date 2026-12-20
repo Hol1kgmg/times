@@ -36,7 +36,7 @@ dependencies:
   deployed_file_hashes:
     .agents/rules/frontend-ui-design.md: sha256:c100dafe433394da5bd6ddc82f59f85c67bc052d07fcd516944839b9dd7193ae
     .agents/rules/official-docs.md: sha256:7dcf0365ac134858bd6d7697fa403a51e9d686ee54541f36370befd0340884e5
-    .agents/rules/quality.md: sha256:37b070ad9b83b6e63b1ab742d0e8687ae270c555ccb9e136e99c20f3ee2973b8
+    .agents/rules/quality.md: sha256:6e83b8d2160c73769eb3f9abf846d4b31b1457df2853f83d8397d778a61338fe
     .agents/rules/typescript-app.md: sha256:13c0a3141995e5b04b033bb0962972fb4be44aa984a418824a02bae1c154b064
     .agents/skills/speckit-analyze/SKILL.md: sha256:72a6e6ff794e3099debe70e492433b94e6c8da57e49e03e8711b506ecfc3e608
     .agents/skills/speckit-checklist/SKILL.md: sha256:34c8c681f5472f2790d65ac29ca01e23f4f32ab6f06c9dca1b38fc89e2cfba86
@@ -50,7 +50,7 @@ dependencies:
     .agents/skills/speckit-taskstoissues/SKILL.md: sha256:76a6ec1fcc2d4f2f4ae4d1a70e59eca034fd9a3f97c5454094b023ed3da65151
   source: local
   local_path: ./packages/project
-  content_hash: sha256:8d61066b91568ff0de1875eaf6af4e63d1db3962cab6040cad1380e18a942839
+  content_hash: sha256:ee7f66c31f07faef71b659409deb3353db35d10eb5b4694b72cef608d4db8938
 - repo_url: _local/template
   name: template
   version: 0.0.0
@@ -3166,7 +3166,7 @@ deployments:
   owners:
   - ./packages/project
   active_owner: ./packages/project
-  content_hash: sha256:37b070ad9b83b6e63b1ab742d0e8687ae270c555ccb9e136e99c20f3ee2973b8
+  content_hash: sha256:6e83b8d2160c73769eb3f9abf846d4b31b1457df2853f83d8397d778a61338fe
 - kind: project-relative
   target: antigravity
   value: .agents/rules/typescript-app.md
