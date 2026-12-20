@@ -37,7 +37,8 @@ pre-commit:
         tmp=$(mktemp -d) && trap 'rm -rf "$tmp"' EXIT
         git ls-files -- .gitignore backend | git checkout-index --stdin --prefix="$tmp/"
         (cd "$tmp/backend" && oapi-codegen -config api/oapi-codegen.yaml api/openapi.yaml && sqlc generate) || exit 1
-        g() { git --git-dir="$(git rev-parse --absolute-git-dir)" --work-tree="$tmp" -C "$tmp" "$@"; }
+        # git commit が渡す GIT_INDEX_FILE は相対パスで、-C で移ると見失う
+        g() { GIT_INDEX_FILE="$(git rev-parse --path-format=absolute --git-path index)" git --git-dir="$(git rev-parse --absolute-git-dir)" --work-tree="$tmp" -C "$tmp" "$@"; }
         g diff --exit-code --stat -- backend/internal/api backend/internal/db || exit 1
         untracked=$(g ls-files -o --exclude-standard -- backend/internal/api backend/internal/db)
         [ -z "$untracked" ] || { echo "ステージされていない生成物: $untracked" >&2; exit 1; }
