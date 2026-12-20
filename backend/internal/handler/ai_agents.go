@@ -9,6 +9,7 @@ import (
 	"github.com/Hol1kgmg/times/backend/internal/apperr"
 	"github.com/Hol1kgmg/times/backend/internal/auth"
 	"github.com/Hol1kgmg/times/backend/internal/db"
+	"github.com/jackc/pgerrcode"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -117,6 +118,10 @@ func aiAgentError(err error) error {
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.ConstraintName == "ai_agents_name_key" {
 		return apperr.AiAgentNameTaken("ai agent name is already taken")
+	}
+	// RE2 の \S は ASCII の空白しか除かず、全角スペースだけの名前は OpenAPI を通って DB の CHECK で落ちる
+	if errors.As(err, &pg) && pg.Code == pgerrcode.CheckViolation {
+		return apperr.ValidationFailed(pg.ConstraintName + " violated")
 	}
 	return err
 }

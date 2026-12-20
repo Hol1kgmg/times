@@ -34,11 +34,12 @@ func TestAiAgentState(t *testing.T) {
 	}
 }
 
-// 名前の重複は専用の 400、ない登録は 404、ほかの DB の失敗はそのまま (500)
+// 名前の重複は専用の 400、空白だけの名前は 400、ない登録は 404、ほかの DB の失敗はそのまま (500)
 func TestAiAgentError(t *testing.T) {
 	down := errors.New("connection refused")
 	for err, want := range map[error]string{
-		&pgconn.PgError{Code: "23505", ConstraintName: "ai_agents_name_key"}: "/problems/ai-agent-name-taken",
+		&pgconn.PgError{Code: "23505", ConstraintName: "ai_agents_name_key"}:   "/problems/ai-agent-name-taken",
+		&pgconn.PgError{Code: "23514", ConstraintName: "ai_agents_name_check"}: "/problems/validation-failed",
 		pgx.ErrNoRows: "/problems/not-found",
 		down:          "",
 	} {
