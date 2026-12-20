@@ -101,14 +101,14 @@ curl -s -X POST https://mcp.mdn.mozilla.net/ \
 
 ### 使い方
 
-1. Docker を起動し、`just kitesurf` を実行したままにする。`curl http://127.0.0.1:8787/health` が `kitesurf: OK` を返せば動いている
+1. Docker を起動し、`just kitesurf` を実行する (`compose.yaml` の `kitesurf` がバックグラウンドで動く)。`curl http://127.0.0.1:8787/health` が `kitesurf: OK` を返せば動いている
 2. Claude Code の `/mcp` で `kitesurf` を Enable にする
 3. 「docs/agent-mcp.md の手順で、kitesurf で https://z-times.dev/ を開いて、WebMCP の `get_latest_digest` を呼んで」と頼む。エージェントは次の順に呼ぶ
    1. `new_page` で `about:blank` を開く
    2. `emulate` で `userAgent` を `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.0.0 Safari/537.36` にする。既定は普通の Chrome と同じで、AI の閲覧が GA4 の UU に数えられるため (受付は `headless` を除く。docs/analytics.md)。ページごとの設定なので、`new_page` のたびに行う
    3. `navigate_page` で本番の URL へ移る
    4. `list_webmcp_tools` → `execute_webmcp_tool`。最新の Digest が Markdown で返る
-4. 終わったら `just kitesurf` を Ctrl+C で止め、`/mcp` で Disable に戻す
+4. 終わったら `just kitesurf-stop` で止め、`/mcp` で Disable に戻す
 
 - どのツールにも `pageId` (`new_page` か `list_pages` が返す番号) を渡す
 - `execute_webmcp_tool` の `input` は JSON 文字列で渡す (`"{\"keywords\":[\"NGINX\"]}"`)
@@ -124,4 +124,4 @@ curl -s -X POST https://mcp.mdn.mozilla.net/ \
 
 ### 版を上げるとき
 
-kitesurf は `justfile`、chrome-devtools-mcp は `.mcp.json` で版を固定している。上げたら「使い方」の 3 で `execute_webmcp_tool` まで通ることを確かめる。2026-12-20 の時点で、chrome-devtools-mcp 1.17.0 は kitesurf 2026.12.7 でツールの実行だけが `WebMCP.invokeTool: frameId and toolName are required` で失敗する (1.13.0〜1.16.0 は通る)。
+kitesurf は `compose.yaml`、chrome-devtools-mcp は `.mcp.json` で版を固定している。上げたら「使い方」の 3 で `execute_webmcp_tool` まで通ることを確かめる。2026-12-20 の時点で、chrome-devtools-mcp 1.17.0 は kitesurf 2026.12.7 でツールの実行だけが `WebMCP.invokeTool: frameId and toolName are required` で失敗する (1.13.0〜1.16.0 は通る)。

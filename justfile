@@ -313,10 +313,13 @@ be-api-doc:
     # PORTLESS=0 のフォールバックは backend の 8080 と被らないようにずらす
     portless run --name api-docs.{{file_name(parent_directory(`git rev-parse --path-format=absolute --git-common-dir`))}} sh -c 'python3 -m http.server "${PORT:-8090}" -b 127.0.0.1 -d .cache/api-doc'
 
-# Start kitesurf (headless browser for AI agents, ws://127.0.0.1:8787). See docs/agent-mcp.md
+# Start kitesurf in the background (headless browser for AI agents, ws://127.0.0.1:8787). See docs/agent-mcp.md
 kitesurf:
-    # 認証がなく、ページの JS を堅牢でないサンドボックスで動かすので、127.0.0.1 の外に出さない
-    docker run --rm --name times-kitesurf -p 127.0.0.1:8787:8787 ghcr.io/cloudflare/kitesurf:2026.12.7@sha256:1eb607fb2cf06866323eb72e911829c3ca9c682eebea15d3460013e7d5d0ee67
+    docker compose up -d --wait kitesurf
+
+# Stop kitesurf
+kitesurf-stop:
+    docker compose stop kitesurf
 
 # --- db ---
 
