@@ -1,0 +1,163 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  font-family: var(--font-dynamic);
+}
+
+.heading {
+  composes: t-date from global;
+  margin: 0;
+}
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.label {
+  composes: t-meta from global;
+  color: var(--color-text-muted);
+}
+
+.input {
+  composes: t-body from global;
+  min-width: 0;
+  /* select は行の高さをブラウザが決め、入力欄とずれる */
+  height: calc(1.5em + var(--space-3));
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-family: inherit;
+}
+
+.input:focus {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
+.input:is(:user-invalid, [aria-invalid="true"]) {
+  border-color: var(--color-danger);
+}
+
+.button {
+  composes: t-body button from global;
+  padding: var(--space-1) var(--space-3);
+  white-space: nowrap;
+}
+
+.text {
+  composes: t-body from global;
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
+}
+
+.itemHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.name {
+  composes: t-title from global;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.state {
+  composes: t-meta from global;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.dot {
+  width: var(--space-1);
+  height: var(--space-1);
+  border-radius: 50%;
+  background-color: var(--color-status);
+}
+
+.meta {
+  composes: t-meta from global;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  color: var(--color-text-muted);
+
+  & dd {
+    margin: 0;
+    color: var(--color-text-secondary);
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.modal {
+  composes: modal from global;
+  width: 400px;
+  padding: var(--space-4);
+  /* モーダルは body へ出るので、ページの font-dynamic を受け継がない */
+  font-family: var(--font-dynamic);
+}
+
+.modalBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.modalTitle {
+  composes: t-title from global;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.token {
+  composes: t-body from global;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-fill-faint);
+  overflow-wrap: anywhere;
+  user-select: all;
+}

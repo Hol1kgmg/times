@@ -1,12 +1,20 @@
 import type { z } from "zod";
 import { prettifyError, toJSONSchema } from "zod";
 
+// throw した文はエージェントに届かないので、直し方を伝えたい失敗は返り値で表す
+type ToolResult = string | { error: string };
+
+const toContent = (result: ToolResult) =>
+  typeof result === "string"
+    ? { content: [{ type: "text" as const, text: result }] }
+    : { content: [{ type: "text" as const, text: result.error }], isError: true };
+
 export type Tool<I extends z.ZodType> = Omit<WebMCP.ModelContextTool, "inputSchema" | "execute"> & {
   input: I;
   execute: (
     input: z.infer<I>,
     options: WebMCP.ToolExecuteCallbackOptions,
-  ) => string | Promise<string>;
+  ) => ToolResult | Promise<ToolResult>;
 };
 
 export const defineTool = <I extends z.ZodType>(tool: Tool<I>) => tool;
@@ -27,12 +35,9 @@ export const registerTool = async <I extends z.ZodType>(tool: Tool<I>, signal: A
         execute: async (raw, options) => {
           const parsed = input.safeParse(raw);
           if (!parsed.success) {
-            return {
-              content: [{ type: "text", text: prettifyError(parsed.error) }],
-              isError: true,
-            };
+            return toContent({ error: prettifyError(parsed.error) });
           }
-          return { content: [{ type: "text", text: await execute(parsed.data, options) }] };
+          return toContent(await execute(parsed.data, options));
         },
       },
       { signal },

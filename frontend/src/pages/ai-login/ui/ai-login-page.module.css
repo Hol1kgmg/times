@@ -1,0 +1,18 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  font-family: var(--font-dynamic);
+}
+
+.heading {
+  composes: t-date from global;
+  margin: 0;
+}
+
+.text {
+  composes: t-body from global;
+  margin: 0;
+  color: var(--color-text-secondary);
+}
