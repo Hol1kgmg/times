@@ -108,7 +108,9 @@ curl -s -X POST https://mcp.mdn.mozilla.net/ \
 3. 「本番のトップを開いて、最新の Digest を確認して」のように頼む。エージェントが skill を読み、`just kitesurf` で kitesurf を起動して調べる
 4. 終わったら `/mcp` で Disable に戻す。kitesurf が動いたままなら `just kitesurf-stop` で止める
 
-kitesurf には認証がなく、ページの JS を堅牢でないサンドボックスで動かす。`compose.yaml` の `127.0.0.1` だけの公開と、`db`・`api` と分けたネットワークを変えず、`KITESURF_ALLOW_PRIVATE_NETWORK` を設定しない。
+kitesurf には認証がなく、ページの JS を堅牢でないサンドボックスで動かす。`compose.yaml` の `127.0.0.1` だけの公開と、`db`・`api` と分けたネットワークを変えず、`KITESURF_ALLOW_PRIVATE_NETWORK` を設定しない。ネットワークを分けても、ホストに公開した `db` (5432) と `api` (8080・8081) には `host.docker.internal` から届くので、それを止めているのは kitesurf のプライベートネットワークの遮断だけになる。
+
+chrome-devtools-mcp は `npx` で起動するので、固定しているのは本体の版だけで、依存は起動のたびに解決される。本番のページを開くブラウザを操作するプロセスだが、ロックファイルで固定する手間に見合わないとしてこのままにしている。
 
 ### 版を上げるとき
 

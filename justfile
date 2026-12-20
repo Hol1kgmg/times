@@ -331,11 +331,12 @@ db-up:
 
 # Stop containers (keeps data)
 db-down:
-    docker compose down
+    # profile 付きのサービス (kitesurf・api-e2e) は profile を有効にしないと down で止まらない
+    docker compose --profile '*' down
 
 # Stop containers and delete data
 db-reset:
-    docker compose down -v
+    docker compose --profile '*' down -v
 
 # Load dev dummy data (backend/db/seed.md, dated relative to today, idempotent)
 db-seed:
