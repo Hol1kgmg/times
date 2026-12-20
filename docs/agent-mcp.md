@@ -1,13 +1,14 @@
 # 開発用 AI エージェントの MCP
 
-開発時に AI エージェントが公式ドキュメントを引くための MCP サーバー (issue #284)。本番アプリには組み込まない。
+開発時に AI エージェントが公式ドキュメントを引く (issue #284) ためと、ブラウザで本番の画面を確かめる (issue #144) ための MCP サーバー。本番アプリには組み込まない。
 
 設定はリポジトリ直下の `.mcp.json` に直接書いてコミットする。apm は `claude` target を使わず (adr/from-template/0011) Claude Code 用の `.mcp.json` を作れないので、apm では管理しない。鍵は書かず、接続時に 1Password から読む (下の「鍵を渡す」)。
 
-| サーバー | 調べるもの | 鍵 | 普段の状態 |
+| サーバー | 使いみち | 鍵 | 普段の状態 |
 |---|---|---|---|
 | `google-developer-knowledge` | Google の製品 | 要る (1Password) | Disable |
 | `mdn` | Web 仕様・ブラウザー互換性 | 要らない | Enable |
+| `kitesurf` | 本番の画面と WebMCP ツール | 要らない | Disable |
 
 ## Google Developer Knowledge MCP
 
@@ -91,3 +92,26 @@ curl -s -X POST https://mcp.mdn.mozilla.net/ \
   -H 'X-Moz-1st-Party-Data-Opt-Out: 1' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
+
+## kitesurf (ヘッドレスブラウザ)
+
+ローカルで動かした [kitesurf](https://github.com/cloudflare/kitesurf) (Cloudflare の実験的なブラウザエンジン) に [chrome-devtools-mcp](https://github.com/ChromeDevTools/chrome-devtools-mcp) でつなぎ、本番の画面を開いてページの WebMCP ツール (adr/frontend/0014) を呼ぶ。公式の Docker イメージを使うので、ビルドは要らない。
+
+今できるのは未ログインで見られる画面の確認だけ。運用データを読む閲覧セッションは、AI 用のトークン (#280) と集計の API (#124) ができてから足す。
+
+### 使い方
+
+エージェントが行う操作 (ページの開き方、WebMCP ツールの使い方、守ること) は skill [`investigate-production`](../packages/project/.apm/skills/investigate-production/SKILL.md) に書く。人が行うのは次だけ。
+
+1. Docker を起動する
+2. Claude Code の `/mcp` で `kitesurf` を Enable にする
+3. 「本番のトップを開いて、最新の Digest を確認して」のように頼む。エージェントが skill を読み、`just kitesurf` で kitesurf を起動して調べる
+4. 終わったら `/mcp` で Disable に戻す。kitesurf が動いたままなら `just kitesurf-stop` で止める
+
+kitesurf には認証がなく、ページの JS を堅牢でないサンドボックスで動かす。`compose.yaml` の `127.0.0.1` だけの公開と、`db`・`api` と分けたネットワークを変えず、`KITESURF_ALLOW_PRIVATE_NETWORK` を設定しない。ネットワークを分けても、ホストに公開した `db` (5432) と `api` (8080・8081) には `host.docker.internal` から届くので、それを止めているのは kitesurf のプライベートネットワークの遮断だけになる。
+
+chrome-devtools-mcp は `npx` で起動するので、固定しているのは本体の版だけで、依存は起動のたびに解決される。本番のページを開くブラウザを操作するプロセスだが、ロックファイルで固定する手間に見合わないとしてこのままにしている。
+
+### 版を上げるとき
+
+kitesurf は `compose.yaml`、chrome-devtools-mcp は `.mcp.json` で版を固定している。上げたら、skill の手順で `/` の `get_latest_digest` の実行まで通ることを確かめる。2026-12-20 の時点で、chrome-devtools-mcp 1.17.0 は kitesurf 2026.12.7 でツールの実行だけが `WebMCP.invokeTool: frameId and toolName are required` で失敗する (1.13.0〜1.16.0 は通る)。

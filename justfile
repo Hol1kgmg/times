@@ -313,6 +313,14 @@ be-api-doc:
     # PORTLESS=0 のフォールバックは backend の 8080 と被らないようにずらす
     portless run --name api-docs.{{file_name(parent_directory(`git rev-parse --path-format=absolute --git-common-dir`))}} sh -c 'python3 -m http.server "${PORT:-8090}" -b 127.0.0.1 -d .cache/api-doc'
 
+# Start kitesurf in the background (headless browser for AI agents, ws://127.0.0.1:8787). See docs/agent-mcp.md
+kitesurf:
+    docker compose up -d --wait kitesurf
+
+# Stop kitesurf
+kitesurf-stop:
+    docker compose stop kitesurf
+
 # --- db ---
 
 # Start Postgres and apply migrations
@@ -323,11 +331,12 @@ db-up:
 
 # Stop containers (keeps data)
 db-down:
-    docker compose down
+    # profile 付きのサービス (kitesurf・api-e2e) は profile を有効にしないと down で止まらない
+    docker compose --profile '*' down
 
 # Stop containers and delete data
 db-reset:
-    docker compose down -v
+    docker compose --profile '*' down -v
 
 # Load dev dummy data (backend/db/seed.md, dated relative to today, idempotent)
 db-seed:

@@ -11,6 +11,19 @@
       "headers": {
         "X-Moz-1st-Party-Data-Opt-Out": "1"
       }
+    },
+    "kitesurf": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@1.16.0",
+        "--wsEndpoint",
+        "ws://127.0.0.1:8787/devtools/browser",
+        "--categoryExperimentalWebmcp",
+        "--no-usage-statistics",
+        "--no-performance-crux",
+        "--no-javascript-evaluation"
+      ]
     }
   }
 }
