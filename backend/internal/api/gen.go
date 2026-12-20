@@ -24,6 +24,72 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for AiAgentState.
+const (
+	AiAgentActive  AiAgentState = "active"
+	AiAgentEnded   AiAgentState = "ended"
+	AiAgentRevoked AiAgentState = "revoked"
+	AiAgentUnused  AiAgentState = "unused"
+)
+
+// Valid indicates whether the value is a known member of the AiAgentState enum.
+func (e AiAgentState) Valid() bool {
+	switch e {
+	case AiAgentActive:
+		return true
+	case AiAgentEnded:
+		return true
+	case AiAgentRevoked:
+		return true
+	case AiAgentUnused:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiRole.
+const (
+	AiRoleAnalyst   AiRole = "analyst"
+	AiRoleCollector AiRole = "collector"
+	AiRoleOperator  AiRole = "operator"
+)
+
+// Valid indicates whether the value is a known member of the AiRole enum.
+func (e AiRole) Valid() bool {
+	switch e {
+	case AiRoleAnalyst:
+		return true
+	case AiRoleCollector:
+		return true
+	case AiRoleOperator:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiSessionHours.
+const (
+	AiSessionHours1  AiSessionHours = 1
+	AiSessionHours24 AiSessionHours = 24
+	AiSessionHours8  AiSessionHours = 8
+)
+
+// Valid indicates whether the value is a known member of the AiSessionHours enum.
+func (e AiSessionHours) Valid() bool {
+	switch e {
+	case AiSessionHours1:
+		return true
+	case AiSessionHours24:
+		return true
+	case AiSessionHours8:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for Category.
 const (
 	CategoryAI       Category = "AI系"
@@ -114,6 +180,7 @@ func (e NewDigestStatus) Valid() bool {
 // Defines values for ProblemType.
 const (
 	AboutBlank                   ProblemType = "about:blank"
+	ProblemsaiAgentNameTaken     ProblemType = "/problems/ai-agent-name-taken"
 	ProblemsdigestAlreadyExists  ProblemType = "/problems/digest-already-exists"
 	Problemsforbidden            ProblemType = "/problems/forbidden"
 	ProblemsfuturePublish        ProblemType = "/problems/future-publish"
@@ -131,6 +198,8 @@ const (
 func (e ProblemType) Valid() bool {
 	switch e {
 	case AboutBlank:
+		return true
+	case ProblemsaiAgentNameTaken:
 		return true
 	case ProblemsdigestAlreadyExists:
 		return true
@@ -165,6 +234,59 @@ type AdminUser struct {
 	Id    int64  `json:"id"`
 	Login string `json:"login"`
 }
+
+// AiAgent defines model for AiAgent.
+type AiAgent struct {
+	// CreatedBy 登録した管理者の GitHub のユーザー名
+	CreatedBy string `json:"createdBy"`
+
+	// ExpiresAt unused ならトークン、active なら session の期限。ほかの状態では省く
+	ExpiresAt *time.Time         `json:"expiresAt,omitempty"`
+	Id        openapi_types.UUID `json:"id"`
+	IssuedAt  time.Time          `json:"issuedAt"`
+
+	// LoggedInAt 最後にログインした日時。再発行しても残る
+	LoggedInAt *time.Time `json:"loggedInAt,omitempty"`
+	Name       string     `json:"name"`
+
+	// Role 運用 (operator)・収集 (collector)・解析 (analyst)
+	Role AiRole `json:"role"`
+
+	// SessionHours ログインの有効時間
+	SessionHours AiSessionHours `json:"sessionHours"`
+
+	// State 未使用 (unused)・ログイン中 (active)・期限切れかログアウト (ended)・無効 (revoked)
+	State AiAgentState `json:"state"`
+}
+
+// AiAgentList defines model for AiAgentList.
+type AiAgentList struct {
+	Items []AiAgent `json:"items"`
+}
+
+// AiAgentState 未使用 (unused)・ログイン中 (active)・期限切れかログアウト (ended)・無効 (revoked)
+type AiAgentState string
+
+// AiAgentTokenReissue defines model for AiAgentTokenReissue.
+type AiAgentTokenReissue struct {
+	// SessionHours ログインの有効時間
+	SessionHours AiSessionHours `json:"sessionHours"`
+}
+
+// AiRole 運用 (operator)・収集 (collector)・解析 (analyst)
+type AiRole string
+
+// AiSession defines model for AiSession.
+type AiSession struct {
+	ExpiresAt time.Time `json:"expiresAt"`
+	Name      string    `json:"name"`
+
+	// Role 運用 (operator)・収集 (collector)・解析 (analyst)
+	Role AiRole `json:"role"`
+}
+
+// AiSessionHours ログインの有効時間
+type AiSessionHours int
 
 // Article 再掲載で子があれば、category は子のカテゴリ (specs/018 FR-014)。concealed でなければ title と url を持つ
 type Article struct {
@@ -260,6 +382,12 @@ type ChildEntry struct {
 	union json.RawMessage
 }
 
+// CreatedAiSession defines model for CreatedAiSession.
+type CreatedAiSession struct {
+	Session AiSession `json:"session"`
+	Token   string    `json:"token"`
+}
+
 // CreatedSession defines model for CreatedSession.
 type CreatedSession struct {
 	ExpiresAt time.Time `json:"expiresAt"`
@@ -350,6 +478,30 @@ type Hideable struct {
 	Category Category `json:"category"`
 	Title    string   `json:"title"`
 	Url      string   `json:"url"`
+}
+
+// IssuedAiAgent defines model for IssuedAiAgent.
+type IssuedAiAgent struct {
+	Agent AiAgent `json:"agent"`
+
+	// Token ログイン用トークンの平文。発行から 10 分、1 回だけ使える
+	Token string `json:"token"`
+}
+
+// NewAiAgent defines model for NewAiAgent.
+type NewAiAgent struct {
+	Name string `json:"name"`
+
+	// Role 運用 (operator)・収集 (collector)・解析 (analyst)
+	Role AiRole `json:"role"`
+
+	// SessionHours ログインの有効時間
+	SessionHours AiSessionHours `json:"sessionHours"`
+}
+
+// NewAiSession defines model for NewAiSession.
+type NewAiSession struct {
+	Token string `json:"token"`
 }
 
 // NewArticle defines model for NewArticle.
@@ -519,6 +671,15 @@ type ListPublishedDigestsParams struct {
 	Limit  *int                `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// CreateAiAgentJSONRequestBody defines body for CreateAiAgent for application/json ContentType.
+type CreateAiAgentJSONRequestBody = NewAiAgent
+
+// ReissueAiAgentTokenJSONRequestBody defines body for ReissueAiAgentToken for application/json ContentType.
+type ReissueAiAgentTokenJSONRequestBody = AiAgentTokenReissue
+
+// CreateAiSessionJSONRequestBody defines body for CreateAiSession for application/json ContentType.
+type CreateAiSessionJSONRequestBody = NewAiSession
+
 // CreateSessionJSONRequestBody defines body for CreateSession for application/json ContentType.
 type CreateSessionJSONRequestBody = NewSession
 
@@ -655,6 +816,18 @@ func (t *DigestEntry) UnmarshalJSON(b []byte) error {
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 
+	// (GET /ai-agents)
+	ListAiAgents(c *gin.Context)
+
+	// (POST /ai-agents)
+	CreateAiAgent(c *gin.Context)
+
+	// (DELETE /ai-agents/{id}/token)
+	RevokeAiAgentToken(c *gin.Context, id openapi_types.UUID)
+
+	// (POST /ai-agents/{id}/token)
+	ReissueAiAgentToken(c *gin.Context, id openapi_types.UUID)
+
 	// (GET /articles/domains)
 	ListArticleDomains(c *gin.Context, params ListArticleDomainsParams)
 
@@ -666,6 +839,15 @@ type ServerInterface interface {
 
 	// (GET /articles/search)
 	SearchArticles(c *gin.Context, params SearchArticlesParams)
+
+	// (POST /auth/ai-sessions)
+	CreateAiSession(c *gin.Context)
+
+	// (DELETE /auth/ai-sessions/current)
+	DeleteCurrentAiSession(c *gin.Context)
+
+	// (GET /auth/ai-sessions/current)
+	GetCurrentAiSession(c *gin.Context)
 
 	// (POST /auth/sessions)
 	CreateSession(c *gin.Context)
@@ -718,6 +900,82 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(c *gin.Context)
+
+// ListAiAgents operation middleware
+func (siw *ServerInterfaceWrapper) ListAiAgents(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListAiAgents(c)
+}
+
+// CreateAiAgent operation middleware
+func (siw *ServerInterfaceWrapper) CreateAiAgent(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateAiAgent(c)
+}
+
+// RevokeAiAgentToken operation middleware
+func (siw *ServerInterfaceWrapper) RevokeAiAgentToken(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.RevokeAiAgentToken(c, id)
+}
+
+// ReissueAiAgentToken operation middleware
+func (siw *ServerInterfaceWrapper) ReissueAiAgentToken(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ReissueAiAgentToken(c, id)
+}
 
 // ListArticleDomains operation middleware
 func (siw *ServerInterfaceWrapper) ListArticleDomains(c *gin.Context) {
@@ -841,6 +1099,45 @@ func (siw *ServerInterfaceWrapper) SearchArticles(c *gin.Context) {
 	}
 
 	siw.Handler.SearchArticles(c, params)
+}
+
+// CreateAiSession operation middleware
+func (siw *ServerInterfaceWrapper) CreateAiSession(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateAiSession(c)
+}
+
+// DeleteCurrentAiSession operation middleware
+func (siw *ServerInterfaceWrapper) DeleteCurrentAiSession(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DeleteCurrentAiSession(c)
+}
+
+// GetCurrentAiSession operation middleware
+func (siw *ServerInterfaceWrapper) GetCurrentAiSession(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetCurrentAiSession(c)
 }
 
 // CreateSession operation middleware
@@ -1136,11 +1433,238 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.POST(options.BaseURL+"/auth/sessions", wrapper.CreateSession)
 	router.DELETE(options.BaseURL+"/auth/sessions/current", wrapper.DeleteCurrentSession)
 	router.GET(options.BaseURL+"/auth/sessions/current", wrapper.GetCurrentSession)
+	router.GET(options.BaseURL+"/ai-agents", wrapper.ListAiAgents)
+	router.POST(options.BaseURL+"/ai-agents", wrapper.CreateAiAgent)
+	router.DELETE(options.BaseURL+"/ai-agents/:id/token", wrapper.RevokeAiAgentToken)
+	router.POST(options.BaseURL+"/ai-agents/:id/token", wrapper.ReissueAiAgentToken)
+	router.POST(options.BaseURL+"/auth/ai-sessions", wrapper.CreateAiSession)
+	router.DELETE(options.BaseURL+"/auth/ai-sessions/current", wrapper.DeleteCurrentAiSession)
+	router.GET(options.BaseURL+"/auth/ai-sessions/current", wrapper.GetCurrentAiSession)
 }
 
 type BadRequestApplicationProblemPlusJSONResponse Problem
 
 type UnauthorizedApplicationProblemPlusJSONResponse Problem
+
+type ListAiAgentsRequestObject struct {
+}
+
+type ListAiAgentsResponseObject interface {
+	VisitListAiAgentsResponse(w http.ResponseWriter) error
+}
+
+type ListAiAgents200JSONResponse AiAgentList
+
+func (response ListAiAgents200JSONResponse) VisitListAiAgentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAiAgents401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListAiAgents401ApplicationProblemPlusJSONResponse) VisitListAiAgentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAiAgentRequestObject struct {
+	Body *CreateAiAgentJSONRequestBody
+}
+
+type CreateAiAgentResponseObject interface {
+	VisitCreateAiAgentResponse(w http.ResponseWriter) error
+}
+
+type CreateAiAgent201JSONResponse IssuedAiAgent
+
+func (response CreateAiAgent201JSONResponse) VisitCreateAiAgentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAiAgent400ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateAiAgent400ApplicationProblemPlusJSONResponse) VisitCreateAiAgentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAiAgent401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAiAgent401ApplicationProblemPlusJSONResponse) VisitCreateAiAgentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeAiAgentTokenRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type RevokeAiAgentTokenResponseObject interface {
+	VisitRevokeAiAgentTokenResponse(w http.ResponseWriter) error
+}
+
+type RevokeAiAgentToken204Response struct {
+}
+
+func (response RevokeAiAgentToken204Response) VisitRevokeAiAgentTokenResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RevokeAiAgentToken400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeAiAgentToken400ApplicationProblemPlusJSONResponse) VisitRevokeAiAgentTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeAiAgentToken401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeAiAgentToken401ApplicationProblemPlusJSONResponse) VisitRevokeAiAgentTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeAiAgentToken404ApplicationProblemPlusJSONResponse Problem
+
+func (response RevokeAiAgentToken404ApplicationProblemPlusJSONResponse) VisitRevokeAiAgentTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReissueAiAgentTokenRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *ReissueAiAgentTokenJSONRequestBody
+}
+
+type ReissueAiAgentTokenResponseObject interface {
+	VisitReissueAiAgentTokenResponse(w http.ResponseWriter) error
+}
+
+type ReissueAiAgentToken201JSONResponse IssuedAiAgent
+
+func (response ReissueAiAgentToken201JSONResponse) VisitReissueAiAgentTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReissueAiAgentToken400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ReissueAiAgentToken400ApplicationProblemPlusJSONResponse) VisitReissueAiAgentTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReissueAiAgentToken401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ReissueAiAgentToken401ApplicationProblemPlusJSONResponse) VisitReissueAiAgentTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReissueAiAgentToken404ApplicationProblemPlusJSONResponse Problem
+
+func (response ReissueAiAgentToken404ApplicationProblemPlusJSONResponse) VisitReissueAiAgentTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
 
 type ListArticleDomainsRequestObject struct {
 	Params ListArticleDomainsParams
@@ -1339,6 +1863,126 @@ type SearchArticles401ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response SearchArticles401ApplicationProblemPlusJSONResponse) VisitSearchArticlesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAiSessionRequestObject struct {
+	Body *CreateAiSessionJSONRequestBody
+}
+
+type CreateAiSessionResponseObject interface {
+	VisitCreateAiSessionResponse(w http.ResponseWriter) error
+}
+
+type CreateAiSession201JSONResponse CreatedAiSession
+
+func (response CreateAiSession201JSONResponse) VisitCreateAiSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAiSession400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAiSession400ApplicationProblemPlusJSONResponse) VisitCreateAiSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAiSession401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateAiSession401ApplicationProblemPlusJSONResponse) VisitCreateAiSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCurrentAiSessionRequestObject struct {
+}
+
+type DeleteCurrentAiSessionResponseObject interface {
+	VisitDeleteCurrentAiSessionResponse(w http.ResponseWriter) error
+}
+
+type DeleteCurrentAiSession204Response struct {
+}
+
+func (response DeleteCurrentAiSession204Response) VisitDeleteCurrentAiSessionResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteCurrentAiSession401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteCurrentAiSession401ApplicationProblemPlusJSONResponse) VisitDeleteCurrentAiSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCurrentAiSessionRequestObject struct {
+}
+
+type GetCurrentAiSessionResponseObject interface {
+	VisitGetCurrentAiSessionResponse(w http.ResponseWriter) error
+}
+
+type GetCurrentAiSession200JSONResponse AiSession
+
+func (response GetCurrentAiSession200JSONResponse) VisitGetCurrentAiSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCurrentAiSession401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response GetCurrentAiSession401ApplicationProblemPlusJSONResponse) VisitGetCurrentAiSessionResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -1950,6 +2594,18 @@ func (response GetHealth200JSONResponse) VisitGetHealthResponse(w http.ResponseW
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 
+	// (GET /ai-agents)
+	ListAiAgents(ctx context.Context, request ListAiAgentsRequestObject) (ListAiAgentsResponseObject, error)
+
+	// (POST /ai-agents)
+	CreateAiAgent(ctx context.Context, request CreateAiAgentRequestObject) (CreateAiAgentResponseObject, error)
+
+	// (DELETE /ai-agents/{id}/token)
+	RevokeAiAgentToken(ctx context.Context, request RevokeAiAgentTokenRequestObject) (RevokeAiAgentTokenResponseObject, error)
+
+	// (POST /ai-agents/{id}/token)
+	ReissueAiAgentToken(ctx context.Context, request ReissueAiAgentTokenRequestObject) (ReissueAiAgentTokenResponseObject, error)
+
 	// (GET /articles/domains)
 	ListArticleDomains(ctx context.Context, request ListArticleDomainsRequestObject) (ListArticleDomainsResponseObject, error)
 
@@ -1961,6 +2617,15 @@ type StrictServerInterface interface {
 
 	// (GET /articles/search)
 	SearchArticles(ctx context.Context, request SearchArticlesRequestObject) (SearchArticlesResponseObject, error)
+
+	// (POST /auth/ai-sessions)
+	CreateAiSession(ctx context.Context, request CreateAiSessionRequestObject) (CreateAiSessionResponseObject, error)
+
+	// (DELETE /auth/ai-sessions/current)
+	DeleteCurrentAiSession(ctx context.Context, request DeleteCurrentAiSessionRequestObject) (DeleteCurrentAiSessionResponseObject, error)
+
+	// (GET /auth/ai-sessions/current)
+	GetCurrentAiSession(ctx context.Context, request GetCurrentAiSessionRequestObject) (GetCurrentAiSessionResponseObject, error)
 
 	// (POST /auth/sessions)
 	CreateSession(ctx context.Context, request CreateSessionRequestObject) (CreateSessionResponseObject, error)
@@ -2062,6 +2727,142 @@ type strictHandler struct {
 	options     StrictGinServerOptions
 }
 
+// ListAiAgents operation middleware
+func (sh *strictHandler) ListAiAgents(ctx *gin.Context) {
+	var request ListAiAgentsRequestObject
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ListAiAgents(ctx, request.(ListAiAgentsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAiAgents")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ListAiAgentsResponseObject); ok {
+		if err := validResponse.VisitListAiAgentsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateAiAgent operation middleware
+func (sh *strictHandler) CreateAiAgent(ctx *gin.Context) {
+	var request CreateAiAgentRequestObject
+
+	var body CreateAiAgentJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateAiAgent(ctx, request.(CreateAiAgentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateAiAgent")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateAiAgentResponseObject); ok {
+		if err := validResponse.VisitCreateAiAgentResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevokeAiAgentToken operation middleware
+func (sh *strictHandler) RevokeAiAgentToken(ctx *gin.Context, id openapi_types.UUID) {
+	var request RevokeAiAgentTokenRequestObject
+
+	request.Id = id
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.RevokeAiAgentToken(ctx, request.(RevokeAiAgentTokenRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevokeAiAgentToken")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(RevokeAiAgentTokenResponseObject); ok {
+		if err := validResponse.VisitRevokeAiAgentTokenResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReissueAiAgentToken operation middleware
+func (sh *strictHandler) ReissueAiAgentToken(ctx *gin.Context, id openapi_types.UUID) {
+	var request ReissueAiAgentTokenRequestObject
+
+	request.Id = id
+
+	var body ReissueAiAgentTokenJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ReissueAiAgentToken(ctx, request.(ReissueAiAgentTokenRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReissueAiAgentToken")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ReissueAiAgentTokenResponseObject); ok {
+		if err := validResponse.VisitReissueAiAgentTokenResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListArticleDomains operation middleware
 func (sh *strictHandler) ListArticleDomains(ctx *gin.Context, params ListArticleDomainsParams) {
 	var request ListArticleDomainsRequestObject
@@ -2159,6 +2960,96 @@ func (sh *strictHandler) SearchArticles(ctx *gin.Context, params SearchArticlesP
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(SearchArticlesResponseObject); ok {
 		if err := validResponse.VisitSearchArticlesResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateAiSession operation middleware
+func (sh *strictHandler) CreateAiSession(ctx *gin.Context) {
+	var request CreateAiSessionRequestObject
+
+	var body CreateAiSessionJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateAiSession(ctx, request.(CreateAiSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateAiSession")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(CreateAiSessionResponseObject); ok {
+		if err := validResponse.VisitCreateAiSessionResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteCurrentAiSession operation middleware
+func (sh *strictHandler) DeleteCurrentAiSession(ctx *gin.Context) {
+	var request DeleteCurrentAiSessionRequestObject
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteCurrentAiSession(ctx, request.(DeleteCurrentAiSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteCurrentAiSession")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(DeleteCurrentAiSessionResponseObject); ok {
+		if err := validResponse.VisitDeleteCurrentAiSessionResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetCurrentAiSession operation middleware
+func (sh *strictHandler) GetCurrentAiSession(ctx *gin.Context) {
+	var request GetCurrentAiSessionRequestObject
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetCurrentAiSession(ctx, request.(GetCurrentAiSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCurrentAiSession")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetCurrentAiSessionResponseObject); ok {
+		if err := validResponse.VisitGetCurrentAiSessionResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
@@ -2569,94 +3460,111 @@ func (sh *strictHandler) GetHealth(ctx *gin.Context) {
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

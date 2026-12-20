@@ -71,10 +71,13 @@ func noLookup(t *testing.T) sessionLookup {
 	}
 }
 
+// AI の session はどれも無効として扱う
+func noAgents(context.Context, []byte) (db.AiAgent, error) { return db.AiAgent{}, pgx.ErrNoRows }
+
 // DB なしで到達できる経路だけ確認する: ルーティング、リクエスト検証、エラー変換の配線
 func TestRouter(t *testing.T) {
 	gin.SetMode(gin.TestMode)
-	r, err := newRouter(newStub(apperr.NotFound("gone")), "", noLookup(t))
+	r, err := newRouter(newStub(apperr.NotFound("gone")), "", noLookup(t), noAgents)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -127,7 +130,7 @@ func TestRouter(t *testing.T) {
 // フィードはログインなしで RSS として取れ、画像は日付でないパスを 400 で断る (specs/010 FR-005/010)
 func TestFeedRoutes(t *testing.T) {
 	gin.SetMode(gin.TestMode)
-	r, _ := newRouter(newStub(nil), "", noLookup(t))
+	r, _ := newRouter(newStub(nil), "", noLookup(t), noAgents)
 	if w := do(r, "GET", "/feed", ""); w.Code != 200 || w.Header().Get("Content-Type") != "application/rss+xml" {
 		t.Errorf("feed: got %d %q", w.Code, w.Header().Get("Content-Type"))
 	}
@@ -140,7 +143,7 @@ func TestFeedRoutes(t *testing.T) {
 func TestUnexpectedError(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	for name, err := range map[string]error{"error": errors.New("boom"), "panic": nil} {
-		r, _ := newRouter(newStub(err), "", noLookup(t))
+		r, _ := newRouter(newStub(err), "", noLookup(t), noAgents)
 		w := do(r, "GET", "/digests/latest", "")
 		p := problem(t, w)
 		if w.Code != 500 || p.Type != api.AboutBlank || p.Detail != nil || strings.Contains(w.Body.String(), "boom") {
@@ -152,7 +155,7 @@ func TestUnexpectedError(t *testing.T) {
 // token を渡すと X-Backend-Token が一致しない要求は session 切れと別の type の 401 になる。/health も例外にしない
 func TestBackendToken(t *testing.T) {
 	gin.SetMode(gin.TestMode)
-	r, _ := newRouter(newStub(nil), "s3cret", noLookup(t))
+	r, _ := newRouter(newStub(nil), "s3cret", noLookup(t), noAgents)
 	for header, want := range map[string]int{"": 401, "wrong": 401, "s3cret": 200} {
 		req := httptest.NewRequest("GET", "/health", nil)
 		req.Header.Set("X-Backend-Token", header)
@@ -217,7 +220,7 @@ func TestBearerAuth(t *testing.T) {
 		}
 		return db.GetSessionByTokenHashRow{UserID: 1, Login: "octocat", ExpiresAt: expires}, nil
 	}
-	r, _ := newRouter(newStub(nil), "", lookup)
+	r, _ := newRouter(newStub(nil), "", lookup, noAgents)
 
 	tests := []struct {
 		method, path, authz string
@@ -235,6 +238,7 @@ func TestBearerAuth(t *testing.T) {
 		{"GET", "/articles/domains?limit=51", "Bearer valid", 400, true}, // 認証後に query 検証
 		{"GET", "/articles/search?q=%20", "Bearer valid", 400, true},
 		{"GET", "/articles/repost-candidates?q=%20", "Bearer valid", 400, true},
+		{"DELETE", "/ai-agents/not-a-uuid/token", "Bearer valid", 400, true},
 		{"GET", "/health", "Bearer valid", 200, false},
 	}
 	for _, tt := range tests {
@@ -270,7 +274,7 @@ func TestDigestBodyRejectedBySchema(t *testing.T) {
 	lookup := func(context.Context, []byte) (db.GetSessionByTokenHashRow, error) {
 		return db.GetSessionByTokenHashRow{UserID: 1, Login: "octocat", ExpiresAt: time.Now().Add(time.Hour)}, nil
 	}
-	r, _ := newRouter(newStub(nil), "", lookup)
+	r, _ := newRouter(newStub(nil), "", lookup, noAgents)
 	tests := []struct {
 		name, method, path, body string
 	}{
@@ -322,6 +326,133 @@ func TestParentHasChildrenProblem(t *testing.T) {
 	p := problem(t, w)
 	if w.Code != 400 || p.Type != api.ProblemsparentHasChildren || p.Hideable == nil || len(*p.Hideable) != 1 || (*p.Hideable)[0].Category != api.CategoryIT {
 		t.Errorf("got %d: %s", w.Code, w.Body)
+	}
+}
+
+// role の名前をトークンにした AI の session だけが有効
+func agentsByRole(_ context.Context, hash []byte) (db.AiAgent, error) {
+	expires := time.Now().Add(time.Hour)
+	for _, role := range agentRoles {
+		if string(hash) == string(auth.Hash(string(role))) {
+			return db.AiAgent{Name: "調査", Role: string(role), SessionExpiresAt: &expires}, nil
+		}
+	}
+	if string(hash) == string(auth.Hash("db-down")) {
+		return db.AiAgent{}, errors.New("connection refused")
+	}
+	return db.AiAgent{}, pgx.ErrNoRows
+}
+
+func noSession(context.Context, []byte) (db.GetSessionByTokenHashRow, error) {
+	return db.GetSessionByTokenHashRow{}, pgx.ErrNoRows
+}
+
+func doAs(r http.Handler, token, method, path string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(method, path, nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+	return w
+}
+
+// ロールを並べた操作はどのロールの AI でも通り、管理者や無効なトークンは 401、照合の DB 失敗は 500
+func TestAiSessionAuth(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	admin := func(context.Context, []byte) (db.GetSessionByTokenHashRow, error) {
+		return db.GetSessionByTokenHashRow{UserID: 1, Login: "octocat"}, nil
+	}
+	r, _ := newRouter(newStub(nil), "", admin, agentsByRole)
+	for token, want := range map[string]int{"operator": 200, "collector": 200, "analyst": 200, "admin": 401, "db-down": 500} {
+		w := doAs(r, token, "GET", "/auth/ai-sessions/current")
+		if w.Code != want {
+			t.Errorf("%s: got %d, want %d (%s)", token, w.Code, want, w.Body)
+			continue
+		}
+		if want != 200 {
+			problem(t, w)
+			continue
+		}
+		var got api.AiSession
+		if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil || string(got.Role) != token || got.Name != "調査" {
+			t.Errorf("%s: body %s (%v)", token, w.Body, err)
+		}
+	}
+}
+
+// 管理者の操作は、どのロールの AI の session でも 401 になる。openapi.yaml に操作を足しても漏れない
+func TestAgentCannotUseAdminOperations(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r, _ := newRouter(newStub(nil), "", noSession, agentsByRole)
+	spec, err := api.GetSwagger()
+	if err != nil {
+		t.Fatal(err)
+	}
+	fill := strings.NewReplacer("{entryDate}", "2026-01-01", "{id}", "00000000-0000-0000-0000-000000000000")
+	checked := 0
+	for path, item := range spec.Paths.Map() {
+		for method, op := range item.Operations() {
+			if op.Security == nil {
+				continue
+			}
+			admin, agent := false, false
+			for _, requirement := range *op.Security {
+				for scheme := range requirement {
+					admin = admin || scheme == "bearerAuth"
+					agent = agent || agentRoles[scheme] != ""
+				}
+			}
+			if !admin || agent {
+				continue
+			}
+			checked++
+			for _, role := range agentRoles {
+				if w := doAs(r, string(role), method, fill.Replace(path)); w.Code != http.StatusUnauthorized {
+					t.Errorf("%s %s as %s: got %d", method, path, role, w.Code)
+				}
+			}
+		}
+	}
+	if checked == 0 {
+		t.Error("no admin operations checked")
+	}
+}
+
+// 1 つのロールだけに許した操作は、別のロールの AI を断る
+func TestAgentRoleMismatch(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	for scheme, allowed := range agentRoles {
+		for _, role := range agentRoles {
+			c, _ := gin.CreateTestContext(httptest.NewRecorder())
+			c.Request = httptest.NewRequest("GET", "/", nil)
+			c.Request.Header.Set("Authorization", "Bearer "+string(role))
+			if err := authenticate(c, scheme, noSession, agentsByRole); (err == nil) != (role == allowed) {
+				t.Errorf("%s as %s: %v", scheme, role, err)
+			}
+		}
+	}
+}
+
+// 有効時間は決めた選択肢だけを受け、名前は空白だけにできない。ログインに Bearer は要らない
+func TestAiAgentBodyRejectedBySchema(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	admin := func(context.Context, []byte) (db.GetSessionByTokenHashRow, error) {
+		return db.GetSessionByTokenHashRow{UserID: 1, Login: "octocat"}, nil
+	}
+	r, _ := newRouter(newStub(nil), "", admin, noAgents)
+	for _, tt := range []struct{ path, body string }{
+		{"/ai-agents", `{"name":" ","role":"operator","sessionHours":1}`},
+		{"/ai-agents", `{"name":"調査","role":"admin","sessionHours":1}`},
+		{"/ai-agents/00000000-0000-0000-0000-000000000000/token", `{"sessionHours":720}`},
+		{"/auth/ai-sessions", `{"token":""}`},
+	} {
+		req := httptest.NewRequest("POST", tt.path, strings.NewReader(tt.body))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer admin")
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		if w.Code != http.StatusBadRequest {
+			t.Errorf("%s %s: got %d (%s)", tt.path, tt.body, w.Code, w.Body)
+		}
 	}
 }
 

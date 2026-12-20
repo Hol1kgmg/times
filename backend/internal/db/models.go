@@ -11,6 +11,22 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AiAgent struct {
+	ID                  uuid.UUID
+	Name                string
+	Role                string
+	CreatedBy           int64
+	CreatedAt           time.Time
+	SessionHours        int32
+	LoginTokenHash      []byte
+	LoginTokenExpiresAt *time.Time
+	SessionTokenHash    []byte
+	SessionExpiresAt    *time.Time
+	IssuedAt            time.Time
+	LoggedInAt          *time.Time
+	RevokedAt           *time.Time
+}
+
 type Article struct {
 	ID            uuid.UUID
 	Category      string

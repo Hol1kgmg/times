@@ -31,6 +31,7 @@ backend/
 - framework は `cmd/server/main.go` に閉じ込める（0001）。エラーは全て RFC 9457 Problem Details（0002）
 - backend を呼ぶのは frontend のサーバー関数だけ。CORS 無し、API バージョニング無し（0003）。到達制限は共有シークレット `X-Backend-Token`（0006）
 - 認証は GitHub OAuth + backend session（0007）。管理者専用の操作は OpenAPI の `security: [bearerAuth]` で宣言し、`AuthenticationFunc` が `sessions` を照合する。運用手順は [docs/admin-login.md](admin-login.md)
+- AI は 1 回だけ使えるトークンでログインし、ロールごとの scheme (`operatorAuth` / `collectorAuth` / `analystAuth`) で照合する（0009）。手順は [docs/agent-mcp.md](agent-mcp.md)
 - ホスティングは GCP asia-northeast1 の Cloud Run (`times-api`) + Cloud SQL PostgreSQL 18 (`times-db`)。`DATABASE_URL` は Secret Manager、マイグレーションは Cloud Run Job `times-migrate`（0006）
 - 一覧応答は `{<リソース名の複数形>: [...]}` (例: `{digests: [...]}`)。ページネーションは未実装、必要になったらカーソル方式（0004）
 - マイグレーションは手書きの命令型。Atlas の宣言型はテーブルが増えて全体把握が辛くなったら再検討（0005）

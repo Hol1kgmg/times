@@ -1,0 +1,22 @@
+### createAiAgent → 201 IssuedAiAgent（auth.http の createSession の token を使う。同じ名前は 400 /problems/ai-agent-name-taken）
+# @name createAiAgent
+POST {{host}}/ai-agents
+Content-Type: application/json
+Authorization: Bearer {{createSession.response.body.token}}
+
+{"name": "調査", "role": "operator", "sessionHours": 1}
+
+### login → 201 CreatedAiSession（2 回目は 401）
+# @name createAiSession
+POST {{host}}/auth/ai-sessions
+Content-Type: application/json
+
+{"token": "{{createAiAgent.response.body.token}}"}
+
+### current → 200 AiSession
+GET {{host}}/auth/ai-sessions/current
+Authorization: Bearer {{createAiSession.response.body.token}}
+
+### admin operation as AI → 401 Problem type=/problems/unauthorized
+GET {{host}}/ai-agents
+Authorization: Bearer {{createAiSession.response.body.token}}

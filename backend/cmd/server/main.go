@@ -74,7 +74,7 @@ func run() error {
 		slog.Warn("github login is not configured; POST /auth/sessions always 403")
 	}
 
-	r, err := newRouter(handler.New(pool, gh, adminLogin), token, db.New(pool).GetSessionByTokenHash)
+	r, err := newRouter(handler.New(pool, gh, adminLogin), token, db.New(pool).GetSessionByTokenHash, db.New(pool).GetAiAgentBySession)
 	if err != nil {
 		return err
 	}
@@ -138,11 +138,24 @@ var errPanic = errors.New("panic")
 // sessionLookup は Bearer トークンの sha256 から有効な session を引く。見つからなければ pgx.ErrNoRows。
 type sessionLookup func(ctx context.Context, tokenHash []byte) (db.GetSessionByTokenHashRow, error)
 
+// agentLookup は Bearer トークンの sha256 から有効な AI の session を引く。見つからなければ pgx.ErrNoRows。
+type agentLookup func(ctx context.Context, sessionHash []byte) (db.AiAgent, error)
+
+// agentRoles は openapi.yaml の AI 用の security scheme と、それが許すロール (specs/030 FR-003)
+var agentRoles = map[string]api.AiRole{
+	"operatorAuth":  api.AiRoleOperator,
+	"collectorAuth": api.AiRoleCollector,
+	"analystAuth":   api.AiRoleAnalyst,
+}
+
+// authErrKey は認証の失敗を ErrorHandler に渡す gin.Context の key
+const authErrKey = "authErr"
+
 // newRouter は framework に触る唯一の場所。handler は gin を知らない。
 // token が空なら到達制限なし (compose での開発用)。本番は Secret Manager から必ず注入する (docs/deploy.md)。
 // lookup は openapi.yaml で security: [bearerAuth] を宣言した操作だけに使われる (adr/backend/0007)。
 // ADR: adr/backend/0001-adopt-gin-behind-oapi-codegen-strict-server.md
-func newRouter(s api.StrictServerInterface, token string, lookup sessionLookup) (*gin.Engine, error) {
+func newRouter(s api.StrictServerInterface, token string, lookup sessionLookup, agents agentLookup) (*gin.Engine, error) {
 	spec, err := api.GetSwagger()
 	if err != nil {
 		return nil, err
@@ -175,8 +188,9 @@ func newRouter(s api.StrictServerInterface, token string, lookup sessionLookup) 
 	}
 	r.Use(ginmiddleware.OapiRequestValidatorWithOptions(spec, &ginmiddleware.Options{
 		ErrorHandler: func(c *gin.Context, message string, status int) {
-			// gin-middleware は error を文字列に潰して渡すので、認証失敗は AuthenticationFunc の中で書き終えている
-			if c.Writer.Written() {
+			// gin-middleware は error を文字列に潰して渡すので、認証の失敗は AuthenticationFunc が残した値から書く
+			if err, ok := c.Value(authErrKey).(error); ok {
+				writeProblem(c, err)
 				return
 			}
 			if status == http.StatusNotFound {
@@ -186,13 +200,12 @@ func newRouter(s api.StrictServerInterface, token string, lookup sessionLookup) 
 			writeProblem(c, apperr.ValidationFailed(message))
 		},
 		Options: openapi3filter.Options{AuthenticationFunc: func(ctx context.Context, in *openapi3filter.AuthenticationInput) error {
-			if in.SecuritySchemeName != "bearerAuth" {
-				return fmt.Errorf("unknown security scheme %q", in.SecuritySchemeName)
-			}
 			c := ginmiddleware.GetGinContext(ctx)
-			err := authenticateBearer(c, lookup)
-			if err != nil {
-				writeProblem(c, err)
+			err := authenticate(c, in.SecuritySchemeName, lookup, agents)
+			// security を並べた操作は次の方式で通りうるので、ここでは応答を書かない。DB の失敗は後の 401 で隠さない
+			var known *apperr.Error
+			if prev, ok := c.Value(authErrKey).(error); err == nil || !ok || errors.As(prev, &known) {
+				c.Set(authErrKey, err)
 			}
 			return err
 		}},
@@ -209,22 +222,41 @@ func newRouter(s api.StrictServerInterface, token string, lookup sessionLookup) 
 	return r, nil
 }
 
-// authenticateBearer は Authorization: Bearer <token> を照合し、成功したら auth.Principal を request context に載せる。
+// authenticate は Authorization: Bearer <token> を scheme の相手 (管理者か、そのロールの AI) として照合し、request context に載せる。
 // 失敗はすべて 401 /problems/unauthorized。トークンの平文はログに出さない
-func authenticateBearer(c *gin.Context, lookup sessionLookup) error {
+func authenticate(c *gin.Context, scheme string, lookup sessionLookup, agents agentLookup) error {
+	role, isAgent := agentRoles[scheme]
+	if !isAgent && scheme != "bearerAuth" {
+		return fmt.Errorf("unknown security scheme %q", scheme)
+	}
+	unauthorized := apperr.Unauthorized("missing or invalid bearer token")
 	token, ok := strings.CutPrefix(c.GetHeader("Authorization"), "Bearer ")
 	if !ok || token == "" {
-		return apperr.Unauthorized("missing or invalid bearer token")
+		return unauthorized
 	}
 	hash := auth.Hash(token)
-	row, err := lookup(c.Request.Context(), hash)
+	ctx := c.Request.Context()
+	if isAgent {
+		row, err := agents(ctx, hash)
+		if errors.Is(err, pgx.ErrNoRows) || (err == nil && row.Role != string(role)) {
+			return unauthorized
+		}
+		if err != nil {
+			return err
+		}
+		c.Request = c.Request.WithContext(auth.WithAgentPrincipal(ctx, auth.AgentPrincipal{
+			Name: row.Name, Role: role, ExpiresAt: *row.SessionExpiresAt, SessionHash: hash,
+		}))
+		return nil
+	}
+	row, err := lookup(ctx, hash)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return apperr.Unauthorized("missing or invalid bearer token")
+		return unauthorized
 	}
 	if err != nil {
 		return err
 	}
-	c.Request = c.Request.WithContext(auth.WithPrincipal(c.Request.Context(), auth.Principal{
+	c.Request = c.Request.WithContext(auth.WithPrincipal(ctx, auth.Principal{
 		UserID: row.UserID, Login: row.Login, ExpiresAt: row.ExpiresAt, TokenHash: hash,
 	}))
 	return nil

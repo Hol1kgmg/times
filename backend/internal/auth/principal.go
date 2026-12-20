@@ -3,6 +3,8 @@ package auth
 import (
 	"context"
 	"time"
+
+	"github.com/Hol1kgmg/times/backend/internal/api"
 )
 
 // Principal は Bearer の照合に成功した管理者と session。newRouter の AuthenticationFunc が request context に載せる。
@@ -21,5 +23,24 @@ func WithPrincipal(ctx context.Context, p Principal) context.Context {
 
 func PrincipalFrom(ctx context.Context) (Principal, bool) {
 	p, ok := ctx.Value(ctxKey{}).(Principal)
+	return p, ok
+}
+
+// AgentPrincipal は照合に成功した AI の session。管理者の Principal と型も key も分け、取り違えた handler が通らないようにする。
+type AgentPrincipal struct {
+	Name        string
+	Role        api.AiRole
+	ExpiresAt   time.Time
+	SessionHash []byte
+}
+
+type agentCtxKey struct{}
+
+func WithAgentPrincipal(ctx context.Context, p AgentPrincipal) context.Context {
+	return context.WithValue(ctx, agentCtxKey{}, p)
+}
+
+func AgentPrincipalFrom(ctx context.Context) (AgentPrincipal, bool) {
+	p, ok := ctx.Value(agentCtxKey{}).(AgentPrincipal)
 	return p, ok
 }

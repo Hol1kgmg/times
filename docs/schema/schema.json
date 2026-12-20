@@ -842,6 +842,314 @@
           ]
         }
       ]
+    },
+    {
+      "name": "public.ai_agents",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "gen_random_uuid()"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "role",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "created_by",
+          "type": "bigint",
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "session_hours",
+          "type": "integer",
+          "nullable": false
+        },
+        {
+          "name": "login_token_hash",
+          "type": "bytea",
+          "nullable": true
+        },
+        {
+          "name": "login_token_expires_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "session_token_hash",
+          "type": "bytea",
+          "nullable": true
+        },
+        {
+          "name": "session_expires_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "issued_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "logged_in_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        },
+        {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ai_agents_pkey",
+          "def": "CREATE UNIQUE INDEX ai_agents_pkey ON public.ai_agents USING btree (id)",
+          "table": "public.ai_agents",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "ai_agents_name_key",
+          "def": "CREATE UNIQUE INDEX ai_agents_name_key ON public.ai_agents USING btree (name)",
+          "table": "public.ai_agents",
+          "columns": [
+            "name"
+          ]
+        },
+        {
+          "name": "ai_agents_login_token_hash_key",
+          "def": "CREATE UNIQUE INDEX ai_agents_login_token_hash_key ON public.ai_agents USING btree (login_token_hash)",
+          "table": "public.ai_agents",
+          "columns": [
+            "login_token_hash"
+          ]
+        },
+        {
+          "name": "ai_agents_session_token_hash_key",
+          "def": "CREATE UNIQUE INDEX ai_agents_session_token_hash_key ON public.ai_agents USING btree (session_token_hash)",
+          "table": "public.ai_agents",
+          "columns": [
+            "session_token_hash"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "ai_agents_created_at_not_null",
+          "type": "n",
+          "def": "NOT NULL created_at",
+          "table": "public.ai_agents",
+          "referenced_table": "",
+          "columns": [
+            "created_at"
+          ]
+        },
+        {
+          "name": "ai_agents_created_by_not_null",
+          "type": "n",
+          "def": "NOT NULL created_by",
+          "table": "public.ai_agents",
+          "referenced_table": "",
+          "columns": [
+            "created_by"
+          ]
+        },
+        {
+          "name": "ai_agents_id_not_null",
+          "type": "n",
+          "def": "NOT NULL id",
+          "table": "public.ai_agents",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "ai_agents_issued_at_not_null",
+          "type": "n",
+          "def": "NOT NULL issued_at",
+          "table": "public.ai_agents",
+          "referenced_table": "",
+          "columns": [
+            "issued_at"
+          ]
+        },
+        {
+          "name": "ai_agents_login_token_check",
+          "type": "CHECK",
+          "def": "CHECK (((login_token_hash IS NULL) = (login_token_expires_at IS NULL)))",
+          "table": "public.ai_agents",
+          "referenced_table": "",
+          "columns": [
+            "login_token_hash",
+            "login_token_expires_at"
+          ]
+        },
+        {
+          "name": "ai_agents_name_check",
+          "type": "CHECK",
+          "def": "CHECK ((name ~ '\\S'::text))",
+          "table": "public.ai_agents",
+          "referenced_table": "",
+          "columns": [
+            "name"
+          ]
+        },
+        {
+          "name": "ai_agents_name_not_null",
+          "type": "n",
+          "def": "NOT NULL name",
+          "table": "public.ai_agents",
+          "referenced_table": "",
+          "columns": [
+            "name"
+          ]
+        },
+        {
+          "name": "ai_agents_revoked_check",
+          "type": "CHECK",
+          "def": "CHECK (((revoked_at IS NULL) OR ((login_token_hash IS NULL) AND (session_token_hash IS NULL))))",
+          "table": "public.ai_agents",
+          "referenced_table": "",
+          "columns": [
+            "revoked_at",
+            "login_token_hash",
+            "session_token_hash"
+          ]
+        },
+        {
+          "name": "ai_agents_role_check",
+          "type": "CHECK",
+          "def": "CHECK ((role = ANY (ARRAY['operator'::text, 'collector'::text, 'analyst'::text])))",
+          "table": "public.ai_agents",
+          "referenced_table": "",
+          "columns": [
+            "role"
+          ]
+        },
+        {
+          "name": "ai_agents_role_not_null",
+          "type": "n",
+          "def": "NOT NULL role",
+          "table": "public.ai_agents",
+          "referenced_table": "",
+          "columns": [
+            "role"
+          ]
+        },
+        {
+          "name": "ai_agents_session_check",
+          "type": "CHECK",
+          "def": "CHECK (((session_token_hash IS NULL) = (session_expires_at IS NULL)))",
+          "table": "public.ai_agents",
+          "referenced_table": "",
+          "columns": [
+            "session_token_hash",
+            "session_expires_at"
+          ]
+        },
+        {
+          "name": "ai_agents_session_hours_check",
+          "type": "CHECK",
+          "def": "CHECK ((session_hours = ANY (ARRAY[1, 8, 24])))",
+          "table": "public.ai_agents",
+          "referenced_table": "",
+          "columns": [
+            "session_hours"
+          ]
+        },
+        {
+          "name": "ai_agents_session_hours_not_null",
+          "type": "n",
+          "def": "NOT NULL session_hours",
+          "table": "public.ai_agents",
+          "referenced_table": "",
+          "columns": [
+            "session_hours"
+          ]
+        },
+        {
+          "name": "ai_agents_single_credential_check",
+          "type": "CHECK",
+          "def": "CHECK (((login_token_hash IS NULL) OR (session_token_hash IS NULL)))",
+          "table": "public.ai_agents",
+          "referenced_table": "",
+          "columns": [
+            "login_token_hash",
+            "session_token_hash"
+          ]
+        },
+        {
+          "name": "ai_agents_created_by_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (created_by) REFERENCES users(id)",
+          "table": "public.ai_agents",
+          "referenced_table": "public.users",
+          "columns": [
+            "created_by"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "ai_agents_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (id)",
+          "table": "public.ai_agents",
+          "referenced_table": "",
+          "columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "ai_agents_name_key",
+          "type": "UNIQUE",
+          "def": "UNIQUE (name)",
+          "table": "public.ai_agents",
+          "referenced_table": "",
+          "columns": [
+            "name"
+          ]
+        },
+        {
+          "name": "ai_agents_login_token_hash_key",
+          "type": "UNIQUE",
+          "def": "UNIQUE (login_token_hash)",
+          "table": "public.ai_agents",
+          "referenced_table": "",
+          "columns": [
+            "login_token_hash"
+          ]
+        },
+        {
+          "name": "ai_agents_session_token_hash_key",
+          "type": "UNIQUE",
+          "def": "UNIQUE (session_token_hash)",
+          "table": "public.ai_agents",
+          "referenced_table": "",
+          "columns": [
+            "session_token_hash"
+          ]
+        }
+      ]
     }
   ],
   "relations": [
@@ -924,6 +1232,19 @@
       ],
       "parent_cardinality": "exactly_one",
       "def": "FOREIGN KEY (article_id) REFERENCES articles(id)"
+    },
+    {
+      "table": "public.ai_agents",
+      "columns": [
+        "created_by"
+      ],
+      "cardinality": "zero_or_more",
+      "parent_table": "public.users",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (created_by) REFERENCES users(id)"
     }
   ],
   "driver": {
