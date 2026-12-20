@@ -6,16 +6,16 @@
   font-family: var(--font-dynamic);
 }
 
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
 .heading {
   composes: t-date from global;
   margin: 0;
-}
-
-.form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-2);
 }
 
 .field {
@@ -42,6 +42,27 @@
   font-family: inherit;
 }
 
+.select {
+  composes: input;
+  width: 100%;
+  padding-inline-end: calc(var(--space-2) * 2 + 14px);
+  appearance: none;
+}
+
+.picker {
+  position: relative;
+  display: flex;
+}
+
+.pickerIcon {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--space-2);
+  margin-block: auto;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
 .input:focus {
   border-color: var(--color-accent);
   outline: none;
@@ -63,41 +84,64 @@
   color: var(--color-text-secondary);
 }
 
-.list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.table {
+  composes: t-body from global;
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--color-text-secondary);
+
+  & th,
+  & td {
+    padding: var(--space-2);
+    border-bottom: 1px solid var(--color-border);
+    text-align: start;
+    vertical-align: middle;
+  }
 }
 
-.item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  background-color: var(--color-surface);
-}
+.columns {
+  composes: t-meta from global;
 
-.itemHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
+  & th {
+    color: var(--color-text-muted);
+    font-weight: 400;
+    white-space: nowrap;
+  }
 }
 
 .name {
-  composes: t-title from global;
-  min-width: 0;
-  margin: 0;
+  /* 和文は 1 字ごとに折り返せるので、幅を取らないと表に 1 字幅まで縮められる */
+  min-width: 8em;
+  color: var(--color-text);
+  font-weight: 400;
   overflow-wrap: anywhere;
+}
+
+.table .end {
+  text-align: end;
+}
+
+.rowActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* 狭い画面では横スクロールにせず、読むのに要らない列から外す */
+@media (--narrow) {
+  .wide {
+    display: none;
+  }
+
+  .rowActions {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 
 .state {
   composes: t-meta from global;
+  white-space: nowrap;
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -110,20 +154,6 @@
   height: var(--space-1);
   border-radius: 50%;
   background-color: var(--color-status);
-}
-
-.meta {
-  composes: t-meta from global;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-1) var(--space-2);
-  margin: 0;
-  color: var(--color-text-muted);
-
-  & dd {
-    margin: 0;
-    color: var(--color-text-secondary);
-  }
 }
 
 .actions {
@@ -152,12 +182,24 @@
   overflow-wrap: anywhere;
 }
 
-.token {
-  composes: t-body from global;
+.tokenBox {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
   padding: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
   background-color: var(--color-fill-faint);
+}
+
+.token {
+  composes: t-body from global;
+  flex: 1;
+  min-width: 0;
   overflow-wrap: anywhere;
   user-select: all;
+}
+
+.copy {
+  composes: icon-button from global;
 }

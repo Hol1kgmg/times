@@ -7,12 +7,11 @@ import { AiToggle } from "#/shared/ui/ai-toggle";
 import { CopyToast, useCopyToast } from "#/shared/ui/copy-toast";
 import { DigestPost } from "#/shared/ui/digest-post";
 import { clipboardIcon } from "#/shared/ui/icons/clipboard";
+import { checkIcon } from "#/shared/ui/icons/check";
 import { LineIcon } from "#/shared/ui/icons/line-icon";
 import { digestMarkdown } from "../model/digest-markdown";
 import { CollapsiblePanel } from "./collapsible-panel";
 import styles from "./digest-card.module.css";
-
-const checkIcon = "M5 12l5 5l10 -10";
 
 const CopyButton = ({ digest }: { digest: Digest }) => {
   const { shown, show } = useCopyToast();

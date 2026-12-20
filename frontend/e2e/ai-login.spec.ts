@@ -37,11 +37,13 @@ test("管理者が発行したトークンで AI は 1 回だけログインで�
 
   await admin.goto("/admin/ai-agents");
   await admin.waitForLoadState("networkidle");
-  await admin.getByRole("textbox", { name: "名前" }).fill(name);
-  await admin.getByRole("combobox", { name: "ロール" }).selectOption("解析");
-  await admin.getByRole("button", { name: "発行", exact: true }).click();
+  await admin.getByRole("button", { name: "登録" }).click();
+  const create = admin.getByRole("dialog", { name: "AI を登録" });
+  await create.getByRole("textbox", { name: "名前" }).fill(name);
+  await create.getByRole("combobox", { name: "ロール" }).selectOption("解析");
+  await create.getByRole("button", { name: "発行" }).click();
   const first = await takeToken(admin);
-  const row = admin.getByRole("main").getByRole("listitem").filter({ hasText: name });
+  const row = admin.getByRole("row").filter({ hasText: name });
   await expect(row.getByText("未使用")).toBeVisible();
 
   await ai.goto("/ai/login");
