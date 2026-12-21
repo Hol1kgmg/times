@@ -40,11 +40,11 @@ test("管理者が発行したトークンで AI は 1 回だけログインで�
   await admin.getByRole("button", { name: "登録" }).click();
   const create = admin.getByRole("dialog", { name: "AI を登録" });
   await create.getByRole("textbox", { name: "名前" }).fill(name);
-  await create.getByRole("combobox", { name: "ロール" }).selectOption("解析");
+  await create.getByRole("combobox", { name: "ロール" }).selectOption("analyst");
   await create.getByRole("button", { name: "発行" }).click();
   const first = await takeToken(admin);
   const row = admin.getByRole("row").filter({ hasText: name });
-  await expect(row.getByText("未使用")).toBeVisible();
+  await expect(row.getByText("ログイン待ち")).toBeVisible();
 
   await ai.goto("/ai/login");
   await expect
@@ -71,7 +71,7 @@ test("管理者が発行したトークンで AI は 1 回だけログインで�
   await ai.goto("/ai/login");
   await ai.waitForLoadState("networkidle");
 
-  await row.getByRole("button", { name: `${name} を再発行` }).click();
+  await row.getByRole("button", { name: `${name} のトークンを再発行` }).click();
   await admin
     .getByRole("dialog", { name: `「${name}」のトークンを再発行` })
     .getByRole("button", { name: "再発行" })
@@ -83,12 +83,12 @@ test("管理者が発行したトークンで AI は 1 回だけログインで�
 
   const relogin = await call(ai, "login_with_token", { token: second });
   expect(relogin.isError).toBeFalsy();
-  await row.getByRole("button", { name: `${name} を無効にする` }).click();
+  await row.getByRole("button", { name: `${name} を停止する` }).click();
   await admin
-    .getByRole("dialog", { name: `「${name}」を無効にする` })
-    .getByRole("button", { name: "無効にする" })
+    .getByRole("dialog", { name: `「${name}」を停止する` })
+    .getByRole("button", { name: "停止する" })
     .click();
-  await expect(row.getByText("無効", { exact: true })).toBeVisible();
+  await expect(row.getByText("ログイン不可", { exact: true })).toBeVisible();
   const revoked = await call(ai, "get_ai_session");
   expect(revoked.text).toBe("ログインしていません");
 

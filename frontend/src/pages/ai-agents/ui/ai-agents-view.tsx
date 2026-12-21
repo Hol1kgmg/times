@@ -1,16 +1,20 @@
 import { useRouter } from "@tanstack/react-router";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Button } from "react-aria-components";
+import { Button, Tooltip, TooltipTrigger } from "react-aria-components";
 import type { AiAgent, AiRole, AiSessionHours } from "#/shared/api";
 import { aiRole, aiSessionHours } from "#/shared/api/schemas";
 import { copyText } from "#/shared/lib/copy-text";
+import { formatDateTime } from "#/shared/lib/entry-date";
+import { useHovered } from "#/shared/lib/use-hovered";
 import { CopyToast, useCopyToast } from "#/shared/ui/copy-toast";
 import { ModalDialog } from "#/shared/ui/modal";
 import { Chevron } from "#/shared/ui/chevron";
+import { banIcon } from "#/shared/ui/icons/ban";
 import { checkIcon } from "#/shared/ui/icons/check";
 import { clipboardIcon } from "#/shared/ui/icons/clipboard";
 import { LineIcon } from "#/shared/ui/icons/line-icon";
+import { RefreshCw } from "#/shared/ui/icons/refresh-cw";
 import { toast } from "#/shared/ui/toast";
 import styles from "./ai-agents-view.module.css";
 
@@ -31,19 +35,18 @@ const roleLabels: Record<AiRole, string> = {
   analyst: "解析",
 };
 
-const stateLabels: Record<AiAgent["state"], string> = {
-  unused: "未使用",
-  active: "ログイン中",
-  ended: "終了",
-  revoked: "無効",
+const roleScopes: Record<AiRole, string> = {
+  operator: "運用データを読む",
+  collector: "記事の候補を入れる",
+  analyst: "記事と候補を読み、サポートデータを管理",
 };
 
-// SSR (UTC) とブラウザで時差が出ると、ハイドレーションの結果が食い違う
-const dateTime = new Intl.DateTimeFormat("ja-JP", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Asia/Tokyo",
-});
+const stateLabels: Record<AiAgent["state"], string> = {
+  unused: "ログイン待ち",
+  active: "ログイン中",
+  ended: "ログイン不可",
+  revoked: "ログイン不可",
+};
 
 const isUsable = ({ state }: AiAgent) => state === "unused" || state === "active";
 
@@ -160,7 +163,7 @@ const CreateDialog = ({
               >
                 {aiRole.options.map((r) => (
                   <option key={r} value={r}>
-                    {roleLabels[r]}
+                    {`${roleLabels[r]}: ${roleScopes[r]}`}
                   </option>
                 ))}
               </select>
@@ -314,8 +317,51 @@ const ReissueDialog = ({
   );
 };
 
-const formatAt = (at: string | undefined) =>
-  at === undefined ? "なし" : dateTime.format(new Date(at));
+const formatAt = (at: string | undefined) => (at === undefined ? "なし" : formatDateTime(at));
+
+const ActionButton = ({
+  label,
+  tip,
+  onPress,
+  children,
+}: {
+  label: string;
+  tip: string;
+  onPress: () => void;
+  children: ReactNode;
+}) => (
+  <TooltipTrigger closeDelay={0} delay={0}>
+    <Button aria-label={label} className={styles.action} onPress={onPress}>
+      {children}
+    </Button>
+    <Tooltip className={styles.tip} offset={4}>
+      {tip}
+    </Tooltip>
+  </TooltipTrigger>
+);
+
+const AgentName = ({ name }: { name: string }) => {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [open, setOpen] = useState(false);
+  const hovered = useHovered({
+    onHoverStart: ({ target }) => {
+      setOpen(target.scrollWidth > target.clientWidth);
+    },
+    onHoverEnd: () => {
+      setOpen(false);
+    },
+  });
+  return (
+    <TooltipTrigger isOpen={open}>
+      <span ref={ref} className={styles.name} {...hovered}>
+        {name}
+      </span>
+      <Tooltip className={styles.tip} offset={4} triggerRef={ref}>
+        {name}
+      </Tooltip>
+    </TooltipTrigger>
+  );
+};
 
 const AgentRow = ({
   agent,
@@ -327,33 +373,32 @@ const AgentRow = ({
   onRevoke: () => void;
 }) => (
   <tr>
-    <th className={styles.name} scope="row">
-      {agent.name}
+    <th className={styles.nameCell} scope="row">
+      <AgentName name={agent.name} />
     </th>
     <td>
-      <span className={styles.state}>
-        {agent.state === "active" && <span aria-hidden="true" className={styles.dot} />}
+      <span className={styles.state} data-state={agent.state}>
         {stateLabels[agent.state]}
       </span>
     </td>
-    <td className={styles.wide}>{roleLabels[agent.role]}</td>
+    <td className={styles.medium}>{roleLabels[agent.role]}</td>
     <td className={styles.wide}>{formatAt(agent.issuedAt)}</td>
     <td className={styles.wide}>{formatAt(agent.loggedInAt)}</td>
-    <td className={styles.wide}>{formatAt(agent.expiresAt)}</td>
+    <td className={styles.medium}>{formatAt(agent.expiresAt)}</td>
     <td className={styles.wide}>{agent.createdBy}</td>
     <td>
       <div className={styles.rowActions}>
-        <Button aria-label={`${agent.name} を再発行`} className={styles.button} onPress={onReissue}>
-          再発行
-        </Button>
+        <ActionButton
+          label={`${agent.name} のトークンを再発行`}
+          tip="トークンを再発行"
+          onPress={onReissue}
+        >
+          <RefreshCw aria-hidden="true" size={16} />
+        </ActionButton>
         {isUsable(agent) && (
-          <Button
-            aria-label={`${agent.name} を無効にする`}
-            className={styles.button}
-            onPress={onRevoke}
-          >
-            無効にする
-          </Button>
+          <ActionButton label={`${agent.name} を停止する`} tip="停止する" onPress={onRevoke}>
+            <LineIcon d={banIcon} size={16} />
+          </ActionButton>
         )}
       </div>
     </td>
@@ -399,7 +444,7 @@ export const AiAgentsView = ({ agents, onCreate, onReissue, onRevoke }: ViewProp
             <tr>
               <th scope="col">名前</th>
               <th scope="col">状態</th>
-              <th className={styles.wide} scope="col">
+              <th className={styles.medium} scope="col">
                 ロール
               </th>
               <th className={styles.wide} scope="col">
@@ -408,15 +453,13 @@ export const AiAgentsView = ({ agents, onCreate, onReissue, onRevoke }: ViewProp
               <th className={styles.wide} scope="col">
                 最後のログイン
               </th>
-              <th className={styles.wide} scope="col">
+              <th className={styles.medium} scope="col">
                 期限
               </th>
               <th className={styles.wide} scope="col">
                 登録した人
               </th>
-              <th className={styles.end} scope="col">
-                操作
-              </th>
+              <th scope="col">操作</th>
             </tr>
           </thead>
           <tbody>
@@ -449,17 +492,17 @@ export const AiAgentsView = ({ agents, onCreate, onReissue, onRevoke }: ViewProp
       )}
       {opened?.kind === "revoke" && (
         <ConfirmDialog
-          action="無効にする"
-          title={`「${opened.agent.name}」を無効にする`}
+          action="停止する"
+          title={`「${opened.agent.name}」を停止する`}
           onClose={closeOf(opened)}
           onConfirm={async () => {
             try {
               await onRevoke(opened.agent.id);
               await router.invalidate();
-              toast.success("無効にしました");
+              toast.success("停止しました");
               return true;
             } catch {
-              toast.error("無効にできませんでした。時間をおいてもう一度試してください");
+              toast.error("停止できませんでした。時間をおいてもう一度試してください");
               return false;
             }
           }}

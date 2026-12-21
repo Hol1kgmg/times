@@ -1,4 +1,5 @@
 .page {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -84,6 +85,26 @@
   color: var(--color-text-secondary);
 }
 
+.action {
+  composes: button from global;
+  display: inline-flex;
+  padding: var(--space-1);
+}
+
+.tip {
+  composes: t-meta from global;
+  max-width: 320px;
+  overflow-wrap: anywhere;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-menu);
+  color: var(--color-text);
+  /* body へ出るので、ページの font-dynamic を受け継がない */
+  font-family: var(--font-dynamic);
+}
+
 .table {
   composes: t-body from global;
   width: 100%;
@@ -94,6 +115,7 @@
   & td {
     padding: var(--space-2);
     border-bottom: 1px solid var(--color-border);
+    font-weight: 400;
     text-align: start;
     vertical-align: middle;
   }
@@ -104,56 +126,84 @@
 
   & th {
     color: var(--color-text-muted);
-    font-weight: 400;
     white-space: nowrap;
   }
 }
 
-.name {
-  /* 和文は 1 字ごとに折り返せるので、幅を取らないと表に 1 字幅まで縮められる */
-  min-width: 8em;
-  color: var(--color-text);
-  font-weight: 400;
-  overflow-wrap: anywhere;
+.nameCell {
+  width: 100%;
+  min-width: 5em;
+  /* 表のセルは中身の幅まで広がるので、上限がないと省略されない */
+  max-width: 0;
 }
 
-.table .end {
-  text-align: end;
+.name {
+  display: block;
+  overflow: hidden;
+  color: var(--color-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.state {
+  color: var(--color-text-faint);
+  font-weight: 600;
+  white-space: nowrap;
+
+  &:is([data-state="unused"], [data-state="active"]) {
+    color: var(--color-text);
+
+    &::before {
+      content: "";
+      display: inline-block;
+      box-sizing: border-box;
+      width: var(--space-2);
+      height: var(--space-2);
+      margin-inline-end: var(--space-1);
+      border: 1px solid var(--color-status);
+      border-radius: 50%;
+    }
+  }
+
+  &[data-state="active"]::before {
+    background-color: var(--color-status);
+  }
 }
 
 .rowActions {
   display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 
-/* 狭い画面では横スクロールにせず、読むのに要らない列から外す */
-@media (--narrow) {
+.wide,
+.medium {
+  white-space: nowrap;
+}
+
+/* サイドバーの分だけ表が窓より狭いので、窓幅では判定できない */
+@container (width < 840px) {
   .wide {
     display: none;
   }
+}
 
-  .rowActions {
-    flex-direction: column;
-    align-items: stretch;
+@container (width < 520px) {
+  .medium {
+    display: none;
+  }
+
+  /* タッチではホバーの全文を出せない */
+  .name {
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 }
 
-.state {
-  composes: t-meta from global;
-  white-space: nowrap;
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--color-text-muted);
-}
-
-.dot {
-  width: var(--space-1);
-  height: var(--space-1);
-  border-radius: 50%;
-  background-color: var(--color-status);
+@container (width < 320px) {
+  .rowActions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
 .actions {

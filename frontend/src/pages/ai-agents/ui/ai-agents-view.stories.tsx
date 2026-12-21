@@ -31,17 +31,20 @@ const meta = {
         role: "analyst",
         state: "active",
         sessionHours: 8,
+        issuedAt: "2026-12-20T08:55:00+09:00",
         loggedInAt: "2026-12-20T09:00:00+09:00",
         expiresAt: "2026-12-20T17:00:00+09:00",
       }),
       agent(3, {
-        name: "記事の収集を毎朝まわす AI。名前が長いと名前の列の中で折り返す",
+        name: "記事の収集を毎朝まわす AI。名前が長いと、広い画面では名前の列の中で省略し、狭い画面では折り返す",
         role: "collector",
         state: "ended",
-        loggedInAt: "2026-12-19T08:00:00+09:00",
+        issuedAt: "2025-12-19T07:55:00+09:00",
+        loggedInAt: "2025-12-19T08:00:00+09:00",
         expiresAt: undefined,
       }),
       agent(4, { state: "revoked", expiresAt: undefined }),
+      agent(5, { state: "ended", expiresAt: undefined }),
     ],
     onCreate: fn<OnCreate>(
       async () =>
@@ -82,11 +85,11 @@ export const NameTaken: Story = {
 export const Token: Story = { play: submitCreate };
 export const Reissue: Story = {
   play: async () => {
-    await userEvent.click(screen.getByRole("button", { name: "本番の調査 2 を再発行" }));
+    await userEvent.click(screen.getByRole("button", { name: "本番の調査 2 のトークンを再発行" }));
   },
 };
 export const Revoke: Story = {
   play: async () => {
-    await userEvent.click(screen.getByRole("button", { name: "本番の調査 2 を無効にする" }));
+    await userEvent.click(screen.getByRole("button", { name: "本番の調査 2 を停止する" }));
   },
 };
