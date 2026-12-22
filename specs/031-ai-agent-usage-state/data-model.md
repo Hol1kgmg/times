@@ -36,16 +36,19 @@ down はこの逆。`revoked_at` は `CASE WHEN revoked THEN now() END` で戻�
 
 ## 状態 (画面で事実から導く)
 
-`frontend/src/pages/ai-agents/model/agent-state.ts`。上から順に当てはめる。
+`frontend/src/pages/ai-agents/model/agent-state.ts` の `agentState(agent, now)`。上から順に当てはめる。期限は API が返さないので画面で足す (トークンは `issuedAt` + 10 分、ログイン状態は `loggedInAt` + `sessionHours`)。
 
-| 状態 | 表示 | 条件 |
-|---|---|---|
-| `revoked` | 無効 | `revoked` |
-| `used` | 使用済み | `loggedInAt` がある |
-| `unused` | 未使用 | それ以外 |
+| 状態 | 表示 | 条件 | 残り |
+|---|---|---|---|
+| `revoked` | 無効 | `revoked` | -- |
+| `ended` | 終了 | `loggedOut`、または期限 ≤ 今 | -- |
+| `active` | ログイン中 | `loggedInAt` がある | ログイン状態の期限まで |
+| `waiting` | 未ログイン | それ以外 | トークンの期限まで |
+
+`loggedOut` は列に持たず、handler が `loggedInAt` あり・無効でない・セッションのハッシュが NULL から返す。この組み合わせになるのはログアウトだけ。
 
 ```text
-登録 ─▶ 未使用 ─ログイン─▶ 使用済み (ログアウト・期限切れでも変わらない)
-          └──── 無効化 ────┴─▶ 無効 (使った日時は残る)
-どの状態からも: 再発行 ─▶ 未使用 (使った日時は消える) / 削除 ─▶ 行ごと消える
+登録 ─▶ 未ログイン ─ログイン─▶ ログイン中 ─ログアウト・期限─▶ 終了
+          └ 期限 ─▶ 終了
+どの状態からも: 無効化 ─▶ 無効 (使った日時は残る) / 再発行 ─▶ 未ログイン (使った日時は消える) / 削除 ─▶ 行ごと消える
 ```

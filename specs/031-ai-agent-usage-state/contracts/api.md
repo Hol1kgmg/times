@@ -12,7 +12,7 @@
 
 ## スキーマ
 
-- `AiAgent`: `id`、`name`、`role`、`revoked` (**必須、新設**)、`sessionHours`、`issuedAt`、`loggedInAt?`、`createdBy`
+- `AiAgent`: `id`、`name`、`role`、`revoked` (**必須、新設**)、`loggedOut` (**必須、新設**。今のトークンでログインした後にログアウトした。無効なら false)、`sessionHours`、`issuedAt`、`loggedInAt?`、`createdBy`
   - `state` と `expiresAt` を消す
   - `loggedInAt` の説明: 今のトークンでログインした日時。再発行で消え、無効にしても残る
 - `AiAgentState`: 消す
