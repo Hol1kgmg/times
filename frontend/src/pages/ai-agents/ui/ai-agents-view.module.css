@@ -150,7 +150,7 @@
   font-weight: 600;
   white-space: nowrap;
 
-  &[data-state="unused"] {
+  &:is([data-state="waiting"], [data-state="active"]) {
     color: var(--color-text);
 
     &::before {
@@ -164,6 +164,20 @@
       border-radius: 50%;
     }
   }
+
+  &[data-state="active"]::before {
+    background-color: var(--color-status);
+  }
+}
+
+/* 1 秒ごとに桁が変わっても、隣の操作ボタンを動かさない */
+.remaining {
+  min-width: 8ch;
+  font-variant-numeric: tabular-nums;
+}
+
+.date {
+  white-space: nowrap;
 }
 
 .rowActions {

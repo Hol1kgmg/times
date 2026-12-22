@@ -9,12 +9,16 @@ import { AiAgentsView } from "./ai-agents-view";
 
 type OnCreate = ComponentProps<typeof AiAgentsView>["onCreate"];
 
+// 残り時間は今の時刻から数えるので、開いた時刻からさかのぼって作る
+const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+
 const agent = (n: number, extra: Partial<z.input<typeof aiAgent>> = {}) =>
   fixture(aiAgent, {
     id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
     name: `本番の調査 ${n}`,
     role: "operator",
     revoked: false,
+    loggedOut: false,
     sessionHours: 1,
     issuedAt: "2026-12-20T10:00:00+09:00",
     createdBy: "Hol1kgmg",
@@ -25,13 +29,8 @@ const meta = {
   component: AiAgentsView,
   args: {
     agents: [
-      agent(1),
-      agent(2, {
-        role: "analyst",
-        sessionHours: 8,
-        issuedAt: "2026-12-20T08:55:00+09:00",
-        loggedInAt: "2026-12-20T09:00:00+09:00",
-      }),
+      agent(1, { issuedAt: ago(1) }),
+      agent(2, { role: "analyst", sessionHours: 8, issuedAt: ago(35), loggedInAt: ago(30) }),
       agent(3, {
         name: "記事の収集を毎朝まわす AI。名前が長いと、広い画面では名前の列の中で省略し、狭い画面では折り返す",
         role: "collector",
@@ -39,7 +38,8 @@ const meta = {
         issuedAt: "2025-12-19T07:55:00+09:00",
         loggedInAt: "2025-12-19T08:00:00+09:00",
       }),
-      agent(4, { revoked: true }),
+      agent(4, { issuedAt: ago(15), loggedInAt: ago(10), loggedOut: true }),
+      agent(6, { revoked: true }),
       agent(5, { revoked: true, loggedInAt: "2026-12-20T10:05:00+09:00" }),
     ],
     onCreate: fn<OnCreate>(

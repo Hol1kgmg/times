@@ -207,6 +207,7 @@ export const aiAgent = z.object({
   name: z.string(),
   role: aiRole,
   revoked: z.boolean(),
+  loggedOut: z.boolean(),
   sessionHours: aiSessionHours,
   issuedAt: z.iso.datetime({ offset: true }),
   loggedInAt: z.iso.datetime({ offset: true }).optional(),

@@ -138,6 +138,8 @@ func aiAgentError(err error) error {
 func toAiAgent(r db.ListAiAgentsRow) api.AiAgent {
 	return api.AiAgent{
 		Id: r.ID, Name: r.Name, Role: api.AiRole(r.Role), Revoked: r.Revoked,
+		// ログアウトだけがセッションを消し、ログインの記録と無効の印を残す
+		LoggedOut:    r.LoggedInAt != nil && !r.Revoked && r.SessionTokenHash == nil,
 		SessionHours: api.AiSessionHours(r.SessionHours), IssuedAt: r.IssuedAt, LoggedInAt: r.LoggedInAt, CreatedBy: r.CreatedByLogin,
 	}
 }

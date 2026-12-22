@@ -648,7 +648,7 @@ components:
           $ref: "#/components/schemas/AiSessionHours"
     AiAgent:
       type: object
-      required: [id, name, role, revoked, sessionHours, issuedAt, createdBy]
+      required: [id, name, role, revoked, loggedOut, sessionHours, issuedAt, createdBy]
       properties:
         id:
           type: string
@@ -669,6 +669,9 @@ components:
           type: string
           format: date-time
           description: 今のトークンでログインした日時。再発行で消え、無効にしても残る
+        loggedOut:
+          type: boolean
+          description: 今のトークンでログインした後にログアウトした。無効にした登録では false
         createdBy:
           type: string
           description: 登録した管理者の GitHub のユーザー名

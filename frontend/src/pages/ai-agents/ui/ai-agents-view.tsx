@@ -1,5 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { Button, Tooltip, TooltipTrigger } from "react-aria-components";
 import type { AiAgent, AiRole, AiSessionHours } from "#/shared/api";
@@ -17,7 +17,7 @@ import { LineIcon } from "#/shared/ui/icons/line-icon";
 import { RefreshCw } from "#/shared/ui/icons/refresh-cw";
 import { trashIcon } from "#/shared/ui/icons/trash";
 import { toast } from "#/shared/ui/toast";
-import { agentState } from "../model/agent-state";
+import { agentState, formatRemaining } from "../model/agent-state";
 import type { AgentState } from "../model/agent-state";
 import styles from "./ai-agents-view.module.css";
 
@@ -46,10 +46,30 @@ const roleScopes: Record<AiRole, string> = {
 };
 
 const stateLabels: Record<AgentState, string> = {
-  unused: "未使用",
-  used: "使用済み",
+  waiting: "未ログイン",
+  active: "ログイン中",
+  ended: "終了",
   revoked: "無効",
 };
+
+let currentTime: number | null = null;
+const subscribeSeconds = (onChange: () => void) => {
+  currentTime = Date.now();
+  const id = setInterval(() => {
+    currentTime = Date.now();
+    onChange();
+  }, 1000);
+  return () => {
+    clearInterval(id);
+  };
+};
+// サーバーとブラウザで時刻がずれると hydration 不一致になるので、今の時刻はブラウザでだけ読む
+const useNow = () =>
+  useSyncExternalStore(
+    subscribeSeconds,
+    () => currentTime,
+    () => null,
+  );
 
 // select の矢印はブラウザが枠の端に描き、padding で内側へ寄せられない
 const Picker = ({ children }: { children: ReactNode }) => (
@@ -359,13 +379,33 @@ const AgentName = ({ name }: { name: string }) => {
   );
 };
 
+const AgentStatus = ({ agent, now }: { agent: AiAgent; now: number | null }) => {
+  const status = now === null ? undefined : agentState(agent, now);
+  const left =
+    now !== null && status?.until !== undefined ? formatRemaining(status.until - now) : "--";
+  return (
+    <>
+      <td>
+        {status && (
+          <span className={styles.state} data-state={status.state}>
+            {stateLabels[status.state]}
+          </span>
+        )}
+      </td>
+      <td className={`${styles.medium} ${styles.remaining}`}>{left}</td>
+    </>
+  );
+};
+
 const AgentRow = ({
   agent,
+  now,
   onReissue,
   onRevoke,
   onDelete,
 }: {
   agent: AiAgent;
+  now: number | null;
   onReissue: () => void;
   onRevoke: () => void;
   onDelete: () => void;
@@ -374,16 +414,11 @@ const AgentRow = ({
     <th className={styles.nameCell} scope="row">
       <AgentName name={agent.name} />
     </th>
-    <td>
-      <span className={styles.state} data-state={agentState(agent)}>
-        {stateLabels[agentState(agent)]}
-      </span>
-    </td>
-    <td className={styles.medium}>{roleLabels[agent.role]}</td>
-    <td className={styles.wide}>{formatAt(agent.issuedAt)}</td>
-    <td className={styles.wide}>{formatAt(agent.loggedInAt)}</td>
-    <td className={styles.medium}>{agent.sessionHours} 時間</td>
-    <td className={styles.wide}>{agent.createdBy}</td>
+    <AgentStatus agent={agent} now={now} />
+    <td className={styles.date}>{formatAt(agent.loggedInAt)}</td>
+    <td className={styles.medium}>{formatAt(agent.issuedAt)}</td>
+    <td className={styles.wide}>{roleLabels[agent.role]}</td>
+    <td className={styles.wide}>{agent.sessionHours} 時間</td>
     <td>
       <div className={styles.rowActions}>
         <ActionButton
@@ -416,9 +451,10 @@ type Opened =
 export const AiAgentsView = ({ agents, onCreate, onReissue, onRevoke, onDelete }: ViewProps) => {
   const router = useRouter();
   const [opened, setOpened] = useState<Opened>();
+  const now = useNow();
   // 閉じる動きの後に onClose が届くので、その間に開いたトークンのモーダルを消さない
   const closeOf = (target: Opened) => () => {
-    setOpened((now) => (now === target ? undefined : now));
+    setOpened((current) => (current === target ? undefined : current));
   };
   const showToken = async (token: string) => {
     // 一覧の読み直しに失敗しても、二度と出せないトークンは先に見せる
@@ -447,19 +483,17 @@ export const AiAgentsView = ({ agents, onCreate, onReissue, onRevoke, onDelete }
               <th scope="col">名前</th>
               <th scope="col">状態</th>
               <th className={styles.medium} scope="col">
+                残り
+              </th>
+              <th scope="col">ログイン</th>
+              <th className={styles.medium} scope="col">
+                発行
+              </th>
+              <th className={styles.wide} scope="col">
                 ロール
               </th>
               <th className={styles.wide} scope="col">
-                最後の発行
-              </th>
-              <th className={styles.wide} scope="col">
-                最後のログイン
-              </th>
-              <th className={styles.medium} scope="col">
                 有効時間
-              </th>
-              <th className={styles.wide} scope="col">
-                登録した人
               </th>
               <th scope="col">操作</th>
             </tr>
@@ -469,6 +503,7 @@ export const AiAgentsView = ({ agents, onCreate, onReissue, onRevoke, onDelete }
               <AgentRow
                 key={agent.id}
                 agent={agent}
+                now={now}
                 onDelete={() => {
                   setOpened({ kind: "delete", agent });
                 }}
