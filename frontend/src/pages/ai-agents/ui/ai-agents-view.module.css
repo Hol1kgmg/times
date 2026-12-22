@@ -170,6 +170,19 @@
   }
 }
 
+/* 時刻が届く前や短いラベルだけの間も最長のラベルの幅を取り、列の幅を変えない */
+.stateBox {
+  display: inline-grid;
+
+  & > * {
+    grid-area: 1 / 1;
+  }
+}
+
+.sizer {
+  visibility: hidden;
+}
+
 /* 1 秒ごとに桁が変わっても、隣の操作ボタンを動かさない */
 .remaining {
   min-width: 8ch;

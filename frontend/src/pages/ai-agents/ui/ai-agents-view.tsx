@@ -386,11 +386,20 @@ const AgentStatus = ({ agent, now }: { agent: AiAgent; now: number | null }) => 
   return (
     <>
       <td>
-        {status && (
-          <span className={styles.state} data-state={status.state}>
-            {stateLabels[status.state]}
+        <span className={styles.stateBox}>
+          {status && (
+            <span className={styles.state} data-state={status.state}>
+              {stateLabels[status.state]}
+            </span>
+          )}
+          <span
+            aria-hidden="true"
+            className={`${styles.state} ${styles.sizer}`}
+            data-state="active"
+          >
+            {stateLabels.active}
           </span>
-        )}
+        </span>
       </td>
       <td className={`${styles.medium} ${styles.remaining}`}>{left}</td>
     </>
