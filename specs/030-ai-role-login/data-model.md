@@ -17,29 +17,15 @@
 | `session_token_hash` | bytea | UNIQUE | `sha256(セッション)`。未ログインなら NULL |
 | `session_expires_at` | timestamptz | ハッシュと同時に NULL | ログイン + `session_hours`。延長しない |
 | `issued_at` | timestamptz | NOT NULL DEFAULT now() | 最後に発行した日時 |
-| `logged_in_at` | timestamptz | | 最後にログインした日時。再発行しても残す |
-| `revoked_at` | timestamptz | | 無効にした日時。再発行で NULL に戻す |
+| `logged_in_at` | timestamptz | | 今のトークンでログインした日時。再発行で NULL に戻し、無効にしても残す (specs/031) |
+| `revoked` | boolean | NOT NULL DEFAULT false | 無効にしたか。再発行で false に戻す (000016 で `revoked_at` から替えた、specs/031) |
 
 - CHECK: トークンとセッションのハッシュは同時に持たない。無効なら両方 NULL
 - down は `DROP TABLE ai_agents`
 
 ### 状態 (列に持たず導く)
 
-上から順に当てはめる。handler の純粋関数にし、go test で境界を見る。
-
-| 状態 | 条件 |
-|---|---|
-| `revoked` (無効) | `revoked_at` がある |
-| `active` (ログイン中) | セッションがあり、期限内 |
-| `unused` (未使用) | トークンがあり、期限内 |
-| `ended` (終了) | それ以外 (期限切れ・ログアウト) |
-
-```text
-登録 ─▶ unused ─ログイン─▶ active ─ログアウト・期限切れ─▶ ended
-          │ └─10 分─▶ ended    │
-          └───── 無効化 ───────┴─▶ revoked
-どの状態からも: 再発行 ─▶ unused (前のトークンとセッションは消える)
-```
+画面で事実から決める。表と図は [specs/031 の data-model](../031-ai-agent-usage-state/data-model.md#状態-画面で事実から導く)。期限は照合にだけ使い、状態の判定には使わない。
 
 ### sqlc クエリ (`backend/db/queries/ai_agents.sql`)
 
@@ -47,8 +33,9 @@
 |---|---|---|
 | `ListAiAgents` | :many | `issued_at DESC` |
 | `CreateAiAgent` | :one | INSERT。名前の重複は 23505 |
-| `ReissueAiAgentToken` | :one | 新しいトークンと有効時間を入れ、セッションと `revoked_at` を NULL にする |
-| `RevokeAiAgent` | :execrows | トークンとセッションを NULL にし、`revoked_at = coalesce(revoked_at, now())` |
+| `ReissueAiAgentToken` | :one | 新しいトークンと有効時間を入れ、セッションと `logged_in_at` を NULL に、`revoked` を false にする |
+| `RevokeAiAgent` | :execrows | トークンとセッションを NULL にし、`revoked = true` |
+| `DeleteAiAgent` | :execrows | 行を消す (specs/031) |
 | `LogInAiAgent` | :one | R2 の UPDATE |
 | `GetAiAgentBySession` | :one | `session_token_hash = $1 AND session_expires_at > now()` |
 | `LogOutAiAgent` | :exec | `session_token_hash = $1` の行のセッションを NULL にする |

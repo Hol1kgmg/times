@@ -16,7 +16,7 @@
 | session_expires_at | timestamp with time zone |  | true |  |  |  |
 | issued_at | timestamp with time zone | now() | false |  |  |  |
 | logged_in_at | timestamp with time zone |  | true |  |  |  |
-| revoked_at | timestamp with time zone |  | true |  |  |  |
+| revoked | boolean | false | false |  |  |  |
 
 ## Constraints
 
@@ -29,7 +29,8 @@
 | ai_agents_login_token_check | CHECK | CHECK (((login_token_hash IS NULL) = (login_token_expires_at IS NULL))) |
 | ai_agents_name_check | CHECK | CHECK ((name ~ '\S'::text)) |
 | ai_agents_name_not_null | n | NOT NULL name |
-| ai_agents_revoked_check | CHECK | CHECK (((revoked_at IS NULL) OR ((login_token_hash IS NULL) AND (session_token_hash IS NULL)))) |
+| ai_agents_revoked_check | CHECK | CHECK (((NOT revoked) OR ((login_token_hash IS NULL) AND (session_token_hash IS NULL)))) |
+| ai_agents_revoked_not_null | n | NOT NULL revoked |
 | ai_agents_role_check | CHECK | CHECK ((role = ANY (ARRAY['operator'::text, 'collector'::text, 'analyst'::text]))) |
 | ai_agents_role_not_null | n | NOT NULL role |
 | ai_agents_session_check | CHECK | CHECK (((session_token_hash IS NULL) = (session_expires_at IS NULL))) |

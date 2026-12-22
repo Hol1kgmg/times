@@ -3,7 +3,6 @@ package handler
 import (
 	"context"
 	"errors"
-	"time"
 
 	"github.com/Hol1kgmg/times/backend/internal/api"
 	"github.com/Hol1kgmg/times/backend/internal/apperr"
@@ -19,10 +18,9 @@ func (s *Server) ListAiAgents(ctx context.Context, _ api.ListAiAgentsRequestObje
 	if err != nil {
 		return nil, err
 	}
-	now := time.Now()
 	items := make([]api.AiAgent, len(rows))
 	for i, r := range rows {
-		items[i] = toAiAgent(r, now)
+		items[i] = toAiAgent(r)
 	}
 	return api.ListAiAgents200JSONResponse{Items: items}, nil
 }
@@ -43,7 +41,7 @@ func (s *Server) CreateAiAgent(ctx context.Context, req api.CreateAiAgentRequest
 	if err != nil {
 		return nil, aiAgentError(err)
 	}
-	return api.CreateAiAgent201JSONResponse{Agent: toAiAgent(db.ListAiAgentsRow(row), time.Now()), Token: token}, nil
+	return api.CreateAiAgent201JSONResponse{Agent: toAiAgent(db.ListAiAgentsRow(row)), Token: token}, nil
 }
 
 func (s *Server) ReissueAiAgentToken(ctx context.Context, req api.ReissueAiAgentTokenRequestObject) (api.ReissueAiAgentTokenResponseObject, error) {
@@ -57,7 +55,7 @@ func (s *Server) ReissueAiAgentToken(ctx context.Context, req api.ReissueAiAgent
 	if err != nil {
 		return nil, aiAgentError(err)
 	}
-	return api.ReissueAiAgentToken201JSONResponse{Agent: toAiAgent(db.ListAiAgentsRow(row), time.Now()), Token: token}, nil
+	return api.ReissueAiAgentToken201JSONResponse{Agent: toAiAgent(db.ListAiAgentsRow(row)), Token: token}, nil
 }
 
 func (s *Server) RevokeAiAgentToken(ctx context.Context, req api.RevokeAiAgentTokenRequestObject) (api.RevokeAiAgentTokenResponseObject, error) {
@@ -69,6 +67,17 @@ func (s *Server) RevokeAiAgentToken(ctx context.Context, req api.RevokeAiAgentTo
 		return nil, aiAgentError(pgx.ErrNoRows)
 	}
 	return api.RevokeAiAgentToken204Response{}, nil
+}
+
+func (s *Server) DeleteAiAgent(ctx context.Context, req api.DeleteAiAgentRequestObject) (api.DeleteAiAgentResponseObject, error) {
+	n, err := s.q.DeleteAiAgent(ctx, req.Id)
+	if err != nil {
+		return nil, err
+	}
+	if n == 0 {
+		return nil, aiAgentError(pgx.ErrNoRows)
+	}
+	return api.DeleteAiAgent204Response{}, nil
 }
 
 // CreateAiSession は AI のログイン。使えない理由は区別して返さない (specs/030 FR-014)。
@@ -126,18 +135,9 @@ func aiAgentError(err error) error {
 	return err
 }
 
-func toAiAgent(r db.ListAiAgentsRow, now time.Time) api.AiAgent {
-	a := api.AiAgent{
-		Id: r.ID, Name: r.Name, Role: api.AiRole(r.Role), State: api.AiAgentEnded,
+func toAiAgent(r db.ListAiAgentsRow) api.AiAgent {
+	return api.AiAgent{
+		Id: r.ID, Name: r.Name, Role: api.AiRole(r.Role), Revoked: r.Revoked,
 		SessionHours: api.AiSessionHours(r.SessionHours), IssuedAt: r.IssuedAt, LoggedInAt: r.LoggedInAt, CreatedBy: r.CreatedByLogin,
 	}
-	switch {
-	case r.RevokedAt != nil:
-		a.State = api.AiAgentRevoked
-	case r.SessionExpiresAt != nil && r.SessionExpiresAt.After(now):
-		a.State, a.ExpiresAt = api.AiAgentActive, r.SessionExpiresAt
-	case r.LoginTokenExpiresAt != nil && r.LoginTokenExpiresAt.After(now):
-		a.State, a.ExpiresAt = api.AiAgentUnused, r.LoginTokenExpiresAt
-	}
-	return a
 }

@@ -62,3 +62,11 @@ export const revokeAiAgent = createServerFn({ method: "POST" })
       ),
     );
   });
+
+export const deleteAiAgent = createServerFn({ method: "POST" })
+  .validator(z.object({ id: aiAgentId }))
+  .handler(async ({ data: { id } }) => {
+    unwrapBackend(
+      await backendFetch(`/ai-agents/${id}`, { method: "DELETE" }, { token: requireAdminToken() }),
+    );
+  });

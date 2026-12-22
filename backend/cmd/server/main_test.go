@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -432,20 +433,21 @@ func TestAgentRoleMismatch(t *testing.T) {
 	}
 }
 
-// 有効時間は決めた選択肢だけを受け、名前は空白だけにできない。ログインに Bearer は要らない
+// 有効時間は決めた選択肢だけを受け、名前は空白だけにできない。登録の id は uuid だけを受ける。ログインに Bearer は要らない
 func TestAiAgentBodyRejectedBySchema(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	admin := func(context.Context, []byte) (db.GetSessionByTokenHashRow, error) {
 		return db.GetSessionByTokenHashRow{UserID: 1, Login: "octocat"}, nil
 	}
 	r, _ := newRouter(newStub(nil), "", admin, noAgents)
-	for _, tt := range []struct{ path, body string }{
-		{"/ai-agents", `{"name":" ","role":"operator","sessionHours":1}`},
-		{"/ai-agents", `{"name":"調査","role":"admin","sessionHours":1}`},
-		{"/ai-agents/00000000-0000-0000-0000-000000000000/token", `{"sessionHours":720}`},
-		{"/auth/ai-sessions", `{"token":""}`},
+	for _, tt := range []struct{ method, path, body string }{
+		{"", "/ai-agents", `{"name":" ","role":"operator","sessionHours":1}`},
+		{"", "/ai-agents", `{"name":"調査","role":"admin","sessionHours":1}`},
+		{"", "/ai-agents/00000000-0000-0000-0000-000000000000/token", `{"sessionHours":720}`},
+		{"DELETE", "/ai-agents/not-a-uuid", ""},
+		{"", "/auth/ai-sessions", `{"token":""}`},
 	} {
-		req := httptest.NewRequest("POST", tt.path, strings.NewReader(tt.body))
+		req := httptest.NewRequest(cmp.Or(tt.method, "POST"), tt.path, strings.NewReader(tt.body))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Authorization", "Bearer admin")
 		w := httptest.NewRecorder()

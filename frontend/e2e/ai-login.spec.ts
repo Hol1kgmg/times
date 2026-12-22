@@ -25,7 +25,7 @@ const takeToken = async (admin: Page) => {
   return z.string().min(1).parse(token);
 };
 
-test("管理者が発行したトークンで AI は 1 回だけログインでき、再発行と無効化で前のログインが切れる", async ({
+test("管理者が発行したトークンで AI は 1 回だけログインでき、再発行・無効化・削除で前のログインが切れる", async ({
   browser,
 }) => {
   const adminContext = await browser.newContext({ storageState: await loggedInState(browser) });
@@ -44,7 +44,7 @@ test("管理者が発行したトークンで AI は 1 回だけログインで�
   await create.getByRole("button", { name: "発行" }).click();
   const first = await takeToken(admin);
   const row = admin.getByRole("row").filter({ hasText: name });
-  await expect(row.getByText("ログイン待ち")).toBeVisible();
+  await expect(row.getByText("未使用")).toBeVisible();
 
   await ai.goto("/ai/login");
   await expect
@@ -60,6 +60,8 @@ test("管理者が発行したトークンで AI は 1 回だけログインで�
   const cookie = cookies.find((c) => c.name === "times_ai");
   expect(cookie?.httpOnly).toBeTruthy();
   expect(login.text).not.toContain(cookie?.value);
+  await admin.reload();
+  await expect(row.getByText("使用済み")).toBeVisible();
 
   const reused = await call(ai, "login_with_token", { token: first });
   expect(reused.isError).toBeTruthy();
@@ -78,6 +80,7 @@ test("管理者が発行したトークンで AI は 1 回だけログインで�
     .click();
   const second = await takeToken(admin);
   await expect(row).toHaveCount(1);
+  await expect(row.getByText("未使用")).toBeVisible();
   const cut = await call(ai, "get_ai_session");
   expect(cut.text).toBe("ログインしていません");
 
@@ -88,9 +91,26 @@ test("管理者が発行したトークンで AI は 1 回だけログインで�
     .getByRole("dialog", { name: `「${name}」を停止する` })
     .getByRole("button", { name: "停止する" })
     .click();
-  await expect(row.getByText("ログイン不可", { exact: true })).toBeVisible();
+  await expect(row.getByText("無効", { exact: true })).toBeVisible();
   const revoked = await call(ai, "get_ai_session");
   expect(revoked.text).toBe("ログインしていません");
+
+  await row.getByRole("button", { name: `${name} のトークンを再発行` }).click();
+  await admin
+    .getByRole("dialog", { name: `「${name}」のトークンを再発行` })
+    .getByRole("button", { name: "再発行" })
+    .click();
+  const third = await takeToken(admin);
+  const again = await call(ai, "login_with_token", { token: third });
+  expect(again.isError).toBeFalsy();
+  await row.getByRole("button", { name: `${name} を削除する` }).click();
+  await admin
+    .getByRole("dialog", { name: `「${name}」を削除する` })
+    .getByRole("button", { name: "削除する" })
+    .click();
+  await expect(row).toHaveCount(0);
+  const deleted = await call(ai, "get_ai_session");
+  expect(deleted.text).toBe("ログインしていません");
 
   await adminContext.close();
   await aiContext.close();
