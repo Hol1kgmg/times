@@ -20,6 +20,28 @@ export const formatEntryDate = (entryDate: string) =>
     new Date(entryDate),
   );
 
+const dateTimeFormat = new Intl.DateTimeFormat("ja-JP", {
+  month: "numeric",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: "Asia/Tokyo",
+});
+const dateTimeWithYearFormat = new Intl.DateTimeFormat("ja-JP", {
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: "Asia/Tokyo",
+});
+
+export const formatDateTime = (at: string) => {
+  const date = new Date(at);
+  const isThisYear = tokyoYear.format(date) === tokyoYear.format(new Date());
+  return (isThisYear ? dateTimeFormat : dateTimeWithYearFormat).format(date);
+};
+
 export const formatFirstPublished = (date: string) => `再掲載 · ${formatEntryDate(date)}に初掲載`;
 
 // フィードの題名と OG 画像 (backend の feed.go) は画像を長くキャッシュするので、今年かどうかで形を変えない

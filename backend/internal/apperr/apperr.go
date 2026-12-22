@@ -50,6 +50,7 @@ var Types = map[string]int{
 	"/problems/future-publish":         http.StatusBadRequest,
 	"/problems/repost-unavailable":     http.StatusBadRequest,
 	"/problems/parent-has-children":    http.StatusBadRequest,
+	"/problems/ai-agent-name-taken":    http.StatusBadRequest,
 }
 
 func newError(typ, detail string) error {
@@ -64,6 +65,7 @@ func UpstreamFailed(detail string) error   { return newError("/problems/upstream
 func DigestAlreadyExists(detail string) error {
 	return newError("/problems/digest-already-exists", detail)
 }
+func AiAgentNameTaken(detail string) error { return newError("/problems/ai-agent-name-taken", detail) }
 func InvalidBackendToken(detail string) error {
 	return newError("/problems/invalid-backend-token", detail)
 }

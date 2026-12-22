@@ -14,3 +14,4 @@
 | 0006 | [backend は GCP の Cloud Run + Cloud SQL で動かし、frontend は Cloudflare Workers に据え置く](0006-host-backend-on-cloud-run-and-cloud-sql.md) | accepted |
 | 0007 | [ログイン状態は backend が発行・照合し、信頼の起点を backend に置く](0007-issue-and-verify-sessions-in-backend.md) | accepted |
 | 0008 | [記事 (articles) と掲載 (digest_articles) を分け、再掲載を同じ記事の 2 回目の掲載として表す](0008-split-articles-into-articles-and-digest-articles.md) | accepted |
+| 0009 | [AI は 1 回だけ使えるトークンでログインし、登録・トークン・session を 1 行で持つ](0009-log-in-agents-with-one-time-tokens-in-one-row.md) | accepted |

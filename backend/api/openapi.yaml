@@ -384,11 +384,170 @@ paths:
           description: No Content
         "401":
           $ref: "#/components/responses/Unauthorized"
+  /ai-agents:
+    get:
+      operationId: listAiAgents
+      description: AI の登録を、最後に発行した順に返す
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiAgentList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createAiAgent
+      description: AI を名前とロールで登録し、ログイン用トークンを発行する
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewAiAgent"
+      responses:
+        "201":
+          description: Created。token はこの応答にだけ現れる
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssuedAiAgent"
+        "400":
+          description: 形式違反 (validation-failed)、同じ名前の登録がある (ai-agent-name-taken)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /ai-agents/{id}/token:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: reissueAiAgentToken
+      description: ログイン用トークンを発行し直す。前のトークンとログイン状態は使えなくなる
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiAgentTokenReissue"
+      responses:
+        "201":
+          description: Created。token はこの応答にだけ現れる
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssuedAiAgent"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Not Found (その登録がない)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+    delete:
+      operationId: revokeAiAgentToken
+      description: 未使用のトークンとログイン状態を使えなくする。すでに無効でも 204
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: No Content
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Not Found (その登録がない)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /auth/ai-sessions:
+    post:
+      operationId: createAiSession
+      description: ログイン用トークンを 1 回だけ AI の session に引き換える
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewAiSession"
+      responses:
+        "201":
+          description: Created。token はこの応答にだけ現れる
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedAiSession"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          description: 使えないトークン。使用済み・期限切れ・無効・存在しないを区別しない
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /auth/ai-sessions/current:
+    get:
+      operationId: getCurrentAiSession
+      description: AI の session を照合し、登録の名前・ロール・期限を返す
+      security:
+        - operatorAuth: []
+        - collectorAuth: []
+        - analystAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiSession"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    delete:
+      operationId: deleteCurrentAiSession
+      description: AI の session を消す (ログアウト)
+      security:
+        - operatorAuth: []
+        - collectorAuth: []
+        - analystAuth: []
+      responses:
+        "204":
+          description: No Content
+        "401":
+          $ref: "#/components/responses/Unauthorized"
 components:
   securitySchemes:
     # 管理者の session トークン (adr/backend/0007)。frontend のサーバー関数が Cookie から転送する。
     # グローバル security は置かず、管理者専用の操作に個別に付ける
     bearerAuth:
+      type: http
+      scheme: bearer
+    # AI の session トークン。ロールごとに分け、許すロールを操作に並べる (どれか 1 つに当たれば通る)。管理者の操作には付けない
+    operatorAuth:
+      type: http
+      scheme: bearer
+    collectorAuth:
+      type: http
+      scheme: bearer
+    analystAuth:
       type: http
       scheme: bearer
   parameters:
@@ -432,6 +591,113 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
   schemas:
+    AiRole:
+      type: string
+      description: 運用 (operator)・収集 (collector)・解析 (analyst)
+      enum: [operator, collector, analyst]
+      x-enum-varnames: [AiRoleOperator, AiRoleCollector, AiRoleAnalyst]
+    AiSessionHours:
+      type: integer
+      description: ログインの有効時間
+      enum: [1, 8, 24]
+      x-enum-varnames: [AiSessionHours1, AiSessionHours8, AiSessionHours24]
+    AiAgentState:
+      type: string
+      description: 未使用 (unused)・ログイン中 (active)・期限切れかログアウト (ended)・無効 (revoked)
+      enum: [unused, active, ended, revoked]
+      x-enum-varnames: [AiAgentUnused, AiAgentActive, AiAgentEnded, AiAgentRevoked]
+    NewAiAgent:
+      type: object
+      required: [name, role, sessionHours]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+          pattern: '\S'
+        role:
+          $ref: "#/components/schemas/AiRole"
+        sessionHours:
+          $ref: "#/components/schemas/AiSessionHours"
+    AiAgentTokenReissue:
+      type: object
+      required: [sessionHours]
+      properties:
+        sessionHours:
+          $ref: "#/components/schemas/AiSessionHours"
+    AiAgent:
+      type: object
+      required: [id, name, role, state, sessionHours, issuedAt, createdBy]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        role:
+          $ref: "#/components/schemas/AiRole"
+        state:
+          $ref: "#/components/schemas/AiAgentState"
+        sessionHours:
+          $ref: "#/components/schemas/AiSessionHours"
+        issuedAt:
+          type: string
+          format: date-time
+        loggedInAt:
+          type: string
+          format: date-time
+          description: 最後にログインした日時。再発行しても残る
+        expiresAt:
+          type: string
+          format: date-time
+          description: unused ならトークン、active なら session の期限。ほかの状態では省く
+        createdBy:
+          type: string
+          description: 登録した管理者の GitHub のユーザー名
+    AiAgentList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiAgent"
+    IssuedAiAgent:
+      type: object
+      required: [agent, token]
+      properties:
+        agent:
+          $ref: "#/components/schemas/AiAgent"
+        token:
+          type: string
+          description: ログイン用トークンの平文。発行から 10 分、1 回だけ使える
+    NewAiSession:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 200
+    AiSession:
+      type: object
+      required: [name, role, expiresAt]
+      properties:
+        name:
+          type: string
+        role:
+          $ref: "#/components/schemas/AiRole"
+        expiresAt:
+          type: string
+          format: date-time
+    CreatedAiSession:
+      type: object
+      required: [token, session]
+      properties:
+        token:
+          type: string
+        session:
+          $ref: "#/components/schemas/AiSession"
     NewSession:
       type: object
       required: [code, redirectUri]
@@ -887,6 +1153,7 @@ components:
             - /problems/future-publish
             - /problems/repost-unavailable
             - /problems/parent-has-children
+            - /problems/ai-agent-name-taken
         title:
           type: string
         status:

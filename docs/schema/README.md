@@ -9,6 +9,7 @@
 | [public.users](public.users.md) | 4 |  | BASE TABLE |
 | [public.sessions](public.sessions.md) | 5 |  | BASE TABLE |
 | [public.digest_articles](public.digest_articles.md) | 4 |  | BASE TABLE |
+| [public.ai_agents](public.ai_agents.md) | 13 |  | BASE TABLE |
 
 ## Relations
 

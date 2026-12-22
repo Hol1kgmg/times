@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { formatEntryDate, formatFirstPublished } from "./entry-date";
+import { formatDateTime, formatEntryDate, formatFirstPublished } from "./entry-date";
 
 describe("entry date formats", () => {
   beforeEach(() => {
@@ -28,6 +28,16 @@ describe("entry date formats", () => {
 
     it("shows the year for a date before the current year", () => {
       expect(formatEntryDate("2025-12-31")).toBe("2025年12月31日(水)");
+    });
+  });
+
+  describe(formatDateTime, () => {
+    it("omits the year for a time in the current year in Japan", () => {
+      expect(formatDateTime("2025-12-31T15:00:00Z")).toBe("1/1 0:00");
+    });
+
+    it("shows the year for a time before the current year in Japan", () => {
+      expect(formatDateTime("2025-12-31T14:59:00Z")).toBe("2025/12/31 23:59");
     });
   });
 });

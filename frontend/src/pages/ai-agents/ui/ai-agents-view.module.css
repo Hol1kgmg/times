@@ -1,0 +1,255 @@
+.page {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  font-family: var(--font-dynamic);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.heading {
+  composes: t-date from global;
+  margin: 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.label {
+  composes: t-meta from global;
+  color: var(--color-text-muted);
+}
+
+.input {
+  composes: t-body from global;
+  min-width: 0;
+  /* select は行の高さをブラウザが決め、入力欄とずれる */
+  height: calc(1.5em + var(--space-3));
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-family: inherit;
+}
+
+.select {
+  composes: input;
+  width: 100%;
+  padding-inline-end: calc(var(--space-2) * 2 + 14px);
+  appearance: none;
+}
+
+.picker {
+  position: relative;
+  display: flex;
+}
+
+.pickerIcon {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--space-2);
+  margin-block: auto;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.input:focus {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
+.input:is(:user-invalid, [aria-invalid="true"]) {
+  border-color: var(--color-danger);
+}
+
+.button {
+  composes: t-body button from global;
+  padding: var(--space-1) var(--space-3);
+  white-space: nowrap;
+}
+
+.text {
+  composes: t-body from global;
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.action {
+  composes: button from global;
+  display: inline-flex;
+  padding: var(--space-1);
+}
+
+.tip {
+  composes: t-meta from global;
+  max-width: 320px;
+  overflow-wrap: anywhere;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-menu);
+  color: var(--color-text);
+  /* body へ出るので、ページの font-dynamic を受け継がない */
+  font-family: var(--font-dynamic);
+}
+
+.table {
+  composes: t-body from global;
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--color-text-secondary);
+
+  & th,
+  & td {
+    padding: var(--space-2);
+    border-bottom: 1px solid var(--color-border);
+    font-weight: 400;
+    text-align: start;
+    vertical-align: middle;
+  }
+}
+
+.columns {
+  composes: t-meta from global;
+
+  & th {
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+}
+
+.nameCell {
+  width: 100%;
+  min-width: 5em;
+  /* 表のセルは中身の幅まで広がるので、上限がないと省略されない */
+  max-width: 0;
+}
+
+.name {
+  display: block;
+  overflow: hidden;
+  color: var(--color-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.state {
+  color: var(--color-text-faint);
+  font-weight: 600;
+  white-space: nowrap;
+
+  &:is([data-state="unused"], [data-state="active"]) {
+    color: var(--color-text);
+
+    &::before {
+      content: "";
+      display: inline-block;
+      box-sizing: border-box;
+      width: var(--space-2);
+      height: var(--space-2);
+      margin-inline-end: var(--space-1);
+      border: 1px solid var(--color-status);
+      border-radius: 50%;
+    }
+  }
+
+  &[data-state="active"]::before {
+    background-color: var(--color-status);
+  }
+}
+
+.rowActions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.wide,
+.medium {
+  white-space: nowrap;
+}
+
+/* サイドバーの分だけ表が窓より狭いので、窓幅では判定できない */
+@container (width < 840px) {
+  .wide {
+    display: none;
+  }
+}
+
+@container (width < 520px) {
+  .medium {
+    display: none;
+  }
+
+  /* タッチではホバーの全文を出せない */
+  .name {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
+
+@container (width < 320px) {
+  .rowActions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.modal {
+  composes: modal from global;
+  width: 400px;
+  padding: var(--space-4);
+  /* モーダルは body へ出るので、ページの font-dynamic を受け継がない */
+  font-family: var(--font-dynamic);
+}
+
+.modalBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.modalTitle {
+  composes: t-title from global;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.tokenBox {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-fill-faint);
+}
+
+.token {
+  composes: t-body from global;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.copy {
+  composes: icon-button from global;
+}

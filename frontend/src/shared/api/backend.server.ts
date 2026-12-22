@@ -3,6 +3,7 @@ import { notFound } from "@tanstack/react-router";
 import { createServerOnlyFn } from "@tanstack/react-start";
 // #/shared/auth は get-current-admin 経由でこのファイルに戻ってきて循環するので、errors を直接取る
 import type { AdminToken } from "#/shared/auth/admin-token";
+import type { AiToken } from "#/shared/auth/ai-token";
 import { SESSION_EXPIRED } from "#/shared/auth/errors";
 import { readBackendEnv } from "./backend-env.server";
 import { BackendProblemError } from "./backend-problem-error";
@@ -14,7 +15,7 @@ import { SessionExpiredError } from "./session-expired-error";
 const env = () => readBackendEnv(process.env, import.meta.env.DEV);
 
 interface Auth {
-  token?: AdminToken;
+  token?: AdminToken | AiToken;
 }
 
 // 応答をそのまま返す。ステータスで分岐したい呼び出し側 (ログインの 403 / 502) が使う
@@ -26,7 +27,7 @@ export const backendFetchRaw = createServerOnlyFn(
     if (BACKEND_TOKEN !== "") {
       headers.set("X-Backend-Token", BACKEND_TOKEN);
     }
-    // 管理者の session トークン。照合は backend が行う (adr/backend/0007)
+    // 管理者か AI の session トークン。照合は backend が行う (adr/backend/0007)
     if (auth?.token !== undefined) {
       headers.set("Authorization", `Bearer ${auth.token}`);
     }

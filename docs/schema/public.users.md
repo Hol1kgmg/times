@@ -4,7 +4,7 @@
 
 | Name | Type | Default | Nullable | Children | Parents | Comment |
 | ---- | ---- | ------- | -------- | -------- | ------- | ------- |
-| id | bigint |  | false | [public.digests](public.digests.md) [public.articles](public.articles.md) [public.sessions](public.sessions.md) |  |  |
+| id | bigint |  | false | [public.digests](public.digests.md) [public.articles](public.articles.md) [public.sessions](public.sessions.md) [public.ai_agents](public.ai_agents.md) |  |  |
 | login | text |  | false |  |  |  |
 | created_at | timestamp with time zone | now() | false |  |  |  |
 | updated_at | timestamp with time zone | now() | false |  |  |  |

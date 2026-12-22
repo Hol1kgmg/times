@@ -40,7 +40,7 @@ dependencies:
     .agents/rules/official-docs.md: sha256:7dcf0365ac134858bd6d7697fa403a51e9d686ee54541f36370befd0340884e5
     .agents/rules/quality.md: sha256:6e83b8d2160c73769eb3f9abf846d4b31b1457df2853f83d8397d778a61338fe
     .agents/rules/typescript-app.md: sha256:13c0a3141995e5b04b033bb0962972fb4be44aa984a418824a02bae1c154b064
-    .agents/skills/investigate-production/SKILL.md: sha256:71be86cb113dff01c3960266a649c6e7f8c86becfe451144851a0893f2fdf552
+    .agents/skills/investigate-production/SKILL.md: sha256:35db50f5a941dd732acdcc594cfca4211ef4e4df720b7069a8196251d0c4cdb9
     .agents/skills/speckit-analyze/SKILL.md: sha256:72a6e6ff794e3099debe70e492433b94e6c8da57e49e03e8711b506ecfc3e608
     .agents/skills/speckit-checklist/SKILL.md: sha256:34c8c681f5472f2790d65ac29ca01e23f4f32ab6f06c9dca1b38fc89e2cfba86
     .agents/skills/speckit-clarify/SKILL.md: sha256:f4b3f2c95087ac2343c0b67faff67f7223d34213ca1816aa25908db5b9aff0ac
@@ -53,7 +53,7 @@ dependencies:
     .agents/skills/speckit-taskstoissues/SKILL.md: sha256:76a6ec1fcc2d4f2f4ae4d1a70e59eca034fd9a3f97c5454094b023ed3da65151
   source: local
   local_path: ./packages/project
-  content_hash: sha256:f31cb4c3a01afed31445e3ad9a955bfa6c54187ed2e391060625269011227591
+  content_hash: sha256:173eea11072163fe411713470bbef870dd0ad410f514c5a24990857f917f1eba
 - repo_url: _local/template
   name: template
   version: 0.0.0
@@ -1963,7 +1963,7 @@ deployments:
   owners:
   - ./packages/project
   active_owner: ./packages/project
-  content_hash: sha256:71be86cb113dff01c3960266a649c6e7f8c86becfe451144851a0893f2fdf552
+  content_hash: sha256:35db50f5a941dd732acdcc594cfca4211ef4e4df720b7069a8196251d0c4cdb9
 - kind: project-relative
   target: agent-skills
   value: .agents/skills/japanese-tech-writing

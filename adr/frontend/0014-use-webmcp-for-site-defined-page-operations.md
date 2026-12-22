@@ -75,6 +75,16 @@ WebMCP は、ページが `document.modelContext` (古い草案では `navigator
 - Digest がなければ画面と同じ「まだ記事がありません」を返す
 - 未ログインのトップに渡るツールはこれだけ (`navigate` は行き先がないので登録しない)
 
+### AI のログイン: `/ai/login` の `login_with_token` / `get_ai_session` / `logout`
+
+AI が自分のログイン状態 (specs/030、[adr/backend/0009](../backend/0009-log-in-agents-with-one-time-tokens-in-one-row.md)) を始めて終えるツールを、公開ページ `/ai/login` に置く。Decision 1 (サーバー関数を包むだけのツールは作らない) と Decision 2 (確定の操作はツールにしない) の例外にする。
+
+- 例外にする理由: 変えるのは AI 自身のブラウザの Cookie だけで、人の画面やデータには触れない。ヘッドレスブラウザでは、代わりに押す人もいない。人の管理者のログアウトは、今までどおり人が押す
+- トークンはツールの引数で受ける。URL に載せると履歴と記録に残るため
+- session の識別子は HttpOnly Cookie にだけ入れ、返り値に出さない
+- 使えないトークンは、直し方を添えて `isError` で返す。`execute` は文字列のほかに `{ error }` を返せる
+- ページのパスは秘匿しない。分かるのは入り口があることだけで、32 バイトの乱数は当てられないため
+
 ### Non-goals
 
 - 画面に出していない公開データを読むツール (サーバー関数を包むだけになり、HTML と RSS で足りる)

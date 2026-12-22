@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { Button, CheckboxButton, CheckboxField } from "react-aria-components";
+import { checkIcon } from "#/shared/ui/icons/check";
 import { LineIcon } from "#/shared/ui/icons/line-icon";
 import { ModalDialog } from "#/shared/ui/modal";
 import type { Exchange, Persist } from "../model/history";
@@ -12,8 +13,6 @@ const focusOnMount = (el: HTMLElement | null) => {
 };
 
 // tabler の check (MIT)
-const checkIcon = "M5 12l5 5l10 -10";
-
 export const HistoryBanner = ({
   persist,
   count,

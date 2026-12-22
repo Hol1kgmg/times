@@ -187,6 +187,52 @@ export const digestUpdate = newDigest.omit({ status: true }).extend({
   status: digestStatus.extract(["published", "private"]).optional(),
 }) satisfies z.ZodType<Schemas["DigestUpdate"]>;
 
+const AiAgentIdBrand = Symbol("AiAgentId");
+export const aiAgentId = z.uuid().brand<typeof AiAgentIdBrand>();
+
+export const aiRole = z.enum(["operator", "collector", "analyst"]) satisfies z.ZodType<
+  Schemas["AiRole"]
+>;
+
+export const aiSessionHours = z.literal([1, 8, 24]) satisfies z.ZodType<Schemas["AiSessionHours"]>;
+
+export const newAiAgent = z.object({
+  name: z.string().trim().normalize("NFC").min(1).max(50),
+  role: aiRole,
+  sessionHours: aiSessionHours,
+}) satisfies z.ZodType<Schemas["NewAiAgent"]>;
+
+export const aiAgent = z.object({
+  id: aiAgentId,
+  name: z.string(),
+  role: aiRole,
+  state: z.enum(["unused", "active", "ended", "revoked"]),
+  sessionHours: aiSessionHours,
+  issuedAt: z.iso.datetime({ offset: true }),
+  loggedInAt: z.iso.datetime({ offset: true }).optional(),
+  expiresAt: z.iso.datetime({ offset: true }).optional(),
+  createdBy: z.string(),
+}) satisfies z.ZodType<Schemas["AiAgent"]>;
+
+export const aiAgentList = z.object({
+  items: aiAgent.array(),
+}) satisfies z.ZodType<Schemas["AiAgentList"]>;
+
+export const issuedAiAgent = z.object({
+  agent: aiAgent,
+  token: z.string().min(1),
+}) satisfies z.ZodType<Schemas["IssuedAiAgent"]>;
+
+export const newAiSession = z.object({
+  token: z.string().trim().min(1).max(200),
+}) satisfies z.ZodType<Schemas["NewAiSession"]>;
+
+export const aiSession = z.object({
+  name: z.string(),
+  role: aiRole,
+  expiresAt: z.iso.datetime({ offset: true }),
+}) satisfies z.ZodType<Schemas["AiSession"]>;
+
 export const problem = z.object({
   type: z.enum([
     "about:blank",
@@ -201,6 +247,7 @@ export const problem = z.object({
     "/problems/future-publish",
     "/problems/repost-unavailable",
     "/problems/parent-has-children",
+    "/problems/ai-agent-name-taken",
   ]),
   title: z.string(),
   status: z.number().int(),
@@ -232,4 +279,8 @@ export type NewDigest = z.infer<typeof newDigest>;
 export type DigestUpdate = z.infer<typeof digestUpdate>;
 // プレビューと公開表示はステータスを見ない
 export type DigestContent = Omit<NewDigest, "status">;
+export type AiRole = z.infer<typeof aiRole>;
+export type AiSessionHours = z.infer<typeof aiSessionHours>;
+export type AiAgent = z.infer<typeof aiAgent>;
+export type AiSession = z.infer<typeof aiSession>;
 export type Problem = z.infer<typeof problem>;
