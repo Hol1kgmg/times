@@ -21,26 +21,16 @@ export const formatEntryDate = (entryDate: string) =>
   );
 
 const dateTimeFormat = new Intl.DateTimeFormat("ja-JP", {
-  month: "numeric",
-  day: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-  timeZone: "Asia/Tokyo",
-});
-const dateTimeWithYearFormat = new Intl.DateTimeFormat("ja-JP", {
   year: "numeric",
-  month: "numeric",
-  day: "numeric",
-  hour: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
   minute: "2-digit",
+  hourCycle: "h23",
   timeZone: "Asia/Tokyo",
 });
 
-export const formatDateTime = (at: string) => {
-  const date = new Date(at);
-  const isThisYear = tokyoYear.format(date) === tokyoYear.format(new Date());
-  return (isThisYear ? dateTimeFormat : dateTimeWithYearFormat).format(date);
-};
+export const formatDateTime = (at: string) => dateTimeFormat.format(new Date(at));
 
 export const formatFirstPublished = (date: string) => `再掲載 · ${formatEntryDate(date)}に初掲載`;
 

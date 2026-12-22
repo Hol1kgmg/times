@@ -32,12 +32,8 @@ describe("entry date formats", () => {
   });
 
   describe(formatDateTime, () => {
-    it("omits the year for a time in the current year in Japan", () => {
-      expect(formatDateTime("2025-12-31T15:00:00Z")).toBe("1/1 0:00");
-    });
-
-    it("shows the year for a time before the current year in Japan", () => {
-      expect(formatDateTime("2025-12-31T14:59:00Z")).toBe("2025/12/31 23:59");
+    it("shows the time in Japan as a zero-padded year, date, hour and minute", () => {
+      expect(formatDateTime("2025-12-31T15:05:00Z")).toBe("2026/01/01 00:05");
     });
   });
 });

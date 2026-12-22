@@ -3,6 +3,7 @@ import { useId, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import {
   Button,
+  Focusable,
   Menu,
   MenuItem,
   MenuTrigger,
@@ -18,12 +19,15 @@ import { useHovered } from "#/shared/lib/use-hovered";
 import { CopyToast, useCopyToast } from "#/shared/ui/copy-toast";
 import { ModalDialog } from "#/shared/ui/modal";
 import { Chevron } from "#/shared/ui/chevron";
+import { banIcon } from "#/shared/ui/icons/ban";
 import { checkIcon } from "#/shared/ui/icons/check";
 import { clipboardIcon } from "#/shared/ui/icons/clipboard";
 import { ellipsisVerticalIcon } from "#/shared/ui/icons/ellipsis-vertical";
 import { LineIcon } from "#/shared/ui/icons/line-icon";
+import { RefreshCw } from "#/shared/ui/icons/refresh-cw";
+import { trashIcon } from "#/shared/ui/icons/trash";
 import { toast } from "#/shared/ui/toast";
-import { agentState, formatRemaining } from "../model/agent-state";
+import { agentState, formatRemaining, tokenMinutes } from "../model/agent-state";
 import type { AgentState } from "../model/agent-state";
 import styles from "./ai-agents-view.module.css";
 
@@ -341,6 +345,29 @@ const ReissueDialog = ({
 
 const formatAt = (at: string | undefined) => (at === undefined ? "なし" : formatDateTime(at));
 
+const ActionButton = ({
+  label,
+  tip,
+  isDisabled,
+  onPress,
+  children,
+}: {
+  label: string;
+  tip: string;
+  isDisabled?: boolean;
+  onPress: () => void;
+  children: ReactNode;
+}) => (
+  <TooltipTrigger closeDelay={0} delay={0}>
+    <Button aria-label={label} className={styles.action} isDisabled={isDisabled} onPress={onPress}>
+      {children}
+    </Button>
+    <Tooltip className={styles.tip} offset={4}>
+      {tip}
+    </Tooltip>
+  </TooltipTrigger>
+);
+
 const AgentMenu = ({
   agent,
   onReissue,
@@ -357,20 +384,26 @@ const AgentMenu = ({
       <LineIcon d={ellipsisVerticalIcon} size={16} />
     </Button>
     <Popover className={styles.menu} offset={4} placement="bottom end">
-      {/* 狭い画面とタッチでは名前が省略されたままなので、ここで全文を見せる */}
-      <p className={styles.menuName}>{agent.name}</p>
       <Menu
         aria-label={`${agent.name} の操作`}
         className={styles.menuList}
         disabledKeys={agent.revoked ? ["revoke"] : []}
       >
-        <MenuItem className={styles.item} id="reissue" onAction={onReissue}>
+        <MenuItem
+          className={styles.item}
+          id="reissue"
+          textValue="トークンを再発行"
+          onAction={onReissue}
+        >
+          <RefreshCw aria-hidden="true" size={16} />
           トークンを再発行
         </MenuItem>
-        <MenuItem className={styles.item} id="revoke" onAction={onRevoke}>
+        <MenuItem className={styles.item} id="revoke" textValue="停止する" onAction={onRevoke}>
+          <LineIcon d={banIcon} size={16} />
           停止する
         </MenuItem>
-        <MenuItem className={styles.item} id="delete" onAction={onDelete}>
+        <MenuItem className={styles.item} id="delete" textValue="削除する" onAction={onDelete}>
+          <LineIcon d={trashIcon} size={16} />
           削除する
         </MenuItem>
       </Menu>
@@ -401,6 +434,39 @@ const AgentName = ({ name }: { name: string }) => {
   );
 };
 
+const RemainingHelp = () => (
+  <TooltipTrigger closeDelay={0} delay={0} shouldCloseOnPress={false}>
+    <Focusable>
+      <svg
+        aria-label="残りの期限について"
+        className={styles.help}
+        height={14}
+        role="img"
+        viewBox="0 0 24 24"
+        width={14}
+      >
+        <circle cx={12} cy={12} fill="currentColor" r={12} />
+        <path
+          className={styles.helpMark}
+          d="M9.09 9a3 3 0 0 1 5.83 1c0 2 -3 3 -3 3M12 17h.01"
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2.5}
+        />
+      </svg>
+    </Focusable>
+    <Tooltip className={styles.tip} offset={8} placement="bottom">
+      <dl className={styles.helpList}>
+        <dt>トークン</dt>
+        <dd>発行・再発行から {tokenMinutes} 分</dd>
+        <dt>セッション</dt>
+        <dd>トークンでログインしてから、有効時間まで</dd>
+      </dl>
+    </Tooltip>
+  </TooltipTrigger>
+);
+
 const AgentStatus = ({ agent, now }: { agent: AiAgent; now: number | null }) => {
   const status = now === null ? undefined : agentState(agent, now);
   const left =
@@ -411,6 +477,9 @@ const AgentStatus = ({ agent, now }: { agent: AiAgent; now: number | null }) => 
         <span className={styles.stateBox}>
           {status && (
             <span className={styles.state} data-state={status.state}>
+              {status.state === "revoked" && (
+                <LineIcon className={styles.stateIcon} d={banIcon} size={12} />
+              )}
               {stateLabels[status.state]}
             </span>
           )}
@@ -451,7 +520,29 @@ const AgentRow = ({
     <td className={styles.wide}>{roleLabels[agent.role]}</td>
     <td className={styles.wide}>{agent.sessionHours} 時間</td>
     <td>
-      <AgentMenu agent={agent} onDelete={onDelete} onReissue={onReissue} onRevoke={onRevoke} />
+      <div className={styles.rowActions}>
+        <ActionButton
+          label={`${agent.name} のトークンを再発行`}
+          tip="トークンを再発行"
+          onPress={onReissue}
+        >
+          <RefreshCw aria-hidden="true" size={16} />
+        </ActionButton>
+        <ActionButton
+          isDisabled={agent.revoked}
+          label={`${agent.name} を停止する`}
+          tip="停止する"
+          onPress={onRevoke}
+        >
+          <LineIcon d={banIcon} size={16} />
+        </ActionButton>
+        <ActionButton label={`${agent.name} を削除する`} tip="削除する" onPress={onDelete}>
+          <LineIcon d={trashIcon} size={16} />
+        </ActionButton>
+      </div>
+      <div className={styles.rowMenu}>
+        <AgentMenu agent={agent} onDelete={onDelete} onReissue={onReissue} onRevoke={onRevoke} />
+      </div>
     </td>
   </tr>
 );
@@ -497,7 +588,10 @@ export const AiAgentsView = ({ agents, onCreate, onReissue, onRevoke, onDelete }
                 <th scope="col">名前</th>
                 <th scope="col">状態</th>
                 <th className={styles.medium} scope="col">
-                  残り
+                  <span className={styles.withHelp}>
+                    残り
+                    <RemainingHelp />
+                  </span>
                 </th>
                 <th scope="col">ログイン</th>
                 <th className={styles.medium} scope="col">

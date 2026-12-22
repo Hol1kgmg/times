@@ -1,7 +1,7 @@
 import type { AiAgent } from "#/shared/api";
 
 // backend の ai_agents.sql と同じ値。API は期限の日時を返さないので、発行の日時に足して出す
-const tokenMinutes = 10;
+export const tokenMinutes = 10;
 
 type Facts = Pick<AiAgent, "revoked" | "loggedOut" | "issuedAt" | "loggedInAt" | "sessionHours">;
 

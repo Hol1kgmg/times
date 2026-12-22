@@ -91,13 +91,18 @@
   color: var(--color-text-secondary);
 }
 
+.action {
+  composes: button from global;
+  display: inline-flex;
+  padding: var(--space-1);
+}
+
 .more {
   composes: icon-button from global;
 }
 
 /* Popover は body へ出るので、ページの font-dynamic を受け継がない */
 .menu {
-  max-width: min(320px, calc(100vw - var(--space-4) * 2));
   padding: var(--space-half);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
@@ -105,14 +110,6 @@
   box-shadow: var(--shadow-menu);
   color: var(--color-text);
   font-family: var(--font-dynamic);
-}
-
-.menuName {
-  composes: t-meta from global;
-  margin: 0;
-  padding: var(--space-1) var(--space-2);
-  overflow-wrap: anywhere;
-  color: var(--color-text-muted);
 }
 
 .menuList {
@@ -123,6 +120,9 @@
 
 .item {
   composes: t-body from global;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-card);
   color: var(--color-text);
@@ -130,6 +130,7 @@
 }
 
 .item[data-disabled] {
+  background-color: var(--color-field-disabled);
   color: var(--color-text-faint);
   cursor: not-allowed;
 }
@@ -151,6 +152,43 @@
   color: var(--color-text);
   /* body へ出るので、ページの font-dynamic を受け継がない */
   font-family: var(--font-dynamic);
+}
+
+.withHelp {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* 押しても何も起きないので、押せる部品の形にしない */
+.help {
+  flex-shrink: 0;
+  color: var(--color-text-faint);
+  cursor: default;
+}
+
+/* RAC の部品ではないので、global.css の [data-rac] のフォーカスの枠の止め方が効かない */
+.help:not(:focus-visible) {
+  outline: none;
+}
+
+.helpMark {
+  stroke: var(--color-bg);
+}
+
+.helpList {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-half) var(--space-2);
+  margin: 0;
+
+  & dt {
+    color: var(--color-text-muted);
+  }
+
+  & dd {
+    margin: 0;
+  }
 }
 
 .table {
@@ -233,6 +271,11 @@
   }
 }
 
+.stateIcon {
+  margin-inline-end: var(--space-1);
+  vertical-align: -0.125em;
+}
+
 /* 時刻が届く前や短いラベルだけの間も最長のラベルの幅を取り、列の幅を変えない */
 .stateBox {
   display: inline-grid;
@@ -256,6 +299,16 @@
   white-space: nowrap;
 }
 
+.rowActions {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.rowMenu {
+  display: none;
+}
+
 .wide,
 .medium {
   white-space: nowrap;
@@ -265,6 +318,17 @@
 @container (width < 840px) {
   .wide {
     display: none;
+  }
+}
+
+/* 3 つ並べると表が収まらず、名前の列も数文字まで縮むので、1 つにまとめる */
+@container (width < 680px) {
+  .rowActions {
+    display: none;
+  }
+
+  .rowMenu {
+    display: block;
   }
 }
 
