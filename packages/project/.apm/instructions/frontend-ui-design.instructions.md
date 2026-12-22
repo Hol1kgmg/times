@@ -32,7 +32,7 @@
 - **浮かせたカード**: `--color-surface` の地 + 境界線 + `--radius-panel` + `--shadow-raised`。主役の内容を強調面から浮かせるときに使う。帯は付けない。
 - **透かして浮かせる面**: 半透明の地 `--color-surface-floating` + `--backdrop-floating` + `--shadow-floating`、境界線なし。本文の上に重なって追従する面 (モバイルヘッダー、タイムラインで上端に止まった日付のピル、タイムラインの検索ボタン) にだけ使う。
 - **枠のグリッド**: 1 つずつ境界線 + `--radius-control` の枠に入れ、幅に合わせて折り返すグリッドに並べる。枠ごと押せるときは、見出しのボタンの当たり判定を `::after` で枠全体に広げ、ホバー中は枠線を `--color-accent` にする。見出しは button の中に入れられないため。
-- **ボタン**: `--color-surface-raised` の地 + 境界線 + `--radius-control` + `--shadow-menu`、文字は `.t-body` の `--color-text`。押せないときは `--color-surface` の地に戻して影を消す (文字とカーソルは原則の押せない形)。枠やカードと同じ見た目だと押せるか分からないため。
+- **ボタン**: `--color-surface-raised` の地 + 境界線 + `--radius-control` + `--shadow-menu`、文字は `.t-body` の `--color-text`。押せないときは押せない入力欄と同じ `--color-field-disabled` の地にして影を消す (文字とカーソルは原則の押せない形)。枠やカードと同じ見た目だと押せるか分からず、押せないボタンが押せるボタンと並んだときに影の有無だけでは見分けられないため。
 - **アイコンボタン**: 日付の線や記事行に添えるアイコンだけのボタン (コピー・AI のトグル・AI のアイコン) は、`global.css` の `.icon-button` を `composes` する。地も枠も持たず `--color-text-muted`、ホバーとフォーカスで `--color-accent` にする。ボタンの型の地と影を付けると、日付の線や本文の中で目立ちすぎるため。開くカードを持つもの (AI のアイコン) は、開いている間も選択中として `--color-accent` にする。ホバーできない環境では、どの行のカードが開いているか分からなくなるため。
 - **入力欄**: 付属するボタン (カレンダーなど) は同じ角丸の枠の中に入れ、1px 線で区切る。状態は外枠に出し、フォーカス中は `--color-accent`、断られたら `--color-danger` にする。押せないときは枠の地を `--color-field-disabled` にし、枠の中の押せないボタンは地を透明にする。文字を薄くするだけでは白い地のまま押せそうに見え、ボタンだけ `--color-surface` の地で残ると沈んだ枠の中で浮くため。テキスト入力は素の `<input>` にする。React Aria Components の `TextField` はブラウザの入力ミスの吹き出しを止めるため (adr/frontend/0009)。
 - **選択の型**: 選択中とホバーは同じ地 (`--color-selected`) と `--color-accent` の文字にし、選択中だけ文字を 600 にして見分ける (サイドバー、日付)。
@@ -83,11 +83,11 @@
 | メタ情報・補助ラベル | `--color-text-faint` |
 | 境界線 | `--color-border` |
 | 通常面の地 | `--color-bg` |
-| カード・枠・押せないボタンの地 | `--color-surface` |
+| カード・枠の地 | `--color-surface` |
 | 押せるボタンの地 | `--color-surface-raised` |
 | セカンダリ操作の背景 (ログアウト等) | `--color-fill-subtle` |
 | 帯・薄い面 (注記ボックス等) | `--color-fill-faint` |
-| 押せない入力欄の枠の地 | `--color-field-disabled` |
+| 押せない入力欄の枠・押せないボタンの地 | `--color-field-disabled` |
 | ロゴ・bot アバター・`.dev`・アイコン | `--color-brand` |
 | 橙の地に載せる文字 (HOT の吹き出し) | `--color-on-brand` |
 | 強調面の地 | `--color-brand-faint` |
@@ -136,7 +136,7 @@
 - 押せない入力欄の地 `--color-field-disabled` は `--color-fill-faint` の別名にする (ライトでは `--color-fill-subtle`)。`--color-fill-subtle` は faint の文字を置けず、`--color-surface` より明るいので押せない欄が浮いて見えるため。ライトでは faint の文字が 4.5:1 を切るが、押せない部品は WCAG のコントラストの対象外なので許容する。
 - 強調面は地と同じ色にし (`--color-brand-faint` を `--color-bg` の別名にする)、1px 線だけで区切る。暗い地で橙を薄めると泥色になり、グレーを敷くとカードが沈むため。
 - サイドバーは帯と同じ `--color-fill-faint` の地にし、ライトと同じく右端の 1px 線で区切る。ホバー・選択中の地 `--color-selected` は `--color-fill-subtle` の別名にする (ライトでは `--color-brand-faint`)。`--color-brand-faint` (= `--color-bg`) はサイドバーやカードの地より暗く、選択中が沈むため。
-- 押せるボタンの地 `--color-surface-raised` は `--color-fill-subtle` の別名にする (ライトでは `--color-surface`)。暗い地では影がほぼ見えず、カードと見分けられないため。押せないボタンは faint の文字を置くので `--color-surface` に戻す。
+- 押せるボタンの地 `--color-surface-raised` は `--color-fill-subtle` の別名にする (ライトでは `--color-surface`)。暗い地では影がほぼ見えず、カードと見分けられないため。押せないボタンは faint の文字を置くので、押せない入力欄と同じ `--color-field-disabled` にする。
 
 ## 画面ごとの決まり
 

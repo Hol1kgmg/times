@@ -338,16 +338,18 @@ const formatAt = (at: string | undefined) => (at === undefined ? "なし" : form
 const ActionButton = ({
   label,
   tip,
+  isDisabled,
   onPress,
   children,
 }: {
   label: string;
   tip: string;
+  isDisabled?: boolean;
   onPress: () => void;
   children: ReactNode;
 }) => (
   <TooltipTrigger closeDelay={0} delay={0}>
-    <Button aria-label={label} className={styles.action} onPress={onPress}>
+    <Button aria-label={label} className={styles.action} isDisabled={isDisabled} onPress={onPress}>
       {children}
     </Button>
     <Tooltip className={styles.tip} offset={4}>
@@ -437,11 +439,14 @@ const AgentRow = ({
         >
           <RefreshCw aria-hidden="true" size={16} />
         </ActionButton>
-        {!agent.revoked && (
-          <ActionButton label={`${agent.name} を停止する`} tip="停止する" onPress={onRevoke}>
-            <LineIcon d={banIcon} size={16} />
-          </ActionButton>
-        )}
+        <ActionButton
+          isDisabled={agent.revoked}
+          label={`${agent.name} を停止する`}
+          tip="停止する"
+          onPress={onRevoke}
+        >
+          <LineIcon d={banIcon} size={16} />
+        </ActionButton>
         <ActionButton label={`${agent.name} を削除する`} tip="削除する" onPress={onDelete}>
           <LineIcon d={trashIcon} size={16} />
         </ActionButton>
