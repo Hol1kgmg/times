@@ -116,12 +116,7 @@ const CreateDialog = ({
     setSending(false);
   };
   return (
-    <ModalDialog
-      className={styles.modal}
-      closeOnOutside={false}
-      labelledBy={headingId}
-      onClose={onClose}
-    >
+    <ModalDialog className={styles.modal} labelledBy={headingId} onClose={onClose}>
       {({ close }) => (
         <form
           className={styles.modalBody}
