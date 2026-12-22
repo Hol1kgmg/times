@@ -61,7 +61,7 @@ test("管理者が発行したトークンで AI は 1 回だけログインで�
   expect(cookie?.httpOnly).toBeTruthy();
   expect(login.text).not.toContain(cookie?.value);
   await admin.reload();
-  await expect(row.getByText("ログイン中")).toBeVisible();
+  await expect(row.getByRole("cell", { name: "ログイン中", exact: true })).toBeVisible();
 
   const reused = await call(ai, "login_with_token", { token: first });
   expect(reused.isError).toBeTruthy();
@@ -73,7 +73,8 @@ test("管理者が発行したトークンで AI は 1 回だけログインで�
   await ai.goto("/ai/login");
   await ai.waitForLoadState("networkidle");
 
-  await row.getByRole("button", { name: `${name} のトークンを再発行` }).click();
+  await row.getByRole("button", { name: `${name} の操作` }).click();
+  await admin.getByRole("menuitem", { name: "トークンを再発行" }).click();
   await admin
     .getByRole("dialog", { name: `「${name}」のトークンを再発行` })
     .getByRole("button", { name: "再発行" })
@@ -86,7 +87,8 @@ test("管理者が発行したトークンで AI は 1 回だけログインで�
 
   const relogin = await call(ai, "login_with_token", { token: second });
   expect(relogin.isError).toBeFalsy();
-  await row.getByRole("button", { name: `${name} を停止する` }).click();
+  await row.getByRole("button", { name: `${name} の操作` }).click();
+  await admin.getByRole("menuitem", { name: "停止する" }).click();
   await admin
     .getByRole("dialog", { name: `「${name}」を停止する` })
     .getByRole("button", { name: "停止する" })
@@ -95,7 +97,8 @@ test("管理者が発行したトークンで AI は 1 回だけログインで�
   const revoked = await call(ai, "get_ai_session");
   expect(revoked.text).toBe("ログインしていません");
 
-  await row.getByRole("button", { name: `${name} のトークンを再発行` }).click();
+  await row.getByRole("button", { name: `${name} の操作` }).click();
+  await admin.getByRole("menuitem", { name: "トークンを再発行" }).click();
   await admin
     .getByRole("dialog", { name: `「${name}」のトークンを再発行` })
     .getByRole("button", { name: "再発行" })
@@ -103,7 +106,8 @@ test("管理者が発行したトークンで AI は 1 回だけログインで�
   const third = await takeToken(admin);
   const again = await call(ai, "login_with_token", { token: third });
   expect(again.isError).toBeFalsy();
-  await row.getByRole("button", { name: `${name} を削除する` }).click();
+  await row.getByRole("button", { name: `${name} の操作` }).click();
+  await admin.getByRole("menuitem", { name: "削除する" }).click();
   await admin
     .getByRole("dialog", { name: `「${name}」を削除する` })
     .getByRole("button", { name: "削除する" })

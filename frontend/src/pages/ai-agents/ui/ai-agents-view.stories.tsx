@@ -32,7 +32,7 @@ const meta = {
       agent(1, { issuedAt: ago(1) }),
       agent(2, { role: "analyst", sessionHours: 8, issuedAt: ago(35), loggedInAt: ago(30) }),
       agent(3, {
-        name: "記事の収集を毎朝まわす AI。名前が長いと、広い画面では名前の列の中で省略し、狭い画面では折り返す",
+        name: "記事の収集を毎朝まわす AI。名前が長いと、広い画面では名前の列の中で省略し、操作のメニューで全文を出す",
         role: "collector",
         sessionHours: 24,
         issuedAt: "2025-12-19T07:55:00+09:00",
@@ -81,19 +81,24 @@ export const NameTaken: Story = {
   args: { onCreate: fn<OnCreate>(async () => await Promise.resolve({ nameTaken: true })) },
   play: submitCreate,
 };
+const chooseAction = async (name: string, item: string) => {
+  await userEvent.click(screen.getByRole("button", { name: `${name} の操作` }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: item }));
+};
+
 export const Token: Story = { play: submitCreate };
 export const Reissue: Story = {
   play: async () => {
-    await userEvent.click(screen.getByRole("button", { name: "本番の調査 2 のトークンを再発行" }));
+    await chooseAction("本番の調査 2", "トークンを再発行");
   },
 };
 export const Revoke: Story = {
   play: async () => {
-    await userEvent.click(screen.getByRole("button", { name: "本番の調査 2 を停止する" }));
+    await chooseAction("本番の調査 2", "停止する");
   },
 };
 export const Delete: Story = {
   play: async () => {
-    await userEvent.click(screen.getByRole("button", { name: "本番の調査 4 を削除する" }));
+    await chooseAction("本番の調査 4", "削除する");
   },
 };
