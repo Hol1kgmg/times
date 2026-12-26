@@ -1,0 +1,51 @@
+name: dependabot-branch-cleanup
+
+on:
+  pull_request:
+    types: [closed]
+  # GITHUB_TOKEN で有効にした auto-merge のマージは closed で workflow を起動せず、ブランチの自動削除も働かないため、残りを掃除する
+  schedule:
+    - cron: "0 0 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  cleanup:
+    # fork の PR では書き込めない
+    if: github.event_name != 'pull_request' || (startsWith(github.event.pull_request.head.ref, 'dependabot/') && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          if [ -n "$HEAD_REF" ]; then
+            branches=$HEAD_REF
+          else
+            branches=$(gh api --paginate "repos/$REPO/git/matching-refs/heads/dependabot/" -q '.[].ref | ltrimstr("refs/heads/")')
+          fi
+          for b in $branches; do
+            states=$(gh api --paginate "repos/$REPO/pulls?state=all&head=${REPO%%/*}:$b" -q '.[].state')
+            # PR を作る直前のブランチを消さないよう、閉じた PR があるものに限る
+            if grep -qx open <<<"$states" || ! grep -qx closed <<<"$states"; then
+              continue
+            fi
+            echo "削除: $b"
+            if ! gh api -X DELETE "repos/$REPO/git/refs/heads/$b"; then
+              # template-dependabot-close や Dependabot が先に消していることがある
+              if gh api "repos/$REPO/git/ref/heads/$b" >/dev/null 2>&1; then
+                exit 1
+              fi
+            fi
+          done
