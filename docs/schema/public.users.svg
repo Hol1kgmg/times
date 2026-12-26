@@ -190,8 +190,8 @@
 <text text-anchor="start" x="1125.9" y="-373.4" font-family="Arial" font-size="14.00">logged_in_at </text>
 <text text-anchor="start" x="1209.98" y="-373.4" font-family="Arial" font-size="14.00" fill="#666666">[timestamp with time zone]</text>
 <polygon fill="none" stroke="black" points="1118.9,-330.4 1118.9,-361.2 1446.51,-361.2 1446.51,-330.4 1118.9,-330.4"/>
-<text text-anchor="start" x="1125.9" y="-342.6" font-family="Arial" font-size="14.00">revoked_at </text>
-<text text-anchor="start" x="1199.06" y="-342.6" font-family="Arial" font-size="14.00" fill="#666666">[timestamp with time zone]</text>
+<text text-anchor="start" x="1125.9" y="-342.6" font-family="Arial" font-size="14.00">revoked </text>
+<text text-anchor="start" x="1179.6" y="-342.6" font-family="Arial" font-size="14.00" fill="#666666">[boolean]</text>
 </g>
 <!-- public.ai_agents&#45;&gt;public.users -->
 <g id="edge4" class="edge">

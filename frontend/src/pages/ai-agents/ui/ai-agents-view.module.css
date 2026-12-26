@@ -1,10 +1,16 @@
 .page {
   container-type: inline-size;
+  padding: var(--space-4);
+  font-family: var(--font-dynamic);
+}
+
+/* 中身で幅を決めると、登録の有無で表の幅が変わる */
+.content {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-4);
-  font-family: var(--font-dynamic);
+  width: min(100%, max(80%, 1000px));
+  margin-inline: auto;
 }
 
 .head {
@@ -91,6 +97,49 @@
   padding: var(--space-1);
 }
 
+.more {
+  composes: icon-button from global;
+}
+
+/* Popover は body へ出るので、ページの font-dynamic を受け継がない */
+.menu {
+  padding: var(--space-half);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-menu);
+  color: var(--color-text);
+  font-family: var(--font-dynamic);
+}
+
+.menuList {
+  display: flex;
+  flex-direction: column;
+  outline: none;
+}
+
+.item {
+  composes: t-body from global;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-card);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.item[data-disabled] {
+  background-color: var(--color-field-disabled);
+  color: var(--color-text-faint);
+  cursor: not-allowed;
+}
+
+.item:not([data-disabled])[data-hovered] {
+  background-color: var(--color-selected);
+  color: var(--color-accent);
+}
+
 .tip {
   composes: t-meta from global;
   max-width: 320px;
@@ -103,6 +152,43 @@
   color: var(--color-text);
   /* body へ出るので、ページの font-dynamic を受け継がない */
   font-family: var(--font-dynamic);
+}
+
+.withHelp {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* 押しても何も起きないので、押せる部品の形にしない */
+.help {
+  flex-shrink: 0;
+  color: var(--color-text-faint);
+  cursor: default;
+}
+
+/* RAC の部品ではないので、global.css の [data-rac] のフォーカスの枠の止め方が効かない */
+.help:not(:focus-visible) {
+  outline: none;
+}
+
+.helpMark {
+  stroke: var(--color-bg);
+}
+
+.helpList {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-half) var(--space-2);
+  margin: 0;
+
+  & dt {
+    color: var(--color-text-muted);
+  }
+
+  & dd {
+    margin: 0;
+  }
 }
 
 .table {
@@ -119,6 +205,20 @@
     text-align: start;
     vertical-align: middle;
   }
+
+  & td {
+    text-align: center;
+  }
+}
+
+/* セルをつなぐと読み上げで列と結び付かないので、表の外に行の形で出す */
+.empty {
+  composes: t-body from global;
+  margin: 0;
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  text-align: center;
 }
 
 .columns {
@@ -126,6 +226,7 @@
 
   & th {
     color: var(--color-text-muted);
+    text-align: center;
     white-space: nowrap;
   }
 }
@@ -150,7 +251,7 @@
   font-weight: 600;
   white-space: nowrap;
 
-  &:is([data-state="unused"], [data-state="active"]) {
+  &:is([data-state="waiting"], [data-state="active"]) {
     color: var(--color-text);
 
     &::before {
@@ -170,9 +271,42 @@
   }
 }
 
+.stateIcon {
+  margin-inline-end: var(--space-1);
+  vertical-align: -0.125em;
+}
+
+/* 時刻が届く前や短いラベルだけの間も最長のラベルの幅を取り、列の幅を変えない */
+.stateBox {
+  display: inline-grid;
+
+  & > * {
+    grid-area: 1 / 1;
+  }
+}
+
+.sizer {
+  visibility: hidden;
+}
+
+/* 1 秒ごとに桁が変わっても、隣の操作ボタンを動かさない */
+.remaining {
+  min-width: 8ch;
+  font-variant-numeric: tabular-nums;
+}
+
+.date {
+  white-space: nowrap;
+}
+
 .rowActions {
   display: flex;
+  justify-content: center;
   gap: var(--space-1);
+}
+
+.rowMenu {
+  display: none;
 }
 
 .wide,
@@ -187,22 +321,20 @@
   }
 }
 
-@container (width < 520px) {
-  .medium {
+/* 3 つ並べると表が収まらず、名前の列も数文字まで縮むので、1 つにまとめる */
+@container (width < 680px) {
+  .rowActions {
     display: none;
   }
 
-  /* タッチではホバーの全文を出せない */
-  .name {
-    overflow-wrap: anywhere;
-    white-space: normal;
+  .rowMenu {
+    display: block;
   }
 }
 
-@container (width < 320px) {
-  .rowActions {
-    flex-direction: column;
-    align-items: flex-start;
+@container (width < 520px) {
+  .medium {
+    display: none;
   }
 }
 

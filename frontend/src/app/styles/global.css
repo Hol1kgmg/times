@@ -323,7 +323,7 @@ dialog.modal {
 }
 
 .button:disabled {
-  background-color: var(--color-surface);
+  background-color: var(--color-field-disabled);
   box-shadow: none;
   color: var(--color-text-faint);
   cursor: not-allowed;

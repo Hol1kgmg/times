@@ -425,6 +425,32 @@ paths:
                 $ref: "#/components/schemas/Problem"
         "401":
           $ref: "#/components/responses/Unauthorized"
+  /ai-agents/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      operationId: deleteAiAgent
+      description: 登録を消す。そのトークンとログイン状態も次の要求から使えない
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: No Content
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Not Found (その登録がない)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /ai-agents/{id}/token:
     parameters:
       - name: id
@@ -435,7 +461,7 @@ paths:
           format: uuid
     post:
       operationId: reissueAiAgentToken
-      description: ログイン用トークンを発行し直す。前のトークンとログイン状態は使えなくなる
+      description: ログイン用トークンを発行し直す。前のトークンとログイン状態は使えなくなり、使った日時と無効は消える
       security:
         - bearerAuth: []
       requestBody:
@@ -463,7 +489,7 @@ paths:
                 $ref: "#/components/schemas/Problem"
     delete:
       operationId: revokeAiAgentToken
-      description: 未使用のトークンとログイン状態を使えなくする。すでに無効でも 204
+      description: 未使用のトークンとログイン状態を使えなくする。使った日時は残す。すでに無効でも 204
       security:
         - bearerAuth: []
       responses:
@@ -601,11 +627,6 @@ components:
       description: ログインの有効時間
       enum: [1, 8, 24]
       x-enum-varnames: [AiSessionHours1, AiSessionHours8, AiSessionHours24]
-    AiAgentState:
-      type: string
-      description: 未使用 (unused)・ログイン中 (active)・期限切れかログアウト (ended)・無効 (revoked)
-      enum: [unused, active, ended, revoked]
-      x-enum-varnames: [AiAgentUnused, AiAgentActive, AiAgentEnded, AiAgentRevoked]
     NewAiAgent:
       type: object
       required: [name, role, sessionHours]
@@ -627,7 +648,7 @@ components:
           $ref: "#/components/schemas/AiSessionHours"
     AiAgent:
       type: object
-      required: [id, name, role, state, sessionHours, issuedAt, createdBy]
+      required: [id, name, role, revoked, loggedOut, sessionHours, issuedAt, createdBy]
       properties:
         id:
           type: string
@@ -636,8 +657,9 @@ components:
           type: string
         role:
           $ref: "#/components/schemas/AiRole"
-        state:
-          $ref: "#/components/schemas/AiAgentState"
+        revoked:
+          type: boolean
+          description: 無効にした。再発行で false に戻る
         sessionHours:
           $ref: "#/components/schemas/AiSessionHours"
         issuedAt:
@@ -646,11 +668,10 @@ components:
         loggedInAt:
           type: string
           format: date-time
-          description: 最後にログインした日時。再発行しても残る
-        expiresAt:
-          type: string
-          format: date-time
-          description: unused ならトークン、active なら session の期限。ほかの状態では省く
+          description: 今のトークンでログインした日時。再発行で消え、無効にしても残る
+        loggedOut:
+          type: boolean
+          description: 今のトークンでログインした後にログアウトした。無効にした登録では false
         createdBy:
           type: string
           description: 登録した管理者の GitHub のユーザー名

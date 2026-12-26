@@ -18,6 +18,8 @@ export default defineConfig({
     },
   ],
   rules: {
+    // 既定の深さ 2 では、表のセル > 並べる div > aria-label 付きのボタン部品まで届かず誤検知する
+    "jsx-a11y/control-has-associated-label": ["error", { depth: 3 }],
     // TanStack Router の notFound() / redirect() は Error でない素のオブジェクトを throw する慣習
     "typescript/only-throw-error": [
       "error",

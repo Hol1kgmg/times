@@ -1,7 +1,16 @@
 import { useRouter } from "@tanstack/react-router";
-import { useId, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import { Button, Tooltip, TooltipTrigger } from "react-aria-components";
+import {
+  Button,
+  Focusable,
+  Menu,
+  MenuItem,
+  MenuTrigger,
+  Popover,
+  Tooltip,
+  TooltipTrigger,
+} from "react-aria-components";
 import type { AiAgent, AiRole, AiSessionHours } from "#/shared/api";
 import { aiRole, aiSessionHours } from "#/shared/api/schemas";
 import { copyText } from "#/shared/lib/copy-text";
@@ -13,13 +22,18 @@ import { Chevron } from "#/shared/ui/chevron";
 import { banIcon } from "#/shared/ui/icons/ban";
 import { checkIcon } from "#/shared/ui/icons/check";
 import { clipboardIcon } from "#/shared/ui/icons/clipboard";
+import { ellipsisVerticalIcon } from "#/shared/ui/icons/ellipsis-vertical";
 import { LineIcon } from "#/shared/ui/icons/line-icon";
 import { RefreshCw } from "#/shared/ui/icons/refresh-cw";
+import { trashIcon } from "#/shared/ui/icons/trash";
 import { toast } from "#/shared/ui/toast";
+import { agentState, formatRemaining, tokenMinutes } from "../model/agent-state";
+import type { AgentState } from "../model/agent-state";
 import styles from "./ai-agents-view.module.css";
 
 interface ViewProps {
   agents: AiAgent[];
+  serverNow: number;
   onCreate: (agent: {
     name: string;
     role: AiRole;
@@ -27,6 +41,7 @@ interface ViewProps {
   }) => Promise<{ nameTaken: true } | { nameTaken: false; token: string }>;
   onReissue: (id: AiAgent["id"], sessionHours: AiSessionHours) => Promise<string>;
   onRevoke: (id: AiAgent["id"]) => Promise<void>;
+  onDelete: (id: AiAgent["id"]) => Promise<void>;
 }
 
 const roleLabels: Record<AiRole, string> = {
@@ -41,14 +56,37 @@ const roleScopes: Record<AiRole, string> = {
   analyst: "記事と候補を読み、サポートデータを管理",
 };
 
-const stateLabels: Record<AiAgent["state"], string> = {
-  unused: "ログイン待ち",
+const stateLabels: Record<AgentState, string> = {
+  waiting: "未ログイン",
   active: "ログイン中",
-  ended: "ログイン不可",
-  revoked: "ログイン不可",
+  ended: "終了",
+  revoked: "無効",
 };
 
-const isUsable = ({ state }: AiAgent) => state === "unused" || state === "active";
+let currentTime: number | null = null;
+// サーバーとブラウザで時刻がずれると hydration 不一致になるので、今の時刻はブラウザでだけ読む
+// 期限は backend が DB の時刻で決めるので、管理者の PC の時計のずれを読み込んだときのサーバーの時刻で直す
+const useNow = (serverNow: number) => {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const skew = serverNow - Date.now();
+      currentTime = Date.now() + skew;
+      const id = setInterval(() => {
+        currentTime = Date.now() + skew;
+        onChange();
+      }, 1000);
+      return () => {
+        clearInterval(id);
+      };
+    },
+    [serverNow],
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => currentTime,
+    () => null,
+  );
+};
 
 // select の矢印はブラウザが枠の端に描き、padding で内側へ寄せられない
 const Picker = ({ children }: { children: ReactNode }) => (
@@ -306,7 +344,7 @@ const ReissueDialog = ({
         }
       }}
     >
-      {isUsable(agent) && <p className={styles.text}>今のトークンとログインは使えなくなります。</p>}
+      {!agent.revoked && <p className={styles.text}>今のトークンとログインは使えなくなります。</p>}
       <HoursSelect value={hours} onChange={setHours} />
     </ConfirmDialog>
   );
@@ -317,22 +355,67 @@ const formatAt = (at: string | undefined) => (at === undefined ? "なし" : form
 const ActionButton = ({
   label,
   tip,
+  isDisabled,
   onPress,
   children,
 }: {
   label: string;
   tip: string;
+  isDisabled?: boolean;
   onPress: () => void;
   children: ReactNode;
 }) => (
   <TooltipTrigger closeDelay={0} delay={0}>
-    <Button aria-label={label} className={styles.action} onPress={onPress}>
+    <Button aria-label={label} className={styles.action} isDisabled={isDisabled} onPress={onPress}>
       {children}
     </Button>
     <Tooltip className={styles.tip} offset={4}>
       {tip}
     </Tooltip>
   </TooltipTrigger>
+);
+
+const AgentMenu = ({
+  agent,
+  onReissue,
+  onRevoke,
+  onDelete,
+}: {
+  agent: AiAgent;
+  onReissue: () => void;
+  onRevoke: () => void;
+  onDelete: () => void;
+}) => (
+  <MenuTrigger>
+    <Button aria-label={`${agent.name} の操作`} className={styles.more}>
+      <LineIcon d={ellipsisVerticalIcon} size={16} />
+    </Button>
+    <Popover className={styles.menu} offset={4} placement="bottom end">
+      <Menu
+        aria-label={`${agent.name} の操作`}
+        className={styles.menuList}
+        disabledKeys={agent.revoked ? ["revoke"] : []}
+      >
+        <MenuItem
+          className={styles.item}
+          id="reissue"
+          textValue="トークンを再発行"
+          onAction={onReissue}
+        >
+          <RefreshCw aria-hidden="true" size={16} />
+          トークンを再発行
+        </MenuItem>
+        <MenuItem className={styles.item} id="revoke" textValue="停止する" onAction={onRevoke}>
+          <LineIcon d={banIcon} size={16} />
+          停止する
+        </MenuItem>
+        <MenuItem className={styles.item} id="delete" textValue="削除する" onAction={onDelete}>
+          <LineIcon d={trashIcon} size={16} />
+          削除する
+        </MenuItem>
+      </Menu>
+    </Popover>
+  </MenuTrigger>
 );
 
 const AgentName = ({ name }: { name: string }) => {
@@ -358,29 +441,91 @@ const AgentName = ({ name }: { name: string }) => {
   );
 };
 
+const RemainingHelp = () => (
+  <TooltipTrigger closeDelay={0} delay={0} shouldCloseOnPress={false}>
+    <Focusable>
+      <svg
+        aria-label="残りの期限について"
+        className={styles.help}
+        height={14}
+        role="img"
+        viewBox="0 0 24 24"
+        width={14}
+      >
+        <circle cx={12} cy={12} fill="currentColor" r={12} />
+        <path
+          className={styles.helpMark}
+          d="M9.09 9a3 3 0 0 1 5.83 1c0 2 -3 3 -3 3M12 17h.01"
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2.5}
+        />
+      </svg>
+    </Focusable>
+    <Tooltip className={styles.tip} offset={8} placement="bottom">
+      <dl className={styles.helpList}>
+        <dt>トークン</dt>
+        <dd>発行・再発行から {tokenMinutes} 分</dd>
+        <dt>セッション</dt>
+        <dd>トークンでログインしてから、有効時間まで</dd>
+      </dl>
+    </Tooltip>
+  </TooltipTrigger>
+);
+
+const AgentStatus = ({ agent, now }: { agent: AiAgent; now: number | null }) => {
+  const status = now === null ? undefined : agentState(agent, now);
+  const left =
+    now !== null && status?.until !== undefined ? formatRemaining(status.until - now) : "--";
+  return (
+    <>
+      <td>
+        <span className={styles.stateBox}>
+          {status && (
+            <span className={styles.state} data-state={status.state}>
+              {status.state === "revoked" && (
+                <LineIcon className={styles.stateIcon} d={banIcon} size={12} />
+              )}
+              {stateLabels[status.state]}
+            </span>
+          )}
+          <span
+            aria-hidden="true"
+            className={`${styles.state} ${styles.sizer}`}
+            data-state="active"
+          >
+            {stateLabels.active}
+          </span>
+        </span>
+      </td>
+      <td className={`${styles.medium} ${styles.remaining}`}>{left}</td>
+    </>
+  );
+};
+
 const AgentRow = ({
   agent,
+  now,
   onReissue,
   onRevoke,
+  onDelete,
 }: {
   agent: AiAgent;
+  now: number | null;
   onReissue: () => void;
   onRevoke: () => void;
+  onDelete: () => void;
 }) => (
   <tr>
     <th className={styles.nameCell} scope="row">
       <AgentName name={agent.name} />
     </th>
-    <td>
-      <span className={styles.state} data-state={agent.state}>
-        {stateLabels[agent.state]}
-      </span>
-    </td>
-    <td className={styles.medium}>{roleLabels[agent.role]}</td>
-    <td className={styles.wide}>{formatAt(agent.issuedAt)}</td>
-    <td className={styles.wide}>{formatAt(agent.loggedInAt)}</td>
-    <td className={styles.medium}>{formatAt(agent.expiresAt)}</td>
-    <td className={styles.wide}>{agent.createdBy}</td>
+    <AgentStatus agent={agent} now={now} />
+    <td className={styles.date}>{formatAt(agent.loggedInAt)}</td>
+    <td className={styles.medium}>{formatAt(agent.issuedAt)}</td>
+    <td className={styles.wide}>{roleLabels[agent.role]}</td>
+    <td className={styles.wide}>{agent.sessionHours} 時間</td>
     <td>
       <div className={styles.rowActions}>
         <ActionButton
@@ -390,11 +535,20 @@ const AgentRow = ({
         >
           <RefreshCw aria-hidden="true" size={16} />
         </ActionButton>
-        {isUsable(agent) && (
-          <ActionButton label={`${agent.name} を停止する`} tip="停止する" onPress={onRevoke}>
-            <LineIcon d={banIcon} size={16} />
-          </ActionButton>
-        )}
+        <ActionButton
+          isDisabled={agent.revoked}
+          label={`${agent.name} を停止する`}
+          tip="停止する"
+          onPress={onRevoke}
+        >
+          <LineIcon d={banIcon} size={16} />
+        </ActionButton>
+        <ActionButton label={`${agent.name} を削除する`} tip="削除する" onPress={onDelete}>
+          <LineIcon d={trashIcon} size={16} />
+        </ActionButton>
+      </div>
+      <div className={styles.rowMenu}>
+        <AgentMenu agent={agent} onDelete={onDelete} onReissue={onReissue} onRevoke={onRevoke} />
       </div>
     </td>
   </tr>
@@ -404,14 +558,23 @@ type Opened =
   | { kind: "create" }
   | { kind: "token"; token: string }
   | { kind: "reissue"; agent: AiAgent }
-  | { kind: "revoke"; agent: AiAgent };
+  | { kind: "revoke"; agent: AiAgent }
+  | { kind: "delete"; agent: AiAgent };
 
-export const AiAgentsView = ({ agents, onCreate, onReissue, onRevoke }: ViewProps) => {
+export const AiAgentsView = ({
+  agents,
+  serverNow,
+  onCreate,
+  onReissue,
+  onRevoke,
+  onDelete,
+}: ViewProps) => {
   const router = useRouter();
   const [opened, setOpened] = useState<Opened>();
+  const now = useNow(serverNow);
   // 閉じる動きの後に onClose が届くので、その間に開いたトークンのモーダルを消さない
   const closeOf = (target: Opened) => () => {
-    setOpened((now) => (now === target ? undefined : now));
+    setOpened((current) => (current === target ? undefined : current));
   };
   const showToken = async (token: string) => {
     // 一覧の読み直しに失敗しても、二度と出せないトークンは先に見せる
@@ -420,59 +583,65 @@ export const AiAgentsView = ({ agents, onCreate, onReissue, onRevoke }: ViewProp
   };
   return (
     <div className={styles.page}>
-      <div className={styles.head}>
-        <h1 className={styles.heading}>AI のログイン</h1>
-        <Button
-          className={styles.button}
-          onPress={() => {
-            setOpened({ kind: "create" });
-          }}
-        >
-          登録
-        </Button>
+      <div className={styles.content}>
+        <div className={styles.head}>
+          <h1 className={styles.heading}>AI のログイン</h1>
+          <Button
+            className={styles.button}
+            onPress={() => {
+              setOpened({ kind: "create" });
+            }}
+          >
+            登録
+          </Button>
+        </div>
+        <div>
+          <table className={styles.table}>
+            <thead className={styles.columns}>
+              <tr>
+                <th scope="col">名前</th>
+                <th scope="col">状態</th>
+                <th className={styles.medium} scope="col">
+                  <span className={styles.withHelp}>
+                    残り
+                    <RemainingHelp />
+                  </span>
+                </th>
+                <th scope="col">ログイン</th>
+                <th className={styles.medium} scope="col">
+                  発行
+                </th>
+                <th className={styles.wide} scope="col">
+                  ロール
+                </th>
+                <th className={styles.wide} scope="col">
+                  有効時間
+                </th>
+                <th scope="col">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {agents.map((agent) => (
+                <AgentRow
+                  key={agent.id}
+                  agent={agent}
+                  now={now}
+                  onDelete={() => {
+                    setOpened({ kind: "delete", agent });
+                  }}
+                  onReissue={() => {
+                    setOpened({ kind: "reissue", agent });
+                  }}
+                  onRevoke={() => {
+                    setOpened({ kind: "revoke", agent });
+                  }}
+                />
+              ))}
+            </tbody>
+          </table>
+          {agents.length === 0 && <p className={styles.empty}>0 件です</p>}
+        </div>
       </div>
-      {agents.length === 0 ? (
-        <p className={styles.text}>まだ登録がありません</p>
-      ) : (
-        <table className={styles.table}>
-          <thead className={styles.columns}>
-            <tr>
-              <th scope="col">名前</th>
-              <th scope="col">状態</th>
-              <th className={styles.medium} scope="col">
-                ロール
-              </th>
-              <th className={styles.wide} scope="col">
-                最後の発行
-              </th>
-              <th className={styles.wide} scope="col">
-                最後のログイン
-              </th>
-              <th className={styles.medium} scope="col">
-                期限
-              </th>
-              <th className={styles.wide} scope="col">
-                登録した人
-              </th>
-              <th scope="col">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {agents.map((agent) => (
-              <AgentRow
-                key={agent.id}
-                agent={agent}
-                onReissue={() => {
-                  setOpened({ kind: "reissue", agent });
-                }}
-                onRevoke={() => {
-                  setOpened({ kind: "revoke", agent });
-                }}
-              />
-            ))}
-          </tbody>
-        </table>
-      )}
       {opened?.kind === "create" && (
         <CreateDialog onClose={closeOf(opened)} onCreate={onCreate} onIssued={showToken} />
       )}
@@ -504,6 +673,29 @@ export const AiAgentsView = ({ agents, onCreate, onReissue, onRevoke }: ViewProp
         >
           <p className={styles.text}>
             トークンでログインできなくなり、ログイン中の AI もすぐに切れます。
+          </p>
+        </ConfirmDialog>
+      )}
+      {opened?.kind === "delete" && (
+        <ConfirmDialog
+          action="削除する"
+          title={`「${opened.agent.name}」を削除する`}
+          onClose={closeOf(opened)}
+          onConfirm={async () => {
+            try {
+              await onDelete(opened.agent.id);
+            } catch {
+              toast.error("削除できませんでした。時間をおいてもう一度試してください");
+              return false;
+            }
+            // 停止と違い 2 回目は 404 になるので、読み直しの失敗を削除の失敗として出さない
+            toast.success("削除しました");
+            void router.invalidate();
+            return true;
+          }}
+        >
+          <p className={styles.text}>
+            登録ごと消え、元に戻せません。ログイン中の AI もすぐに切れます。
           </p>
         </ConfirmDialog>
       )}

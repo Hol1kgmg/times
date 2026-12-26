@@ -15,7 +15,7 @@ import (
 const createAiAgent = `-- name: CreateAiAgent :one
 INSERT INTO ai_agents (name, role, created_by, session_hours, login_token_hash, login_token_expires_at)
 VALUES ($1, $2, $3, $4, $5, now() + interval '10 minutes')
-RETURNING id, name, role, created_by, created_at, session_hours, login_token_hash, login_token_expires_at, session_token_hash, session_expires_at, issued_at, logged_in_at, revoked_at, (SELECT login FROM users WHERE users.id = ai_agents.created_by)::text AS created_by_login
+RETURNING id, name, role, created_by, created_at, session_hours, login_token_hash, login_token_expires_at, session_token_hash, session_expires_at, issued_at, logged_in_at, revoked, (SELECT login FROM users WHERE users.id = ai_agents.created_by)::text AS created_by_login
 `
 
 type CreateAiAgentParams struct {
@@ -39,7 +39,7 @@ type CreateAiAgentRow struct {
 	SessionExpiresAt    *time.Time
 	IssuedAt            time.Time
 	LoggedInAt          *time.Time
-	RevokedAt           *time.Time
+	Revoked             bool
 	CreatedByLogin      string
 }
 
@@ -65,14 +65,26 @@ func (q *Queries) CreateAiAgent(ctx context.Context, arg CreateAiAgentParams) (C
 		&i.SessionExpiresAt,
 		&i.IssuedAt,
 		&i.LoggedInAt,
-		&i.RevokedAt,
+		&i.Revoked,
 		&i.CreatedByLogin,
 	)
 	return i, err
 }
 
+const deleteAiAgent = `-- name: DeleteAiAgent :execrows
+DELETE FROM ai_agents WHERE id = $1
+`
+
+func (q *Queries) DeleteAiAgent(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteAiAgent, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getAiAgentBySession = `-- name: GetAiAgentBySession :one
-SELECT id, name, role, created_by, created_at, session_hours, login_token_hash, login_token_expires_at, session_token_hash, session_expires_at, issued_at, logged_in_at, revoked_at FROM ai_agents WHERE session_token_hash = $1::bytea AND session_expires_at > now()
+SELECT id, name, role, created_by, created_at, session_hours, login_token_hash, login_token_expires_at, session_token_hash, session_expires_at, issued_at, logged_in_at, revoked FROM ai_agents WHERE session_token_hash = $1::bytea AND session_expires_at > now()
 `
 
 func (q *Queries) GetAiAgentBySession(ctx context.Context, sessionHash []byte) (AiAgent, error) {
@@ -91,13 +103,13 @@ func (q *Queries) GetAiAgentBySession(ctx context.Context, sessionHash []byte) (
 		&i.SessionExpiresAt,
 		&i.IssuedAt,
 		&i.LoggedInAt,
-		&i.RevokedAt,
+		&i.Revoked,
 	)
 	return i, err
 }
 
 const listAiAgents = `-- name: ListAiAgents :many
-SELECT ai_agents.id, ai_agents.name, ai_agents.role, ai_agents.created_by, ai_agents.created_at, ai_agents.session_hours, ai_agents.login_token_hash, ai_agents.login_token_expires_at, ai_agents.session_token_hash, ai_agents.session_expires_at, ai_agents.issued_at, ai_agents.logged_in_at, ai_agents.revoked_at, users.login AS created_by_login
+SELECT ai_agents.id, ai_agents.name, ai_agents.role, ai_agents.created_by, ai_agents.created_at, ai_agents.session_hours, ai_agents.login_token_hash, ai_agents.login_token_expires_at, ai_agents.session_token_hash, ai_agents.session_expires_at, ai_agents.issued_at, ai_agents.logged_in_at, ai_agents.revoked, users.login AS created_by_login
 FROM ai_agents JOIN users ON users.id = ai_agents.created_by
 ORDER BY issued_at DESC, ai_agents.id
 `
@@ -115,7 +127,7 @@ type ListAiAgentsRow struct {
 	SessionExpiresAt    *time.Time
 	IssuedAt            time.Time
 	LoggedInAt          *time.Time
-	RevokedAt           *time.Time
+	Revoked             bool
 	CreatedByLogin      string
 }
 
@@ -141,7 +153,7 @@ func (q *Queries) ListAiAgents(ctx context.Context) ([]ListAiAgentsRow, error) {
 			&i.SessionExpiresAt,
 			&i.IssuedAt,
 			&i.LoggedInAt,
-			&i.RevokedAt,
+			&i.Revoked,
 			&i.CreatedByLogin,
 		); err != nil {
 			return nil, err
@@ -160,7 +172,7 @@ UPDATE ai_agents SET
     session_token_hash = $1::bytea,
     session_expires_at = now() + make_interval(hours => session_hours), logged_in_at = now()
 WHERE login_token_hash = $2::bytea AND login_token_expires_at > now()
-RETURNING id, name, role, created_by, created_at, session_hours, login_token_hash, login_token_expires_at, session_token_hash, session_expires_at, issued_at, logged_in_at, revoked_at
+RETURNING id, name, role, created_by, created_at, session_hours, login_token_hash, login_token_expires_at, session_token_hash, session_expires_at, issued_at, logged_in_at, revoked
 `
 
 type LogInAiAgentParams struct {
@@ -185,7 +197,7 @@ func (q *Queries) LogInAiAgent(ctx context.Context, arg LogInAiAgentParams) (AiA
 		&i.SessionExpiresAt,
 		&i.IssuedAt,
 		&i.LoggedInAt,
-		&i.RevokedAt,
+		&i.Revoked,
 	)
 	return i, err
 }
@@ -202,9 +214,11 @@ func (q *Queries) LogOutAiAgent(ctx context.Context, sessionHash []byte) error {
 const reissueAiAgentToken = `-- name: ReissueAiAgentToken :one
 UPDATE ai_agents SET
     session_hours = $2, login_token_hash = $3, login_token_expires_at = now() + interval '10 minutes',
-    session_token_hash = NULL, session_expires_at = NULL, issued_at = now(), revoked_at = NULL
+    session_token_hash = NULL, session_expires_at = NULL, issued_at = now(), revoked = false,
+    -- 管理者が知りたいのは最後に渡したトークンが使われたかなので、前のトークンの分は残さない
+    logged_in_at = NULL
 WHERE ai_agents.id = $1
-RETURNING id, name, role, created_by, created_at, session_hours, login_token_hash, login_token_expires_at, session_token_hash, session_expires_at, issued_at, logged_in_at, revoked_at, (SELECT login FROM users WHERE users.id = ai_agents.created_by)::text AS created_by_login
+RETURNING id, name, role, created_by, created_at, session_hours, login_token_hash, login_token_expires_at, session_token_hash, session_expires_at, issued_at, logged_in_at, revoked, (SELECT login FROM users WHERE users.id = ai_agents.created_by)::text AS created_by_login
 `
 
 type ReissueAiAgentTokenParams struct {
@@ -226,7 +240,7 @@ type ReissueAiAgentTokenRow struct {
 	SessionExpiresAt    *time.Time
 	IssuedAt            time.Time
 	LoggedInAt          *time.Time
-	RevokedAt           *time.Time
+	Revoked             bool
 	CreatedByLogin      string
 }
 
@@ -247,7 +261,7 @@ func (q *Queries) ReissueAiAgentToken(ctx context.Context, arg ReissueAiAgentTok
 		&i.SessionExpiresAt,
 		&i.IssuedAt,
 		&i.LoggedInAt,
-		&i.RevokedAt,
+		&i.Revoked,
 		&i.CreatedByLogin,
 	)
 	return i, err
@@ -256,7 +270,7 @@ func (q *Queries) ReissueAiAgentToken(ctx context.Context, arg ReissueAiAgentTok
 const revokeAiAgent = `-- name: RevokeAiAgent :execrows
 UPDATE ai_agents SET
     login_token_hash = NULL, login_token_expires_at = NULL,
-    session_token_hash = NULL, session_expires_at = NULL, revoked_at = coalesce(revoked_at, now())
+    session_token_hash = NULL, session_expires_at = NULL, revoked = true
 WHERE id = $1
 `
 

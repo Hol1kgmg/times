@@ -24,7 +24,7 @@ type AiAgent struct {
 	SessionExpiresAt    *time.Time
 	IssuedAt            time.Time
 	LoggedInAt          *time.Time
-	RevokedAt           *time.Time
+	Revoked             bool
 }
 
 type Article struct {

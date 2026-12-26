@@ -911,9 +911,10 @@
           "nullable": true
         },
         {
-          "name": "revoked_at",
-          "type": "timestamp with time zone",
-          "nullable": true
+          "name": "revoked",
+          "type": "boolean",
+          "nullable": false,
+          "default": "false"
         }
       ],
       "indexes": [
@@ -1025,13 +1026,23 @@
         {
           "name": "ai_agents_revoked_check",
           "type": "CHECK",
-          "def": "CHECK (((revoked_at IS NULL) OR ((login_token_hash IS NULL) AND (session_token_hash IS NULL))))",
+          "def": "CHECK (((NOT revoked) OR ((login_token_hash IS NULL) AND (session_token_hash IS NULL))))",
           "table": "public.ai_agents",
           "referenced_table": "",
           "columns": [
-            "revoked_at",
+            "revoked",
             "login_token_hash",
             "session_token_hash"
+          ]
+        },
+        {
+          "name": "ai_agents_revoked_not_null",
+          "type": "n",
+          "def": "NOT NULL revoked",
+          "table": "public.ai_agents",
+          "referenced_table": "",
+          "columns": [
+            "revoked"
           ]
         },
         {

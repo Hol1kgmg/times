@@ -12,15 +12,20 @@ RETURNING *, (SELECT login FROM users WHERE users.id = ai_agents.created_by)::te
 -- 1 文で置き換えるので、前のトークンとセッションが新しいものと並んで生きる間がない
 UPDATE ai_agents SET
     session_hours = $2, login_token_hash = $3, login_token_expires_at = now() + interval '10 minutes',
-    session_token_hash = NULL, session_expires_at = NULL, issued_at = now(), revoked_at = NULL
+    session_token_hash = NULL, session_expires_at = NULL, issued_at = now(), revoked = false,
+    -- 管理者が知りたいのは最後に渡したトークンが使われたかなので、前のトークンの分は残さない
+    logged_in_at = NULL
 WHERE ai_agents.id = $1
 RETURNING *, (SELECT login FROM users WHERE users.id = ai_agents.created_by)::text AS created_by_login;
 
 -- name: RevokeAiAgent :execrows
 UPDATE ai_agents SET
     login_token_hash = NULL, login_token_expires_at = NULL,
-    session_token_hash = NULL, session_expires_at = NULL, revoked_at = coalesce(revoked_at, now())
+    session_token_hash = NULL, session_expires_at = NULL, revoked = true
 WHERE id = $1;
+
+-- name: DeleteAiAgent :execrows
+DELETE FROM ai_agents WHERE id = $1;
 
 -- name: LogInAiAgent :one
 -- SELECT と分けない。同時に使われても、後の UPDATE は先の確定後に WHERE を評価し直して 0 行になる (specs/030 research R2)
