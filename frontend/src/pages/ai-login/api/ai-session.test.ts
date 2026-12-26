@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { runGetAiSession, runLoginAsAi, runLogoutAi } from "./ai-session.server";
+import { runLoginAsAi, runLogoutAi } from "./ai-session.server";
 
 const cookies = vi.hoisted(() => new Map<string, string>());
 
@@ -50,20 +50,6 @@ describe(runLoginAsAi, () => {
     stubFetch(failure(401, "/problems/invalid-backend-token"));
 
     await expect(runLoginAsAi("login")).rejects.toThrow("backend 401");
-  });
-});
-
-describe(runGetAiSession, () => {
-  beforeEach(() => {
-    cookies.clear();
-  });
-
-  it("forgets a session that was revoked or expired", async () => {
-    cookies.set("times_ai", "stale");
-    stubFetch(failure(401, "/problems/unauthorized"));
-
-    await expect(runGetAiSession()).resolves.toBeUndefined();
-    expect(cookies.has("times_ai")).toBeFalsy();
   });
 });
 

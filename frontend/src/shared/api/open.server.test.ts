@@ -2,6 +2,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { handleOpen } from "./open.server";
 
+const cookies = vi.hoisted(() => new Map<string, string>());
+
+vi.mock(import("@tanstack/react-start/server"), () => ({
+  getCookie: (name: string) => cookies.get(name),
+  getRequest: () => new Request("https://t.invalid"),
+  setCookie: (name: string, value: string) => {
+    cookies.set(name, value);
+  },
+  deleteCookie: (name: string) => {
+    cookies.delete(name);
+  },
+}));
+
 const DESKTOP = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/130.0";
 const MOBILE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148";
@@ -60,6 +73,9 @@ const sent = z.object({
 const sentEvent = (fetch: ReturnType<typeof vi.fn<typeof globalThis.fetch>>) =>
   sent.parse(JSON.parse(z.string().parse(fetch.mock.calls[0]?.[1]?.body)));
 
+const toGa4 = (url: Parameters<typeof globalThis.fetch>[0]) =>
+  typeof url === "string" && url.startsWith("https://www.google-analytics.com/");
+
 describe("閲覧・記事を開いた・AI に解説を頼んだ記録の受付", () => {
   let fetch: ReturnType<typeof vi.fn<typeof globalThis.fetch>>;
 
@@ -68,6 +84,7 @@ describe("閲覧・記事を開いた・AI に解説を頼んだ記録の受付"
     vi.stubGlobal("fetch", fetch);
     vi.stubEnv("GA_MEASUREMENT_ID", "G-TEST");
     vi.stubEnv("GA_API_SECRET", "secret");
+    cookies.clear();
   });
 
   it("rejects a body whose entryDate is not a date without forwarding it", async () => {
@@ -149,6 +166,31 @@ describe("閲覧・記事を開いた・AI に解説を頼んだ記録の受付"
 
     expect(res.status).toBe(204);
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("does not forward a record from a valid AI session", async () => {
+    cookies.set("times_ai", "session");
+    fetch.mockResolvedValue(
+      Response.json({ name: "調査", role: "operator", expiresAt: "2026-12-20T01:00:00Z" }),
+    );
+    const res = await open(valid);
+
+    expect(res.status).toBe(204);
+    expect(fetch.mock.calls.some(([url]) => toGa4(url))).toBeFalsy();
+  });
+
+  it("forwards a record whose AI session cookie no longer verifies", async () => {
+    cookies.set("times_ai", "stale");
+    fetch.mockResolvedValueOnce(
+      Response.json(
+        { type: "/problems/unauthorized", title: "t", status: 401 },
+        { status: 401, headers: { "content-type": "application/problem+json" } },
+      ),
+    );
+    const res = await open(valid);
+
+    expect(res.status).toBe(204);
+    expect(fetch.mock.calls.some(([url]) => toGa4(url))).toBeTruthy();
   });
 
   it("forwards the browser's anonymous id as the GA4 client id", async () => {

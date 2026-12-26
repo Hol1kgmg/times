@@ -119,6 +119,8 @@ chrome-devtools-mcp は `npx` で起動するので、固定しているのは�
 3. 出てきたトークンを 10 分以内に Claude Code に渡し、ログインを頼む。トークンは 1 回しか使えないので、会話に残ってよい
 4. 終わったら Claude Code にログアウトさせる。途中で止めたいときは、一覧で「停止する」を押す
 
+ログインしている間の閲覧は GA4 で数えない。数えないのはセッションが有効な間だけで、期限が切れたりログアウトしたりした後は数える ([analytics.md](analytics.md#読むときの注意))。調べるときはログインしてから開く。
+
 ### 版を上げるとき
 
 kitesurf は `compose.yaml`、chrome-devtools-mcp は `.mcp.json` で版を固定している。上げたら、skill の手順で `/` の `get_latest_digest` の実行まで通ることを確かめる。2026-12-20 の時点で、chrome-devtools-mcp 1.17.0 は kitesurf 2026.12.7 でツールの実行だけが `WebMCP.invokeTool: frameId and toolName are required` で失敗する (1.13.0〜1.16.0 は通る)。

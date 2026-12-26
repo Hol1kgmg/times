@@ -1,4 +1,8 @@
+import { Result } from "@praha/byethrow";
 import { deleteCookie, getCookie, setCookie } from "@tanstack/react-start/server";
+import type { AiSession } from "#/shared/api";
+import { SessionExpiredError, backendFetch, unwrapBackend } from "#/shared/api/index.server";
+import { aiSession } from "#/shared/api/schemas";
 import type { AiToken } from "./ai-token";
 import { aiToken } from "./ai-token";
 
@@ -11,4 +15,17 @@ export const writeAiToken = (token: AiToken, expiresAt: string) => {
 };
 export const clearAiToken = () => {
   deleteCookie(AI_COOKIE, attrs);
+};
+
+export const runGetAiSession = async (): Promise<AiSession | undefined> => {
+  const token = readAiToken();
+  if (token === undefined) {
+    return undefined;
+  }
+  const result = await backendFetch("/auth/ai-sessions/current", {}, { token });
+  if (Result.isFailure(result) && result.error instanceof SessionExpiredError) {
+    clearAiToken();
+    return undefined;
+  }
+  return aiSession.parse(await unwrapBackend(result).json());
 };
