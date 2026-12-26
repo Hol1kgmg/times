@@ -684,13 +684,14 @@ export const AiAgentsView = ({
           onConfirm={async () => {
             try {
               await onDelete(opened.agent.id);
-              await router.invalidate();
-              toast.success("削除しました");
-              return true;
             } catch {
               toast.error("削除できませんでした。時間をおいてもう一度試してください");
               return false;
             }
+            // 停止と違い 2 回目は 404 になるので、読み直しの失敗を削除の失敗として出さない
+            toast.success("削除しました");
+            void router.invalidate();
+            return true;
           }}
         >
           <p className={styles.text}>
