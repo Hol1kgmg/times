@@ -32,12 +32,15 @@ jobs:
           persist-credentials: false
       # go / sqlc / oapi-codegen のバージョンは flake.lock が単一の真実
       - uses: DeterminateSystems/nix-installer-action@v23
+        with:
+          # 3.25 で DB の ValidPaths が 10 列になり、cache-nix-action の DB のマージが落ちるので固定する (nix-community/cache-nix-action#372)
+          source-tag: v3.24.5
       # nixpkgs の展開と devShell のダウンロードで毎回 1 分以上かかるため /nix/store ごとキャッシュする
       - uses: nix-community/cache-nix-action@v7.0.2
         with:
-          # installer は最新の Nix を入れ、ストアの DB の列が増えると前のキャッシュとまとめられず落ちるので、そのときは v を上げる
-          primary-key: nix-v2-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
-          restore-prefixes-first-match: nix-v2-${{ runner.os }}-
+          # installer の固定を変えてストアの DB の列が変わると前のキャッシュとまとめられず落ちるので、そのときは v を上げる
+          primary-key: nix-v3-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
+          restore-prefixes-first-match: nix-v3-${{ runner.os }}-
           # 保存前に GC すると devenv-nixpkgs のパッチ適用済みツリーが消え、毎回 25 秒かけて再生成されるので GC しない
       - uses: actions/cache@v6.1.0
         with:
@@ -62,9 +65,11 @@ jobs:
         with:
           persist-credentials: false
       - uses: DeterminateSystems/nix-installer-action@v23
+        with:
+          source-tag: v3.24.5
       - uses: nix-community/cache-nix-action@v7.0.2
         with:
-          primary-key: nix-v2-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
-          restore-prefixes-first-match: nix-v2-${{ runner.os }}-
+          primary-key: nix-v3-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}
+          restore-prefixes-first-match: nix-v3-${{ runner.os }}-
       - run: nix develop .#backend --command just db-up
       - run: nix develop .#backend --command tbls diff
