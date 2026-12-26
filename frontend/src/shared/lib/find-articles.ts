@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { category } from "#/shared/api";
-import type { ArticleId, Category, Digest } from "#/shared/api";
+import type { ArticleId, Category, ChildArticle, Digest } from "#/shared/api";
 
 const DEFAULT_LIMIT = 20;
 
@@ -40,6 +40,9 @@ export interface ArticleHit {
   url: string;
   entryDate: string;
   category: Category;
+  hot: boolean;
+  description?: string;
+  parentId?: ArticleId;
 }
 
 export interface FindArticlesResult {
@@ -47,14 +50,43 @@ export interface FindArticlesResult {
   truncated: boolean;
 }
 
+const DESCRIPTION_LIMIT = 100;
+const graphemes = new Intl.Segmenter("ja", { granularity: "grapheme" });
+
+// OG の概要は数百字あり、そのまま返すと返り値の大きさが記事のサイト次第になる
+export const shortDescription = (description: string) => {
+  const chars = Array.from(graphemes.segment(description), (s) => s.segment);
+  return chars.length > DESCRIPTION_LIMIT
+    ? `${chars.slice(0, DESCRIPTION_LIMIT - 1).join("")}…`
+    : description;
+};
+
 // 再掲載は元の掲載の日に数え、隠した記事は載っていない扱いにして、同じ記事を 1 回だけ返す
 export const listedArticles = (digests: Digest[]): ArticleHit[] =>
-  digests.flatMap(({ entryDate, articles }) =>
-    articles
-      .flatMap((a) => (a.concealed === true ? a.children : [a, ...a.children]))
-      .filter((a) => !a.repost && !a.hidden)
-      .map(({ id, title, url, category: c }) => ({ id, title, url, entryDate, category: c })),
-  );
+  digests.flatMap(({ entryDate, articles }) => {
+    const hit = (a: ChildArticle, parentId?: ArticleId): ArticleHit[] =>
+      a.repost || a.hidden
+        ? []
+        : [
+            {
+              id: a.id,
+              title: a.title,
+              url: a.url,
+              entryDate,
+              category: a.category,
+              hot: a.hot,
+              ...(a.description === undefined
+                ? {}
+                : { description: shortDescription(a.description) }),
+              ...(parentId === undefined ? {} : { parentId }),
+            },
+          ];
+    return articles.flatMap((a) => [
+      ...(a.concealed === true ? [] : hit(a)),
+      // 非公開の場所の子は、親の中身を返さないので親の ID も付けない
+      ...a.children.flatMap((c) => hit(c, a.concealed === true ? undefined : a.id)),
+    ]);
+  });
 
 export const findArticles = (
   digests: Digest[],

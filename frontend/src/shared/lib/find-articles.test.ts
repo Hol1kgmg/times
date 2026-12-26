@@ -77,6 +77,22 @@ describe(findArticles, () => {
     ]);
   });
 
+  it("tells which parent a child continues and whether it is hot", () => {
+    const digests = [
+      posted(1, [
+        { ...parent(1, "React tips"), children: [{ ...child(2, "React 19"), hot: true }] },
+      ]),
+    ];
+
+    expect(findArticles(digests, { keywords: ["react 19"] }).articles).toStrictEqual([
+      expect.objectContaining({
+        url: "https://example.com/2",
+        hot: true,
+        parentId: "1b2a2f3e-0000-4000-8000-000000000001",
+      }),
+    ]);
+  });
+
   it("does not return a repost whose first listing is outside the digests the viewer can read", () => {
     const repost = { ...parent(1, "React tips"), repost: true, listed: false };
 

@@ -75,6 +75,16 @@ WebMCP は、ページが `document.modelContext` (古い草案では `navigator
 - Digest がなければ画面と同じ「まだ記事がありません」を返す
 - 未ログインのトップに渡るツールはこれだけ (`navigate` は行き先がないので登録しない)
 
+### 4 つ目のツール: タイムラインの `search_articles` / `read_digests` / `show_article`
+
+閲覧者が使う外部の AI が、タイムラインに読み込み済みの記事を見て判断・調査・探索できるようにする (specs/024・specs/032)。3 つとも閲覧者によらず `/timeline` で 1 つの effect で登録し、読み込み済みの Digest は ref で読む。読み足すたびに登録し直すと、呼ばれている途中のツールまで外れるため。
+
+- `search_articles`: 読み込み済みの記事をタイトルの語で探す。入力は `/ask` のブラウザ内蔵の AI と共有するので変えず、返り値に HOT・100 字で切った概要・親の ID だけを足す。`/ask` のモデルに渡すのはタイトルなどだけなので、足した項目は届かない
+- `read_digests`: 読み込み済みの Digest を、画面と同じ並びと印 (HOT・再掲載・親子・非公開記事) のまま、新しい日から 7 日分ずつ返す。語を当て推量せずに全体を眺めるため
+- `show_article`: 記事の ID と日付で、その行までスクロールしてフォーカスする。画面内検索を開かないので、計測は検索から移ったものとして数えない (specs/027 の到達率が 1 を超えうるため)
+- `search_articles` と `read_digests` は `readOnlyHint` と、タイトル・概要が外部のサイト由来なので `untrustedContentHint` を付ける。`show_article` は画面のスクロールとフォーカスを変え、決まった文だけを返すので、どちらも付けない
+- サーバー関数を呼び直さず、画面の state だけを読むので、Decision 1 の「API を包むだけのツール」には当たらない
+
 ### AI のログイン: `/ai/login` の `login_with_token` / `get_ai_session` / `logout`
 
 AI が自分のログイン状態 (specs/030、[adr/backend/0009](../backend/0009-log-in-agents-with-one-time-tokens-in-one-row.md)) を始めて終えるツールを、公開ページ `/ai/login` に置く。Decision 1 (サーバー関数を包むだけのツールは作らない) と Decision 2 (確定の操作はツールにしない) の例外にする。
@@ -87,7 +97,7 @@ AI が自分のログイン状態 (specs/030、[adr/backend/0009](../backend/000
 
 ### Non-goals
 
-- 画面に出していない公開データを読むツール (サーバー関数を包むだけになり、HTML と RSS で足りる)
+- 画面に出していない公開データを読むツール (サーバー関数を包むだけになり、HTML と RSS で足りる)。タイムラインの `read_digests` と `search_articles` が返す概要は記事カード (OG プレビュー) に出る画面の状態で、読むのは読み込み済みの範囲だけなので、これに当たらない
 - 下書きの手直しの操作 (入れ直し・削除・関連記事)。人が画面で行う
 - フォームに属性を書く宣言的な API、polyfill
 - 全ツールをまとめた一覧。ツールが増え、名前の重複を型で防ぎたくなったら作る
