@@ -32,6 +32,7 @@ describe(runCompleteGitHubLogin, () => {
 
   it("returns to the login page as cancelled when the user cancels on GitHub", async () => {
     const err = await thrownBy({ state: "issued", error: "access_denied" });
+
     expect(isRedirect(err) && err.options.search).toStrictEqual({ error: "cancelled" });
   });
 
@@ -43,6 +44,7 @@ describe(runCompleteGitHubLogin, () => {
         .mockResolvedValue(Response.json({ token: "tok" }, { status: 201 })),
     );
     const err = await thrownBy({ code: "admin", state: "issued" });
+
     expect(isRedirect(err) && err.options.to).toBe("/");
     expect(cookies.get("times_admin")).toBe("tok");
   });

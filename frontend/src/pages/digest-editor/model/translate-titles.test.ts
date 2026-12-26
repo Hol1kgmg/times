@@ -21,6 +21,7 @@ describe(translateTitles, () => {
       async () => await Promise.resolve("訳"),
     );
     await translateTitles("title", null, translate);
+
     expect(translate).toHaveBeenCalledOnce();
   });
 });

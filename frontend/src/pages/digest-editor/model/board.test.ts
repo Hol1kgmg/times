@@ -92,12 +92,14 @@ describe("集める", () => {
 
   it("rejects a URL already used by an article or a related article", () => {
     const b = board({ その他: [draft("a", { children: [link("b")] })] });
+
     expect(addDraft(b, "https://example.com/a", "x")).toBe("duplicate");
     expect(addDraft(b, "https://example.com/b", "x")).toBe("duplicate");
   });
 
   it("rejects the 101st article", () => {
     const b = board({ その他: Array.from({ length: 100 }, (_, i) => draft(String(i))) });
+
     expect(addDraft(b, "https://example.com/new", "x")).toBe("limit");
   });
 });
@@ -107,11 +109,13 @@ describe("振り分ける", () => {
     const a = draft("a", { hot: true, children: [link("c")] });
     const b = board({ [UNSORTED]: [a], その他: [draft("b")] });
     const next = fromIds(b, { ...toIds(b), [UNSORTED]: [], その他: ["b", "a"] });
+
     expect(next.その他[1]).toBe(a);
   });
 
   it("puts an article at the end of a box when dropped on the box itself", () => {
     const b = board({ [UNSORTED]: [draft("a")], その他: [draft("b"), draft("c")] });
+
     expect(moveToBoxEnd(b, "a", "その他").その他.map((d) => d.id)).toStrictEqual(["b", "c", "a"]);
   });
 });
@@ -121,6 +125,7 @@ describe("手直し", () => {
     const b = board({ その他: [draft("x"), draft("a", { hot: true, children: [link("c")] })] });
     const edited = ok(editLink(b, "a", { url: "https://example.com/z", title: "直した" }));
     const [, reverted] = revert(edited, "a").その他;
+
     expect(reverted).toMatchObject({ url: "https://example.com/a", title: "title a", hot: true });
     expect(reverted?.children).toHaveLength(1);
   });
@@ -133,6 +138,7 @@ describe("手直し", () => {
     const edited = ok(
       editLink(translated, "a", { url: "https://example.com/a", title: "直した訳" }),
     );
+
     expect(edited.その他[0]?.translated).toBeTruthy();
   });
 
@@ -141,16 +147,19 @@ describe("手直し", () => {
     const translated = ok(
       editLink(b, "a", { url: "https://example.com/a", title: "訳", translated: true }),
     );
+
     expect(revert(translated, "a").その他[0]?.translated).toBeFalsy();
   });
 
   it("rejects editing a URL into one another candidate already uses", () => {
     const b = board({ その他: [draft("a"), draft("b")] });
+
     expect(editLink(b, "b", { url: "https://example.com/a", title: "t" })).toBe("duplicate");
   });
 
   it("rejects an edited URL that only differs from another candidate by tracking parameters", () => {
     const b = board({ その他: [draft("a"), draft("b")] });
+
     expect(editLink(b, "b", { url: "https://example.com/a?utm_source=x", title: "t" })).toBe(
       "duplicate",
     );
@@ -168,6 +177,7 @@ describe("登録", () => {
       "url" in i ? i.url : i.repostOf,
       i.children.map((c) => ("url" in c ? c.url : c.repostOf)),
     ]);
+
     expect(urls).toStrictEqual([
       [
         "セキュリティ",
@@ -184,6 +194,7 @@ describe("登録", () => {
       [UNSORTED]: [draft("u")],
       その他: [draft("a", { children: [link("c", " ")] })],
     });
+
     expect(blockers(b)).toStrictEqual([
       { kind: "unsorted", count: 1 },
       { kind: "untitled", ids: ["c"] },
@@ -198,6 +209,7 @@ describe("関連記事", () => {
       その他: [draft("first"), draft("withChild", { children: [link("k")] })],
       IT系: [full, draft("next")],
     });
+
     expect(canMakeChild(b, "first")).toBeFalsy();
     expect(canMakeChild(b, "withChild")).toBeFalsy();
     expect(canMakeChild(b, "next")).toBeFalsy();
@@ -206,9 +218,12 @@ describe("関連記事", () => {
   it("keeps its own hot flag when nested under a hot parent and returns right after the parent when unnested", () => {
     const b = board({ その他: [draft("a"), draft("b", { hot: true }), draft("z")] });
     const nested = makeChild(toggleHot(b, "a"), "b");
+
     expect(nested.その他.map((d) => d.id)).toStrictEqual(["a", "z"]);
     expect(nested.その他[0]?.children[0]?.hot).toBeTruthy();
+
     const back = ok(unmakeChild(nested, "a", "b"));
+
     expect(back.その他.map((d) => [d.id, d.hot])).toStrictEqual([
       ["a", true],
       ["b", true],
@@ -222,16 +237,20 @@ describe("消した行の代わりに操作を続ける先", () => {
     const b = board({
       その他: [draft("a"), draft("b", { children: [link("c1"), link("c2"), link("c3")] })],
     });
+
     expect(successorOf(b, remove(b, "a"), "a")).toStrictEqual({ draft: "b" });
     expect(successorOf(b, remove(b, "b"), "b")).toStrictEqual({ draft: "a" });
     expect(successorOf(b, remove(b, "c2"), "c2")).toStrictEqual({ draft: "c3" });
     expect(successorOf(b, remove(b, "c3"), "c3")).toStrictEqual({ draft: "c2" });
+
     const only = board({ その他: [draft("p", { children: [link("c")] })] });
+
     expect(successorOf(only, remove(only, "c"), "c")).toStrictEqual({ draft: "p" });
   });
 
   it("moves to the box heading when its only article is removed", () => {
     const b = board({ その他: [draft("a")] });
+
     expect(successorOf(b, remove(b, "a"), "a")).toStrictEqual({ box: "その他" });
   });
 });
@@ -278,6 +297,7 @@ describe("保存済みの Digest を開く", () => {
 
   it("reopens a saved digest with the same categories, order, hot flags and related articles", () => {
     const b = fromDigest(saved);
+
     expect(b[UNSORTED]).toHaveLength(0);
     expect(toNewDigest(b, saved.entryDate)).toStrictEqual({
       entryDate: saved.entryDate,
@@ -299,6 +319,7 @@ describe("保存済みの Digest を開く", () => {
         articles: [article(3, { children: [child(31, { hidden: true }), child(32)] })],
       }),
     );
+
     expect(b.その他[0]?.children[0]?.hidden).toBeTruthy();
     expect(toPreview(b, saved.entryDate).articles[0]?.children.map((c) => c.url)).toStrictEqual([
       "https://example.com/32",
@@ -310,6 +331,7 @@ describe("保存済みの Digest を開く", () => {
       ok(editLink(fromDigest(saved), uuid(2), { url: "https://example.com/x", title: "x" })),
       uuid(2),
     );
+
     expect(revert(edited, uuid(2)).IT系[1]).toMatchObject({
       url: "https://example.com/2",
       title: "title 2",
@@ -319,6 +341,7 @@ describe("保存済みの Digest を開く", () => {
 
   it("keeps the children's own hot flags while their parent's hot flag is switched", () => {
     const b = toggleHot(board({ IT系: [draft("p", { children: [link("c")] })] }), "c");
+
     expect(toggleHot(b, "p").IT系[0]?.children[0]?.hot).toBeTruthy();
   });
 
@@ -336,6 +359,7 @@ describe("保存済みの Digest を開く", () => {
         ],
       }),
     );
+
     expect(pinReposts(remove(b, uuid(11))).AI系.map((d) => d.id)).toStrictEqual([uuid(1)]);
   });
 
@@ -349,6 +373,7 @@ describe("保存済みの Digest を開く", () => {
       ],
     });
     const hot = toggleHot(b, "c");
+
     expect(toNewDigest(hot, "2026-10-20").articles).toStrictEqual([
       {
         repostOf: "https://example.com/a",
@@ -376,6 +401,7 @@ describe("断られた行を再掲載にする", () => {
       original,
       { ...original, url: "https://example.com/b" },
     ]);
+
     expect(converted.IT系.map((d) => [d.id, d.title, d.repost?.category])).toStrictEqual([
       ["b", "元のタイトル", "AI系"],
     ]);
@@ -404,11 +430,13 @@ describe("過去の記事から再掲載を足す", () => {
     const b = board({
       IT系: [draft("p", { children: [{ ...link("c"), url: candidate.url }] })],
     });
+
     expect(repostBlock(b, candidate, "2026-10-20")).toBe("on-board");
   });
 
   it("cannot pick a repost once the board holds the maximum number of articles", () => {
     const b = board({ その他: Array.from({ length: 100 }, (_, i) => draft(String(i))) });
+
     expect(repostAddBlock(b, candidate, "2026-10-20")).toBe("limit");
   });
 
@@ -420,6 +448,7 @@ describe("過去の記事から再掲載を足す", () => {
 
   it("leaves the board as it is when the article got on the board while the picker was open", () => {
     const b = board({ IT系: [{ ...draft("p"), url: candidate.url }] });
+
     expect(addRepost(b, candidate, "r")).toBe(b);
   });
 });
@@ -451,6 +480,7 @@ describe("再掲載の子", () => {
     const b = board({
       IT系: [draft("a"), draft("r", { repost: { category: "IT系", listed: true } })],
     });
+
     expect(canMakeChild(b, "r")).toBeFalsy();
   });
 });
@@ -480,6 +510,7 @@ describe("掲載済みの記事に紐付ける", () => {
 
   it("keeps a parent left without children on the board but does not send it", () => {
     const ghost = remove(linked, "c");
+
     expect(ghost.IT系.map((d) => d.id)).toStrictEqual(["a", "p"]);
     expect(pinReposts(ghost)).toStrictEqual(ghost);
     expect(toNewDigest(ghost, "2026-10-20").articles).toHaveLength(1);
@@ -492,12 +523,14 @@ describe("掲載済みの記事に紐付ける", () => {
   it("neither counts toward the limit nor blocks saving as unsorted a parent that is not sent", () => {
     const ghost = remove(linked, "c").IT系[1] ?? draft("x");
     const b = board({ 未分類: [ghost], IT系: [draft("a")] });
+
     expect(draftCount(b)).toBe(1);
     expect(blockers(b)).toStrictEqual([]);
   });
 
   it("links another article under the parent already on the board", () => {
     const relinked = linkToParent(remove(linked, "c"), "a", published, "q");
+
     expect(relinked.IT系.map((d) => [d.id, d.children.map((c) => c.id)])).toStrictEqual([
       ["p", ["a"]],
     ]);
@@ -505,6 +538,7 @@ describe("掲載済みの記事に紐付ける", () => {
 
   it("cannot pick an article that has a parent, nor link an article that has children", () => {
     const child = { ...published, parent: { url: "https://example.com/x", title: "x" } };
+
     expect(linkBlock(emptyBoard(), child, "2026-10-20")).toBe("has-parent");
     expect(linkBlock(linked, published, "2026-10-20")).toBeNull();
     expect(canLink(board({ IT系: [draft("a", { children: [link("c")] })] }), "a")).toBeFalsy();
@@ -516,6 +550,7 @@ describe("掲載済みの記事に紐付ける", () => {
 
   it("moves a childless parent back to its original category once it is listed again", () => {
     const ghost = remove(linked, "c");
+
     expect(listedHome(ghost.IT系[1] ?? draft("x"), "IT系")).toBe("AI系");
     expect(pinReposts(setListed(ghost, "p", true)).AI系.map((d) => d.id)).toStrictEqual(["p"]);
   });
@@ -543,6 +578,7 @@ describe("掲載済みの記事に紐付ける", () => {
         ],
       }),
     );
+
     expect(b.IT系[0]?.repost?.listed).toBeFalsy();
   });
 });
@@ -552,18 +588,22 @@ describe("外せない親を隠す", () => {
 
   it("brings a removed parent back as a hidden row and sends it hidden until shown again", () => {
     const b = restoreHidden(board({ IT系: [draft("a")] }), [hideable], emptyBoard());
+
     expect(b.IT系.map((d) => [d.url, d.hidden])).toStrictEqual([
       ["https://example.com/a", undefined],
       ["https://example.com/p", true],
     ]);
     expect(toNewDigest(b, "2026-10-20").articles[1]).toMatchObject({ hidden: true });
+
     const shown = unhide(b, b.IT系[1]?.id ?? "");
+
     expect(toNewDigest(shown, "2026-10-20").articles[1]).toMatchObject({ hidden: false });
   });
 
   it("brings a removed parent back to its place and keeps its hot mark", () => {
     const before = board({ IT系: [draft("p", { hot: true }), draft("a")] });
     const b = restoreHidden(board({ IT系: [draft("a")] }), [hideable], before);
+
     expect(b.IT系.map((d) => [d.url, d.hot, d.hidden])).toStrictEqual([
       ["https://example.com/p", true, true],
       ["https://example.com/a", false, undefined],
@@ -574,6 +614,7 @@ describe("外せない親を隠す", () => {
     const b = board({
       IT系: [draft("h", { hidden: true }), draft("p", { hidden: true, children: [link("c")] })],
     });
+
     expect(toPreview(b, "2026-10-20").articles).toStrictEqual([
       {
         concealed: true,
@@ -602,6 +643,7 @@ describe("取得したタイトルの初期値", () => {
 describe("カテゴリの推定", () => {
   it("moves an unsorted draft to the end of the suggested category and marks it", () => {
     const b = settleCategory(board({ [UNSORTED]: [draft("a")], AI系: [draft("x")] }), "a", "AI系");
+
     expect(b[UNSORTED]).toHaveLength(0);
     expect(b.AI系.map((d) => [d.id, d.suggested])).toStrictEqual([
       ["x", false],
@@ -611,22 +653,26 @@ describe("カテゴリの推定", () => {
 
   it("keeps a draft the admin already moved out of unsorted", () => {
     const b = board({ その他: [draft("a")] });
+
     expect(settleCategory(b, "a", "AI系")).toBe(b);
   });
 
   it("leaves the draft unsorted when no category is suggested", () => {
     const b = board({ [UNSORTED]: [draft("a")] });
+
     expect(settleCategory(b, "a", null)).toBe(b);
   });
 
   it("clears the suggestion mark when the admin moves the draft to another box", () => {
     const b = board({ AI系: [draft("a", { suggested: true })] });
+
     expect(moveToBoxEnd(b, "a", "IT系").IT系[0]?.suggested).toBeFalsy();
     expect(fromIds(b, { ...toIds(b), AI系: [], IT系: ["a"] }).IT系[0]?.suggested).toBeFalsy();
   });
 
   it("keeps the suggestion mark when reordering within the same box", () => {
     const b = board({ AI系: [draft("a", { suggested: true }), draft("b")] });
+
     expect(fromIds(b, { ...toIds(b), AI系: ["b", "a"] }).AI系[1]?.suggested).toBeTruthy();
   });
 });
@@ -637,6 +683,7 @@ describe("エージェントの更新", () => {
       category: "AI系",
       hot: true,
     });
+
     expect(b.IT系).toHaveLength(0);
     expect(b.AI系.map((d) => [d.id, d.suggested, d.hot])).toStrictEqual([["a", true, true]]);
   });
@@ -644,6 +691,7 @@ describe("エージェントの更新", () => {
   it("lists every box in order with draft ids, the hot mark and children", () => {
     const b = board({ AI系: [draft("a", { hot: true, children: [link("c")] })] });
     const text = describeBoard(b);
+
     expect(text).toContain(
       "AI系 (1 件)\n- a: title a / https://example.com/a [hot]\n  - 子記事 c: title c / https://example.com/c",
     );
@@ -652,6 +700,7 @@ describe("エージェントの更新", () => {
 
   it("rejects moving or marking a child article while letting its title be fixed", () => {
     const b = board({ AI系: [draft("a", { children: [link("c")] })] });
+
     expect(rejectUpdate(b, { id: "c", category: "その他" })).toBe("child");
     expect(rejectUpdate(b, { id: "c", title: "直す" })).toBeNull();
     expect(rejectUpdate(b, { id: "x", title: "直す" })).toBe("missing");
@@ -662,6 +711,7 @@ describe("エージェントの更新", () => {
     const b = board({
       AI系: [draft("a", { repost }), draft("b", { repost, children: [link("c")] })],
     });
+
     expect(rejectUpdate(b, { id: "a", title: "直す" })).toBe("repost");
     expect(rejectUpdate(b, { id: "a", category: "その他" })).toBe("repost");
     expect(rejectUpdate(b, { id: "b", category: "その他" })).toBeNull();
@@ -670,6 +720,7 @@ describe("エージェントの更新", () => {
   it("keeps a title entered while the fetch was in flight", () => {
     const empty = ok(addDraft(emptyBoard(), "https://example.com/a", "a"));
     const b = fillTitle(updateDraft(empty, "a", { title: "手入力" }), "a", loaded("取得"));
+
     expect(b[UNSORTED][0]?.title).toBe("手入力");
   });
 });
@@ -677,6 +728,7 @@ describe("エージェントの更新", () => {
 describe("タイトルの自動翻訳", () => {
   it("shows the translated title and keeps the fetched title for reverting", () => {
     const b = fillTitle(added, "a", loaded("title a", "訳"));
+
     expect(b[UNSORTED][0]).toMatchObject({
       title: "訳",
       translated: true,
@@ -710,12 +762,14 @@ describe("タイトルの候補の切り替え", () => {
       editLink(withAlternate, "a", { url: "https://example.com/a", title: "直した" }),
     );
     const moved = ok(editLink(withAlternate, "a", { url: "https://example.com/b", title: "訳" }));
+
     expect(retitled[UNSORTED][0]?.alternate).toBeUndefined();
     expect(moved[UNSORTED][0]?.alternate).toBeUndefined();
   });
 
   it("keeps the alternative when an edit changes neither title nor URL", () => {
     const same = ok(editLink(withAlternate, "a", { url: "https://example.com/a", title: "訳" }));
+
     expect(same[UNSORTED][0]?.alternate).toBeDefined();
   });
 
@@ -732,11 +786,13 @@ describe("タイトルの候補の切り替え", () => {
   it("still shows each title's translation when swapping after a revert", () => {
     const reverted = revert(swapTitle(withAlternate, "a"), "a");
     const back = swapTitle(swapTitle(reverted, "a"), "a");
+
     expect(back[UNSORTED][0]).toMatchObject({ title: "候補の訳", translated: true });
   });
 
   it("does not send the alternative when saving", () => {
     const sorted = settleCategory(swapTitle(withAlternate, "a"), "a", "その他");
+
     expect(toNewDigest(sorted, "2026-12-19").articles[0]).toStrictEqual({
       category: "その他",
       hot: false,

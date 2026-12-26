@@ -26,6 +26,7 @@ describe(registerTool, () => {
     );
     const [[tool]] = registered.mock.calls;
     const result = await tool.execute({ to: "/nope" }, { signal: new AbortController().signal });
+
     expect(failure.parse(result).content[0].text).toContain("to");
     expect(execute).not.toHaveBeenCalled();
   });
@@ -47,6 +48,7 @@ describe(registerTool, () => {
     );
     const [[tool]] = registered.mock.calls;
     const result = await tool.execute({}, { signal: new AbortController().signal });
+
     expect(failure.parse(result).content[0].text).toBe("refused");
   });
 });

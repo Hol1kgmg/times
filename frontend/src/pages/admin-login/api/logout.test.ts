@@ -32,6 +32,7 @@ const stubFetch = (status: number) => {
 
 const expectRedirectHome = async (p: Promise<never>) => {
   const err: unknown = await p.catch((error: unknown) => error);
+
   expect(isRedirect(err)).toBeTruthy();
   expect(isRedirect(err) && err.options.to).toBe("/");
 };
@@ -46,6 +47,7 @@ describe(runLogout, () => {
   it("redirects to / without calling the backend when there is no cookie", async () => {
     const fetch = stubFetch(204);
     await expectRedirectHome(runLogout("e2e-secret-login-path"));
+
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -53,6 +55,7 @@ describe(runLogout, () => {
     cookies.set("times_admin", "tok");
     const fetch = stubFetch(204);
     await expectRedirectHome(runLogout("e2e-secret-login-path"));
+
     expect(fetch).toHaveBeenCalledOnce();
     expect(fetch.mock.calls[0]?.[1].method).toBe("DELETE");
     expect(cookies.has("times_admin")).toBeFalsy();
@@ -62,6 +65,7 @@ describe(runLogout, () => {
     cookies.set("times_admin", "stale");
     stubFetch(401);
     await expectRedirectHome(runLogout("e2e-secret-login-path"));
+
     expect(cookies.has("times_admin")).toBeFalsy();
   });
 });

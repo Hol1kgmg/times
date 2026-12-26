@@ -31,6 +31,7 @@ describe("匿名 ID", () => {
   it("reuses the id already saved in this browser", async () => {
     vi.stubGlobal("localStorage", storage({ "times.cid": SAVED }));
     const anonymousId = await load();
+
     expect(anonymousId()).toBe(SAVED);
   });
 
@@ -39,6 +40,7 @@ describe("匿名 ID", () => {
     vi.stubGlobal("localStorage", s);
     const anonymousId = await load();
     const id = anonymousId();
+
     expect(id).toMatch(/^[\da-f-]{36}$/u);
     expect(s.values.get("times.cid")).toBe(id);
   });
@@ -46,6 +48,7 @@ describe("匿名 ID", () => {
   it("keeps one id within the page when storage throws", async () => {
     vi.stubGlobal("localStorage", { getItem: fail, setItem: fail });
     const anonymousId = await load();
+
     expect(anonymousId()).toBe(anonymousId());
   });
 });

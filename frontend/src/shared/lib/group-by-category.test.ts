@@ -23,6 +23,7 @@ describe(groupByCategory, () => {
       make("0b2a2f3e-0000-4000-8000-000000000002", "セキュリティ", "a"),
       make("0b2a2f3e-0000-4000-8000-000000000003", "その他", "d"),
     ];
+
     expect(
       groupByCategory(items).map(([name, articles]) => [name, articles.map((a) => a.title)]),
     ).toStrictEqual([

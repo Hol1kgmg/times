@@ -19,7 +19,9 @@ test("トップの WebMCP の navigate を呼ぶと、指定した画面に移�
   const context = await browser.newContext({ storageState: await loggedInState(browser) });
   const page = await context.newPage();
   await page.goto("/");
+
   await expect.poll(async () => await hasTool(page, "navigate")).toBe(true);
+
   await page.webmcp.callTool("navigate", {
     to: "/admin/digests/new",
   } satisfies { to: ChannelPath });
@@ -31,10 +33,15 @@ test("未ログインでトップを開くと、WebMCP には最新の Digest �
   page,
 }) => {
   await page.goto("/");
+
   await expect.poll(async () => await hasTool(page, "navigate")).toBe(true);
+
   const tools = await page.webmcp.tools();
+
   expect(tools.map((t) => t.name).toSorted()).toEqual(["get_latest_digest", "navigate"]);
+
   const result = toolText.parse(await page.webmcp.callTool("get_latest_digest", {}));
+
   expect(result.content[0].text).toMatch(/^\d{4}-\d{2}-\d{2}\n|^まだ記事がありません$/u);
 });
 
@@ -49,7 +56,9 @@ test("登録画面の WebMCP の add_articles で URL を入れ、update_article
     .toISOString()
     .slice(0, 10);
   await page.goto("/admin/digests/new");
+
   await expect.poll(async () => await hasTool(page, "add_articles")).toBe(true);
+
   await fillDate(page, date);
   const added = toolText.parse(
     await page.webmcp.callTool("add_articles", {
@@ -59,7 +68,9 @@ test("登録画面の WebMCP の add_articles で URL を入れ、update_article
   const ids = [...added.content[0].text.matchAll(/^- (?<id>[\da-f-]{36}):/gmu)].map(
     (m) => m.groups?.id,
   );
+
   expect(ids).toHaveLength(2);
+
   const [a, b] = ids;
   await page.webmcp.callTool("update_articles", {
     articles: [
@@ -68,10 +79,14 @@ test("登録画面の WebMCP の add_articles で URL を入れ、update_article
     ],
   });
   const { unsorted, boxOf } = boardOf(page);
+
   await expect(unsorted.getByText("ここにドラッグ")).toBeVisible();
+
   const ai = boxOf("AI系").getByRole("listitem");
+
   await expect(ai.getByText("AI が振り分けました")).toBeVisible();
   await expect(ai.getByRole("img", { name: "ホット" })).toBeVisible();
+
   await page.getByRole("button", { name: "下書きで登録" }).click();
   await page.waitForURL((url) => url.pathname === "/admin/digests");
   await context.close();
@@ -88,7 +103,9 @@ test("タイムラインの WebMCP の search_articles で語を並べて呼ぶ�
     .toISOString()
     .slice(0, 10);
   await page.goto("/admin/digests/new");
+
   await expect.poll(async () => await hasTool(page, "add_articles")).toBe(true);
+
   await fillDate(page, date);
   const added = toolText.parse(
     await page.webmcp.callTool("add_articles", { urls: [`https://e2e.example/${run}/search`] }),
@@ -105,10 +122,13 @@ test("タイムラインの WebMCP の search_articles で語を並べて呼ぶ�
   await page.waitForURL((url) => url.pathname === "/");
 
   await page.goto(`/timeline?date=${date}`);
+
   await expect.poll(async () => await hasTool(page, "search_articles")).toBe(true);
+
   const found = toolText.parse(
     await page.webmcp.callTool("search_articles", { keywords: ["どこにもない語", String(run)] }),
   );
+
   expect(JSON.parse(found.content[0].text)).toStrictEqual({
     articles: [
       {
@@ -122,5 +142,6 @@ test("タイムラインの WebMCP の search_articles で語を並べて呼ぶ�
     ],
     truncated: false,
   });
+
   await context.close();
 });

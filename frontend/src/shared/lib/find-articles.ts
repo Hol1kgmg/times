@@ -29,7 +29,7 @@ export const findArticlesInput = z
       .describe(`返す件数の上限。省略すると ${DEFAULT_LIMIT}`),
   })
   .refine(({ from, to }) => from === undefined || to === undefined || from <= to, {
-    message: "from は to より前の日付にしてください",
+    error: "from は to より前の日付にしてください",
     path: ["from"],
   });
 export type FindArticlesInput = z.infer<typeof findArticlesInput>;

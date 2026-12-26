@@ -42,11 +42,15 @@ describe(TimelineSearch, () => {
   it("shows neither a count nor candidates when just opened or cleared", async () => {
     const user = userEvent.setup();
     const { input } = open();
+
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
 
     await user.type(input, "type");
+
     expect(screen.getByRole("status")).toHaveTextContent("1 件見つかりました");
+
     await user.clear(input);
+
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
@@ -55,6 +59,7 @@ describe(TimelineSearch, () => {
     const user = userEvent.setup();
     const { input } = open();
     await user.type(input, "rust");
+
     expect(screen.getByRole("status")).toHaveTextContent("見つかりませんでした");
   });
 
@@ -65,6 +70,7 @@ describe(TimelineSearch, () => {
     await waitFor(() => {
       expect(onClose).toHaveBeenCalledOnce();
     });
+
     expect(onPick).not.toHaveBeenCalled();
   });
 
@@ -73,6 +79,7 @@ describe(TimelineSearch, () => {
     const { input, onPick } = open();
     await user.type(input, "TYPESCRIPT");
     await user.click(screen.getByRole("option", { name: /TypeScript 7 released/u }));
+
     expect(onPick).toHaveBeenCalledWith({
       entryDate: "2026-10-01",
       url: "https://example.com/ts",

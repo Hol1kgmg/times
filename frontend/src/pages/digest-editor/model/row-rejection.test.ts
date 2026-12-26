@@ -16,6 +16,7 @@ describe("保存を断られた行の印", () => {
       duplicateUrls: ["https://a.example/", "https://b.example/"],
       repostable: [repostable("https://b.example/")],
     });
+
     expect(rows).toStrictEqual({
       registered: new Set(["https://a.example/"]),
       converted: new Set(["https://b.example/"]),
@@ -28,6 +29,7 @@ describe("保存を断られた行の印", () => {
       reason: "repost-unavailable",
       duplicateUrls: ["https://a.example/"],
     });
+
     expect(rows.unavailable).toStrictEqual(new Set(["https://a.example/"]));
     expect(rows.registered.size + rows.converted.size).toBe(0);
   });

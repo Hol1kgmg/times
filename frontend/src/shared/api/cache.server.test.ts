@@ -19,15 +19,18 @@ describe(cachedJson, () => {
   it("loads once and serves the second call from the cache with the ttl", async () => {
     const cache = stubCaches();
     const load = vi.fn<() => Promise<{ n: number }>>().mockResolvedValue({ n: 1 });
+
     await expect(cachedJson("https://example.test/a", counter, 300, load)).resolves.toStrictEqual({
       n: 1,
     });
 
     const [req, stored] = cache.put.mock.calls[0] ?? [];
+
     expect(req?.url).toBe("https://example.test/a");
     expect(stored?.headers.get("cache-control")).toBe("public, max-age=300");
 
     cache.match.mockResolvedValue(stored);
+
     await expect(cachedJson("https://example.test/a", counter, 300, load)).resolves.toStrictEqual({
       n: 1,
     });
@@ -38,6 +41,7 @@ describe(cachedJson, () => {
     const cache = stubCaches();
     cache.match.mockResolvedValue(Response.json({ old: true }));
     const load = vi.fn<() => Promise<{ n: number }>>().mockResolvedValue({ n: 1 });
+
     await expect(cachedJson("https://example.test/a", counter, 300, load)).resolves.toStrictEqual({
       n: 1,
     });
@@ -62,6 +66,7 @@ describe(cachedJson, () => {
     );
 
     const headers = cache.put.mock.calls.map(([, res]) => res.headers.get("cache-control"));
+
     expect(headers).toStrictEqual(["public, max-age=3600", "public, max-age=86400"]);
   });
 
@@ -69,6 +74,7 @@ describe(cachedJson, () => {
     const cache = stubCaches();
     cache.match.mockResolvedValue(Response.json(null));
     const load = vi.fn<() => Promise<null>>().mockResolvedValue(null);
+
     await expect(cachedJson("https://example.test/a", nothing, 300, load)).resolves.toBeNull();
     expect(load).not.toHaveBeenCalled();
   });
@@ -76,6 +82,7 @@ describe(cachedJson, () => {
   it("does not store anything when load throws", async () => {
     const cache = stubCaches();
     const load = vi.fn<() => Promise<null>>().mockRejectedValue(new Error("boom"));
+
     await expect(cachedJson("https://example.test/a", nothing, 300, load)).rejects.toThrow("boom");
     expect(cache.put).not.toHaveBeenCalled();
   });
@@ -83,6 +90,7 @@ describe(cachedJson, () => {
   it("passes through when the runtime has no caches", async () => {
     vi.stubGlobal("caches", null);
     const load = vi.fn<() => Promise<null>>().mockResolvedValue(null);
+
     await expect(cachedJson("https://example.test/a", nothing, 300, load)).resolves.toBeNull();
     await expect(cachedJson("https://example.test/a", nothing, 300, load)).resolves.toBeNull();
     expect(load).toHaveBeenCalledTimes(2);
@@ -96,6 +104,7 @@ describe(cachedResponse, () => {
     await cachedResponse("https://example.test/ok", 300, ok);
     cache.match.mockResolvedValue(cache.put.mock.calls[0]?.[1]);
     const second = await cachedResponse("https://example.test/ok", 300, ok);
+
     expect(ok).toHaveBeenCalledOnce();
     expect(second.headers.get("cache-control")).toBe("public, max-age=300");
 
@@ -105,6 +114,7 @@ describe(cachedResponse, () => {
       .mockResolvedValue(new Response(null, { status: 404 }));
     await cachedResponse("https://example.test/missing", 300, missing);
     await cachedResponse("https://example.test/missing", 300, missing);
+
     expect(missing).toHaveBeenCalledTimes(2);
   });
 });
@@ -114,6 +124,7 @@ describe(purgeDigestCaches, () => {
     const cache = stubCaches();
     cache.delete.mockRejectedValueOnce(new Error("boom"));
     await purgeDigestCaches(["2026-11-20", "2026-11-21"]);
+
     expect(cache.delete.mock.calls.map(([req]) => req.url)).toStrictEqual([
       "https://cache.times.invalid/digests/latest",
       "https://cache.times.invalid/digests/recent",
