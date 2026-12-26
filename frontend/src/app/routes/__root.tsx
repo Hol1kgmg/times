@@ -12,7 +12,7 @@ import kleeOne600Css from "@fontsource/klee-one/600.css?url";
 import kleeOneFixed400 from "../styles/fonts/klee-one-fixed-400.woff2?url";
 import kleeOneFixed600 from "../styles/fonts/klee-one-fixed-600.woff2?url";
 import { NotFoundPage } from "#/pages/not-found";
-import { reportPageView } from "#/shared/api";
+import { muteReports, reportPageView } from "#/shared/api";
 import { getCurrentAdmin } from "#/shared/auth";
 import { Toaster } from "#/shared/ui/toast";
 import {
@@ -41,7 +41,9 @@ let lastPath: string | undefined;
 const PageView = () => {
   const routeId = useRouterState({ select: (s) => s.matches.at(-1)?.routeId });
   const pathname = useRouterState({ select: (s) => s.matches.at(-1)?.pathname });
+  const aiSession = Route.useRouteContext({ select: (c) => c.viewer.aiSession !== undefined });
   useEffect(() => {
+    muteReports(aiSession);
     if (routeId === undefined || pathname === lastPath) {
       return;
     }
@@ -49,7 +51,7 @@ const PageView = () => {
     if (PUBLIC_ROUTES.has(routeId)) {
       reportPageView();
     }
-  }, [routeId, pathname]);
+  }, [aiSession, routeId, pathname]);
   return null;
 };
 

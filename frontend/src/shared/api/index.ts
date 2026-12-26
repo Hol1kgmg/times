@@ -12,6 +12,7 @@ export { loadLinkPreview } from "./load-link-preview";
 export type { ArticlePlacement, AskAiPlacement } from "./metrics";
 export { durationBand } from "./metrics";
 export {
+  muteReports,
   reportArticleOpen,
   reportAskAi,
   reportAskAnswerView,

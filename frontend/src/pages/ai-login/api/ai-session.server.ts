@@ -30,19 +30,6 @@ export const runLoginAsAi = async (token: string): Promise<AiSession | undefined
   return created.session;
 };
 
-export const runGetAiSession = async (): Promise<AiSession | undefined> => {
-  const token = readAiToken();
-  if (token === undefined) {
-    return undefined;
-  }
-  const result = await backendFetch("/auth/ai-sessions/current", {}, { token });
-  if (Result.isFailure(result) && result.error instanceof SessionExpiredError) {
-    clearAiToken();
-    return undefined;
-  }
-  return aiSession.parse(await unwrapBackend(result).json());
-};
-
 // 消せなかったら Cookie を残して例外にする。消したつもりのセッションが期限まで生き続けるため
 export const runLogoutAi = async () => {
   const token = readAiToken();

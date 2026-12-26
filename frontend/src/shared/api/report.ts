@@ -3,8 +3,17 @@ import { anonymousId } from "#/shared/lib/anonymous-id";
 import type { ArticlePlacement, AskAiPlacement, DurationBand } from "./metrics";
 import type { ArticleId } from "./schemas";
 
+let muted = false;
+
+export const muteReports = (next: boolean) => {
+  muted = next;
+};
+
 // sendBeacon は Chrome で ping 種別になりブロッカーのルールに当たるので、fetch の keepalive で送る
 const post = (body: object) => {
+  if (muted) {
+    return;
+  }
   fetch("/open", {
     method: "POST",
     keepalive: true,
