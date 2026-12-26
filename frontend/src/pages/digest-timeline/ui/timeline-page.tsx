@@ -151,6 +151,7 @@ export const TimelineView = ({ first, date, admin }: ViewProps) => {
   const unopened = useRef<TitleHit>(undefined);
   // 画面内検索を開いていないので picked・searched・unopened に入れない。入れると到達率 (specs/027) が 1 を超えうる
   const show = useCallback((hit: TitleHit) => {
+    picked.current = undefined;
     flushSync(() => {
       setSearching(false);
     });
