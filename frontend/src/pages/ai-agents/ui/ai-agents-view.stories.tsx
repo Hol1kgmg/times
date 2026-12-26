@@ -28,6 +28,7 @@ const agent = (n: number, extra: Partial<z.input<typeof aiAgent>> = {}) =>
 const meta = {
   component: AiAgentsView,
   args: {
+    serverNow: Date.now(),
     agents: [
       agent(1, { issuedAt: ago(1) }),
       agent(2, { role: "analyst", sessionHours: 8, issuedAt: ago(35), loggedInAt: ago(30) }),

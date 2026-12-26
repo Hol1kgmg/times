@@ -1,5 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
-import { useId, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import {
   Button,
@@ -33,6 +33,7 @@ import styles from "./ai-agents-view.module.css";
 
 interface ViewProps {
   agents: AiAgent[];
+  serverNow: number;
   onCreate: (agent: {
     name: string;
     role: AiRole;
@@ -63,23 +64,29 @@ const stateLabels: Record<AgentState, string> = {
 };
 
 let currentTime: number | null = null;
-const subscribeSeconds = (onChange: () => void) => {
-  currentTime = Date.now();
-  const id = setInterval(() => {
-    currentTime = Date.now();
-    onChange();
-  }, 1000);
-  return () => {
-    clearInterval(id);
-  };
-};
 // サーバーとブラウザで時刻がずれると hydration 不一致になるので、今の時刻はブラウザでだけ読む
-const useNow = () =>
-  useSyncExternalStore(
-    subscribeSeconds,
+// 期限は backend が DB の時刻で決めるので、管理者の PC の時計のずれを読み込んだときのサーバーの時刻で直す
+const useNow = (serverNow: number) => {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const skew = serverNow - Date.now();
+      currentTime = Date.now() + skew;
+      const id = setInterval(() => {
+        currentTime = Date.now() + skew;
+        onChange();
+      }, 1000);
+      return () => {
+        clearInterval(id);
+      };
+    },
+    [serverNow],
+  );
+  return useSyncExternalStore(
+    subscribe,
     () => currentTime,
     () => null,
   );
+};
 
 // select の矢印はブラウザが枠の端に描き、padding で内側へ寄せられない
 const Picker = ({ children }: { children: ReactNode }) => (
@@ -554,10 +561,17 @@ type Opened =
   | { kind: "revoke"; agent: AiAgent }
   | { kind: "delete"; agent: AiAgent };
 
-export const AiAgentsView = ({ agents, onCreate, onReissue, onRevoke, onDelete }: ViewProps) => {
+export const AiAgentsView = ({
+  agents,
+  serverNow,
+  onCreate,
+  onReissue,
+  onRevoke,
+  onDelete,
+}: ViewProps) => {
   const router = useRouter();
   const [opened, setOpened] = useState<Opened>();
-  const now = useNow();
+  const now = useNow(serverNow);
   // 閉じる動きの後に onClose が届くので、その間に開いたトークンのモーダルを消さない
   const closeOf = (target: Opened) => () => {
     setOpened((current) => (current === target ? undefined : current));

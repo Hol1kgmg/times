@@ -19,7 +19,7 @@ const json = (method: string, body: unknown) => ({
 
 export const listAiAgents = createServerFn({ method: "GET" }).handler(async () => {
   const res = unwrapBackend(await backendFetch("/ai-agents", {}, { token: requireAdminToken() }));
-  return aiAgentList.parse(await res.json()).items;
+  return { agents: aiAgentList.parse(await res.json()).items, serverNow: Date.now() };
 });
 
 // 名前の重複だけは直し方が違うので、例外にせず返す
