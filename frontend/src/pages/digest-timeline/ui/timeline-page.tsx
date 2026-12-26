@@ -27,7 +27,6 @@ import { DigestPost } from "#/shared/ui/digest-post";
 import { searchIcon } from "#/shared/ui/icons/search";
 import { LineIcon } from "#/shared/ui/icons/line-icon";
 import { toast } from "#/shared/ui/toast";
-import { useSearchArticlesTool } from "../model/search-articles-tool";
 import {
   appendNewer,
   noticeMessage,
@@ -37,6 +36,7 @@ import {
   startTimeline,
 } from "../model/timeline";
 import type { Timeline, TitleHit } from "../model/timeline";
+import { useTimelineTools } from "../model/timeline-tools";
 import { TimelineSearch } from "./timeline-search";
 import styles from "./timeline-page.module.css";
 
@@ -149,7 +149,14 @@ export const TimelineView = ({ first, date, admin }: ViewProps) => {
   const picked = useRef<TitleHit>(undefined);
   const searched = useRef<TitleHit>(undefined);
   const unopened = useRef<TitleHit>(undefined);
-  useSearchArticlesTool(digests);
+  // 画面内検索を開いていないので picked・searched・unopened に入れない。入れると到達率 (specs/027) が 1 を超えうる
+  const show = useCallback((hit: TitleHit) => {
+    flushSync(() => {
+      setSearching(false);
+    });
+    moveTo(hit);
+  }, []);
+  useTimelineTools(digests, show);
 
   const posts = useMemo(
     () =>

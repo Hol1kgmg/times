@@ -92,7 +92,7 @@ test("登録画面の WebMCP の add_articles で URL を入れ、update_article
   await context.close();
 });
 
-test("タイムラインの WebMCP の search_articles で語を並べて呼ぶと、どれかの語をタイトルに含む読み込み済みの記事が返る", async ({
+test("タイムラインの WebMCP の search_articles で語を並べて呼ぶと、どれかの語をタイトルに含む読み込み済みの記事が返り、同じ記事を read_digests で読めて、show_article でその行にフォーカスが移る", async ({
   browser,
 }) => {
   const context = await browser.newContext({ storageState: await loggedInState(browser) });
@@ -129,7 +129,12 @@ test("タイムラインの WebMCP の search_articles で語を並べて呼ぶ�
     await page.webmcp.callTool("search_articles", { keywords: ["どこにもない語", String(run)] }),
   );
 
-  expect(JSON.parse(found.content[0].text)).toStrictEqual({
+  const searched = z
+    .object({ articles: z.tuple([z.object({ id: z.string() }).loose()]) })
+    .loose()
+    .parse(JSON.parse(found.content[0].text));
+
+  expect(searched).toStrictEqual({
     articles: [
       {
         // 下書きの ID は保存のときに backend が振り直す
@@ -138,10 +143,24 @@ test("タイムラインの WebMCP の search_articles で語を並べて呼ぶ�
         url: `https://e2e.example/${run}/search`,
         entryDate: date,
         category: "その他",
+        hot: false,
       },
     ],
     truncated: false,
   });
+
+  const [{ id: foundId }] = searched.articles;
+
+  const read = toolText.parse(await page.webmcp.callTool("read_digests", { from: date, to: date }));
+
+  expect(JSON.parse(read.content[0].text)).toMatchObject({
+    digests: [{ entryDate: date, articles: [{ id: foundId, repost: false, children: [] }] }],
+    next: null,
+  });
+
+  await page.webmcp.callTool("show_article", { id: foundId, entryDate: date });
+
+  await expect(page.getByRole("link", { name: `探される記事 ${run}` })).toBeFocused();
 
   await context.close();
 });
