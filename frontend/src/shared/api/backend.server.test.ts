@@ -23,6 +23,7 @@ describe(backendFetch, () => {
   it("fails as an expired session on 401 unauthorized with a token", async () => {
     const fetch = stubFetch(problem(401, "/problems/unauthorized"));
     const result = await backendFetch("/auth/sessions/current", {}, { token });
+
     expect(Result.unwrapError(result)).toBeInstanceOf(SessionExpiredError);
     expect(new Headers(fetch.mock.calls[0]?.[1].headers).get("authorization")).toBe("Bearer t");
   });
@@ -30,12 +31,14 @@ describe(backendFetch, () => {
   it("does not treat 401 without a token as an expired session", async () => {
     stubFetch(problem(401, "/problems/unauthorized"));
     const result = await backendFetch("/auth/sessions/current");
+
     expect(Result.unwrapError(result)).toBeInstanceOf(BackendProblemError);
   });
 
   it("does not treat a rejected backend token as an expired session", async () => {
     stubFetch(problem(401, "/problems/invalid-backend-token"));
     const result = await backendFetch("/auth/sessions/current", {}, { token });
+
     expect(Result.unwrapError(result)).toBeInstanceOf(BackendProblemError);
   });
 
@@ -44,6 +47,7 @@ describe(backendFetch, () => {
       problem(400, "/problems/url-already-registered", { duplicateUrls: ["https://a.example"] }),
     );
     const result = await backendFetch("/digests", { method: "POST" }, { token });
+
     expect(Result.unwrapError(result)).toMatchObject({
       status: 400,
       problem: { duplicateUrls: ["https://a.example"] },

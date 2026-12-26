@@ -30,6 +30,7 @@ describe(findArticles, () => {
     const digests = [
       posted(1, [parent(1, "OAuth 入門"), parent(2, "認証の基本"), parent(3, "料理")]),
     ];
+
     expect(urls(findArticles(digests, { keywords: ["oauth", "認証"] }))).toStrictEqual([
       "https://example.com/1",
       "https://example.com/2",
@@ -41,6 +42,7 @@ describe(findArticles, () => {
       posted(2, [parent(1, "React tips")]),
       posted(1, [parent(2, "React hooks tips")]),
     ];
+
     expect(findArticles(digests, { keywords: ["react", "hooks"], limit: 1 })).toStrictEqual({
       articles: [expect.objectContaining({ url: "https://example.com/2" })],
       truncated: true,
@@ -49,6 +51,7 @@ describe(findArticles, () => {
 
   it("returns children of a concealed parent but not the parent", () => {
     const concealed = { ...parent(1, ""), concealed: true, children: [child(2, "React tips")] };
+
     expect(urls(findArticles([posted(1, [concealed])], { keywords: ["react"] }))).toStrictEqual([
       "https://example.com/2",
     ]);
@@ -67,6 +70,7 @@ describe(findArticles, () => {
       ]),
       posted(1, [parent(1, "React tips")]),
     ];
+
     expect(findArticles(digests, { keywords: ["react"] }).articles).toStrictEqual([
       expect.objectContaining({ url: "https://example.com/2", entryDate: "2026-10-02" }),
       expect.objectContaining({ url: "https://example.com/1", entryDate: "2026-10-01" }),
@@ -75,6 +79,7 @@ describe(findArticles, () => {
 
   it("does not return a repost whose first listing is outside the digests the viewer can read", () => {
     const repost = { ...parent(1, "React tips"), repost: true, listed: false };
+
     expect(findArticles([posted(2, [repost])], { keywords: ["react"] }).articles).toStrictEqual([]);
   });
 });

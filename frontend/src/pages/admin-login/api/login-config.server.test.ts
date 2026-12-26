@@ -12,6 +12,7 @@ describe(loginConfig, () => {
     } catch (error) {
       err = error;
     }
+
     expect(isNotFound(err)).toBeTruthy();
   });
 });

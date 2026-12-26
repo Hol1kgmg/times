@@ -10,6 +10,7 @@ describe(parseLinkPreview, () => {
       <meta content="og &amp; &quot;quoted&quot;" property="og:description">
       <meta property='og:image' content='/img/a.png'>
     </head></html>`;
+
     expect(parseLinkPreview(html, page)).toStrictEqual({
       title: null,
       altTitle: null,
@@ -20,6 +21,7 @@ describe(parseLinkPreview, () => {
 
   it("falls back to description and drops non-http images", () => {
     const html = `<meta name="Description" content="plain"><meta property="og:image" content="data:image/png;base64,AAAA">`;
+
     expect(parseLinkPreview(html, page)).toStrictEqual({
       title: null,
       altTitle: null,
@@ -30,17 +32,20 @@ describe(parseLinkPreview, () => {
 
   it("prefers og:title and falls back to the title element", () => {
     const withOg = `<title>doc</title><meta property="og:title" content="og">`;
+
     expect(parseLinkPreview(withOg, page)?.title).toBe("og");
     expect(parseLinkPreview(`<title> a &amp; b </title>`, page)?.title).toBe("a & b");
   });
 
   it("decodes numeric character references in the title", () => {
     const html = `<meta property="og:title" content="stin&#x27;s Blog &#38; &#x110000;">`;
+
     expect(parseLinkPreview(html, page)?.title).toBe("stin's Blog & &#x110000;");
   });
 
   it("decodes named references common in titles and keeps unknown ones as text", () => {
     const html = `<title>MCP &nbsp;|&nbsp; Google &mdash; Docs &unknown;</title>`;
+
     expect(parseLinkPreview(html, page)?.title).toBe(
       "MCP \u00A0|\u00A0 Google \u2014 Docs &unknown;",
     );
@@ -49,11 +54,13 @@ describe(parseLinkPreview, () => {
   it("offers the page title without the trailing site name when it differs from og:title", () => {
     const html = `<title>キーボード Advent Calendar 2026 - Adventar</title>
       <meta property="og:title" content="キーボード"><meta property="og:site_name" content="Adventar">`;
+
     expect(parseLinkPreview(html, page)?.altTitle).toBe("キーボード Advent Calendar 2026");
   });
 
   it("offers no alternative when the page title is og:title plus the site name", () => {
     const site = `<meta property="og:title" content="記事名"><meta property="og:site_name" content="サイト名">`;
+
     expect(parseLinkPreview(`<title>記事名 - サイト名</title>${site}`, page)?.altTitle).toBeNull();
     expect(
       parseLinkPreview(`<title> 記事名  |サイト名 </title>${site}`, page)?.altTitle,
@@ -63,6 +70,7 @@ describe(parseLinkPreview, () => {
 
   it("offers no alternative when the page title is only the site name", () => {
     const html = `<title>サイト名</title><meta property="og:title" content="記事名"><meta property="og:site_name" content="サイト名">`;
+
     expect(parseLinkPreview(html, page)?.altTitle).toBeNull();
   });
 
@@ -72,6 +80,7 @@ describe(parseLinkPreview, () => {
 
   it("compares the page title as is when no site name is declared", () => {
     const html = `<title>記事名 - サイト名</title><meta property="og:title" content="記事名">`;
+
     expect(parseLinkPreview(html, page)?.altTitle).toBe("記事名 - サイト名");
   });
 

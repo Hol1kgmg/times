@@ -49,6 +49,7 @@ test("公開済みの記事を親、新しい記事を子にして別の日に�
   await expect(page.getByRole("listitem").filter({ hasText: original }).first()).toContainText(
     "再掲載にしました",
   );
+
   await publish.click();
   await page.waitForURL((url) => url.pathname === "/");
 
@@ -56,10 +57,14 @@ test("公開済みの記事を親、新しい記事を子にして別の日に�
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "プレビュー" }).click();
   const dialog = page.getByRole("dialog");
+
   await expect(dialog.getByRole("link")).toHaveText([original, followUp]);
+
   const parent = dialog.getByRole("listitem").filter({ hasText: original }).first();
+
   await expect(parent).toContainText("再掲載");
   await expect(parent.getByRole("list")).toContainText(followUp);
+
   await context.close();
 });
 
@@ -102,9 +107,11 @@ const repostChildElsewhere = async (page: Page, offset: number) => {
   await page.getByRole("button", { name: "登録方法を選ぶ" }).click();
   await page.getByRole("menuitemradio", { name: "公開して登録" }).click();
   await publish.click();
+
   await expect(page.getByRole("listitem").filter({ hasText: child }).first()).toContainText(
     "再掲載にしました",
   );
+
   await publish.click();
   await page.waitForURL((url) => url.pathname === "/");
   return { first, repost, parent, child };
@@ -121,10 +128,14 @@ test("公開済みの子の記事だけを別の日に再掲載すると、そ�
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "プレビュー" }).click();
   const dialog = page.getByRole("dialog");
+
   await expect(dialog.getByRole("link")).toHaveText([parent, child]);
+
   const row = dialog.getByRole("listitem").filter({ hasText: parent }).first();
+
   await expect(row).toContainText("再掲載");
   await expect(row.getByRole("list")).toContainText(child);
+
   await context.close();
 });
 
@@ -147,8 +158,10 @@ test("子がほかの日に載っている親を元の日から外して保存�
   await save.click();
   // 自動では保存し直さないので、戻した行を見せたまま同じ画面に留まる
   const hidden = page.getByRole("listitem").filter({ hasText: parent }).first();
+
   await expect(hidden).toContainText("この記事は隠してます");
   await expect(hidden.getByRole("button", { name: "表示に戻す" })).toBeVisible();
+
   await save.click();
   await page.waitForURL((url) => url.pathname === "/admin/digests");
 
@@ -156,8 +169,10 @@ test("子がほかの日に載っている親を元の日から外して保存�
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "プレビュー" }).click();
   const dialog = page.getByRole("dialog");
+
   await expect(dialog.getByRole("link")).toHaveText([child]);
   await expect(dialog).toContainText("非公開記事");
+
   await context.close();
 });
 
@@ -192,7 +207,9 @@ test("公開した記事を別の日の登録画面でタイトルから探し�
   await picker.getByRole("searchbox", { name: "タイトルか URL" }).fill(title);
   await picker.getByRole("button", { name: "検索" }).click();
   await picker.getByRole("option", { name: title }).click();
+
   await expect(picker).toBeHidden();
+
   await page.getByRole("button", { name: "登録方法を選ぶ" }).click();
   await page.getByRole("menuitemradio", { name: "公開して登録" }).click();
   await publish.click();
@@ -202,10 +219,12 @@ test("公開した記事を別の日の登録画面でタイトルから探し�
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "プレビュー" }).click();
   const dialog = page.getByRole("dialog");
+
   await expect(dialog.getByRole("link")).toHaveText([title]);
   await expect(dialog.getByRole("listitem").filter({ hasText: title }).first()).toContainText(
     "再掲載",
   );
+
   await context.close();
 });
 
@@ -243,6 +262,7 @@ test("公開した記事を別の日に新しい記事の親として紐付け�
   await picker.getByRole("searchbox", { name: "タイトルか URL" }).fill(parent);
   await picker.getByRole("button", { name: "検索" }).click();
   await picker.getByRole("option", { name: parent }).click();
+
   await expect(picker).toBeHidden();
   // 紐付けで子の行に作り直されても、ピッカーを閉じた後にその行のメニューへフォーカスが移ること
   await expect(
@@ -252,6 +272,7 @@ test("公開した記事を別の日に新しい記事の親として紐付け�
       .last()
       .getByRole("button", { name: "メニュー" }),
   ).toBeFocused();
+
   await page.getByRole("button", { name: "登録方法を選ぶ" }).click();
   await page.getByRole("menuitemradio", { name: "公開して登録" }).click();
   await publish.click();
@@ -260,10 +281,14 @@ test("公開した記事を別の日に新しい記事の親として紐付け�
   await page.goto(`/admin/digests/${linked}/edit`);
   await page.waitForLoadState("networkidle");
   const row = page.getByRole("listitem").filter({ hasText: parent }).first();
+
   await expect(row.getByRole("list")).toContainText(child);
+
   // 親を載せていないので、載せる操作が出る
   await row.getByRole("button", { name: "メニュー" }).first().click();
+
   await expect(page.getByRole("menuitem", { name: "親も掲載する" })).toBeVisible();
+
   await context.close();
 });
 
@@ -310,9 +335,11 @@ test("HOT の親を載せた日より後の日に、その親を再掲載して 
   await page.getByRole("button", { name: "登録方法を選ぶ" }).click();
   await page.getByRole("menuitemradio", { name: "公開して登録" }).click();
   await publish.click();
+
   await expect(page.getByRole("listitem").filter({ hasText: parent }).first()).toContainText(
     "再掲載にしました",
   );
+
   await publish.click();
   await page.waitForURL((url) => url.pathname === "/");
 
@@ -325,12 +352,14 @@ test("HOT の親を載せた日より後の日に、その親を再掲載して 
   await page.goto(`/admin/digests/${original}/edit`);
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "プレビュー" }).click();
+
   await expect(dialog.getByRole("link")).toHaveText([parent]);
   await expect(hot).toHaveCount(0);
 
   await page.goto(`/admin/digests/${earlier}/edit`);
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "プレビュー" }).click();
+
   // 親の行は子の行を中に含むので、HOT の印は 1 つだけで子のいちばん内側の行にあることを見る
   await expect(hot).toHaveCount(1);
   await expect(
@@ -346,7 +375,9 @@ test("HOT の親を載せた日より後の日に、その親を再掲載して 
   await page.getByLabel("タイトルか URL").fill(parent);
   await page.getByRole("button", { name: "検索" }).click();
   const row = page.getByRole("listitem").filter({ hasText: parent });
+
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("HOT 0 回");
+
   await context.close();
 });

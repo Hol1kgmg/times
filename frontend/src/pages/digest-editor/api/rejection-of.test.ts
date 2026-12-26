@@ -20,6 +20,7 @@ describe(rejectionOf, () => {
       duplicateUrls: ["https://a.example", "https://b.example"],
       repostable,
     });
+
     expect(rejectionOf(err)).toStrictEqual({
       reason: "url-already-registered",
       duplicateUrls: ["https://a.example", "https://b.example"],
@@ -29,6 +30,7 @@ describe(rejectionOf, () => {
 
   it("returns the reposts that have nothing to point to so the page can mark those cards", () => {
     const err = failed("/problems/repost-unavailable", { duplicateUrls: ["https://a.example"] });
+
     expect(rejectionOf(err)).toStrictEqual({
       reason: "repost-unavailable",
       duplicateUrls: ["https://a.example"],

@@ -55,6 +55,7 @@ test("親と子を公開した日と下書きの日を登録すると、未ロ�
 
   const indexRes = await request.get(`${backend}/digests/index`);
   const got = index.parse(await indexRes.json());
+
   expect(got.digests.find((d) => d.entryDate === published)?.articleCount).toBe(2);
   expect(got.digests.map((d) => d.entryDate)).not.toContain(draft);
   // 並列のほかの spec が間に新しい日を公開すると since がずれるので、そろうまで読み直す

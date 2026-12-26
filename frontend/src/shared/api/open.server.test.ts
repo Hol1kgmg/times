@@ -62,6 +62,7 @@ const sentEvent = (fetch: ReturnType<typeof vi.fn<typeof globalThis.fetch>>) =>
 
 describe("閲覧・記事を開いた・AI に解説を頼んだ記録の受付", () => {
   let fetch: ReturnType<typeof vi.fn<typeof globalThis.fetch>>;
+
   beforeEach(() => {
     fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(null));
     vi.stubGlobal("fetch", fetch);
@@ -71,59 +72,69 @@ describe("閲覧・記事を開いた・AI に解説を頼んだ記録の受付"
 
   it("rejects a body whose entryDate is not a date without forwarding it", async () => {
     const res = await open({ ...valid, entryDate: "11/09" });
+
     expect(res.status).toBe(400);
     expect(fetch).not.toHaveBeenCalled();
   });
 
   it("rejects a clientId that is not a UUID", async () => {
     const res = await open({ ...valid, clientId: "x".repeat(36) });
+
     expect(res.status).toBe(400);
     expect(fetch).not.toHaveBeenCalled();
   });
 
   it("rejects an event name outside article_click, ask_ai and page_view", async () => {
     const res = await open({ ...pageView, event: "scroll" });
+
     expect(res.status).toBe(400);
     expect(fetch).not.toHaveBeenCalled();
   });
 
   it("rejects a body larger than 4 KB in UTF-8 even when it has fewer than 4096 characters", async () => {
     const res = await open({ ...pageView, title: "あ".repeat(1500) });
+
     expect(res.status).toBe(400);
     expect(fetch).not.toHaveBeenCalled();
   });
 
   it("rejects a page_location on another origin", async () => {
     const res = await open({ ...pageView, location: "https://evil.example/spam" });
+
     expect(res.status).toBe(400);
     expect(fetch).not.toHaveBeenCalled();
   });
 
   it("rejects an ask_ai whose service is outside the listed AI services and other", async () => {
     const res = await open({ ...askAi, service: "gemini" });
+
     expect(res.status).toBe(400);
     expect(fetch).not.toHaveBeenCalled();
   });
 
   it("forwards the chosen AI service of ask_ai as ai_service", async () => {
     await open(askAi);
+
     expect(sentEvent(fetch).events[0].params.ai_service).toBe("other");
   });
 
   it("rejects an ask_ai placed on /ask, which has no AI icon", async () => {
     const res = await open({ ...askAi, placement: "ask" });
+
     expect(res.status).toBe(400);
     expect(fetch).not.toHaveBeenCalled();
   });
 
   it("rejects a recommended count on a question that did not get an answer", async () => {
     const res = await open({ ...answered, outcome: "stopped", away: undefined });
+
     expect(res.status).toBe(400);
     expect(fetch).not.toHaveBeenCalled();
   });
 
   it("forwards how an ask ended without anything the reader typed", async () => {
     await open(answered);
+
     expect(sentEvent(fetch).events[0].params).toStrictEqual({
       outcome: "answered",
       duration_band: "5to15s",
@@ -135,27 +146,32 @@ describe("閲覧・記事を開いた・AI に解説を頼んだ記録の受付"
 
   it("drops a request from a bot user agent", async () => {
     const res = await open(valid, "Mozilla/5.0 HeadlessChrome/130.0");
+
     expect(res.status).toBe(204);
     expect(fetch).not.toHaveBeenCalled();
   });
 
   it("forwards the browser's anonymous id as the GA4 client id", async () => {
     await open(valid);
+
     expect(sentEvent(fetch).client_id).toBe(clientId);
   });
 
   it("classifies a mobile user agent as mobile", async () => {
     await open(valid, MOBILE);
+
     expect(sentEvent(fetch).device.category).toBe("mobile");
   });
 
   it("cuts article_url to the 100 characters GA4 accepts", async () => {
     await open({ ...valid, url: `https://example.com/${"a".repeat(200)}` });
+
     expect(sentEvent(fetch).events[0].params.article_url).toHaveLength(100);
   });
 
   it("drops the query string and fragment from page_location", async () => {
     await open(pageView);
+
     expect(sentEvent(fetch).events[0].params.page_location).toBe("https://z-times.dev/timeline");
   });
 });

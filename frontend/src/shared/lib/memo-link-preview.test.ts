@@ -12,11 +12,13 @@ describe(memoLinkPreview, () => {
 
   it("returns the same promise for the same url so use() does not suspend again", () => {
     const load = memoLinkPreview(async () => await Promise.resolve(preview));
+
     expect(load("https://a.example")).toBe(load("https://a.example"));
   });
 
   it("resolves to no preview when the fetch fails", async () => {
     const load = memoLinkPreview(async () => await Promise.reject(new Error("boom")));
+
     await expect(load("https://a.example")).resolves.toBeNull();
   });
 
@@ -25,8 +27,11 @@ describe(memoLinkPreview, () => {
     const load = memoLinkPreview(async () => await Promise.resolve(null));
     const failed = load("https://a.example");
     await failed;
+
     expect(load("https://a.example")).toBe(failed);
+
     vi.advanceTimersByTime(3_600_000);
+
     expect(load("https://a.example")).not.toBe(failed);
   });
 
@@ -38,6 +43,7 @@ describe(memoLinkPreview, () => {
     const expired = load("https://a.example");
     await expired;
     vi.advanceTimersByTime(60_000);
+
     expect(load("https://a.example")).not.toBe(expired);
   });
 });

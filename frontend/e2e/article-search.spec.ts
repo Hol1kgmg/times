@@ -30,7 +30,9 @@ test("公開して登録した記事をタイトルの一部で検索すると 1
   await page.getByLabel("タイトルか URL").fill(String(run));
   await page.getByRole("button", { name: "検索" }).click();
   const rows = page.getByRole("listitem").filter({ hasText: title });
+
   await expect(rows).toHaveCount(1);
+
   await rows.getByRole("button", { name: `${title} の操作` }).click();
   await page.getByRole("menuitem", { name: "掲載履歴を見る" }).click();
   await page

@@ -23,10 +23,12 @@ describe(DateField, () => {
 
     await user.click(screen.getByRole("spinbutton", { name: /^日/u }));
     await user.keyboard("{Backspace}");
+
     expect(value).toBeEmptyDOMElement();
     expect(field).toHaveTextContent("2026/01/日");
 
     await user.keyboard("05");
+
     expect(value).toHaveTextContent("2026-01-05");
   });
 });

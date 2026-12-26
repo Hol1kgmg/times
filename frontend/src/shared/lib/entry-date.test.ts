@@ -7,6 +7,7 @@ describe("entry date formats", () => {
     // 日本では既に 2026 年の元日
     vi.setSystemTime(new Date("2025-12-31T16:00:00Z"));
   });
+
   afterEach(() => {
     vi.useRealTimers();
   });

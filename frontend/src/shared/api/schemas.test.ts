@@ -21,6 +21,7 @@ describe("schemas", () => {
       url: "https://x.example",
       children: [],
     };
+
     expect(article.safeParse({ ...base, category: "その他" }).success).toBeTruthy();
     expect(article.safeParse({ ...base, category: "未知" }).success).toBeFalsy();
     // ホットトピックはカテゴリではなく hot で表す (specs/004)
@@ -39,12 +40,14 @@ describe("schemas", () => {
       originalStatus: "private",
       children: [],
     };
+
     expect(article.parse({ ...base, concealed: true }).concealed).toBeTruthy();
     expect(article.safeParse(base).success).toBeFalsy();
   });
 
   it("accepts only http(s) URLs for a new article", () => {
     const base = { category: "その他", title: "t", children: [] };
+
     expect(newArticle.safeParse({ ...base, url: "https://x.example/a" }).success).toBeTruthy();
     expect(newArticle.safeParse({ ...base, url: "http://x.example/a" }).success).toBeTruthy();
     // eslint-disable-next-line no-script-url -- 弾く対象の文字列そのもの
@@ -59,6 +62,7 @@ describe("schemas", () => {
       url: "https://x.example/a",
       children: [],
     });
+
     expect(parsed.title).toBe("なぜ");
   });
 
@@ -67,6 +71,7 @@ describe("schemas", () => {
       entryDate: "2026-10-17",
       articles: [{ category: "その他", title: "t", url: "https://x.example", children: [] }],
     };
+
     expect(digestUpdate.safeParse(base).success).toBeTruthy();
     expect(digestUpdate.safeParse({ ...base, status: "private" }).success).toBeTruthy();
     expect(digestUpdate.safeParse({ ...base, status: "draft" }).success).toBeFalsy();

@@ -17,12 +17,14 @@ describe(agentState, () => {
 
   it("is logged in until the chosen hours after login, then ends", () => {
     const agent = { ...base, loggedInAt };
+
     expect(agentState(agent, at("2026-12-22T11:04:59+09:00")).state).toBe("active");
     expect(agentState(agent, at("2026-12-22T11:05:00+09:00")).state).toBe("ended");
   });
 
   it("ends on logout and shows revoked first, even within the deadline", () => {
     const now = at(loggedInAt);
+
     expect(agentState({ ...base, loggedInAt, loggedOut: true }, now).state).toBe("ended");
     expect(agentState({ ...base, loggedInAt, revoked: true }, now).state).toBe("revoked");
   });

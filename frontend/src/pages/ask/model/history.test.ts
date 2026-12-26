@@ -25,6 +25,7 @@ describe("履歴", () => {
       "壊れた",
       exchange(3),
     ]);
+
     expect(history.map((x) => x.question)).toStrictEqual(["悩み 1", "悩み 3"]);
   });
 
@@ -32,22 +33,26 @@ describe("履歴", () => {
     const history = parseHistory(
       Array.from({ length: HISTORY_MAX + 5 }, (_, i) => exchange(i + 1)),
     );
+
     expect(history).toHaveLength(HISTORY_MAX);
     expect(history[0]?.question).toBe("悩み 6");
   });
 
   it("同じ ID のやりとりが重なって残っていたら、後に残った方だけを読む", () => {
     const history = parseHistory([exchange(1), exchange(2), { ...exchange(1), question: "後" }]);
+
     expect(history.map((x) => x.question)).toStrictEqual(["悩み 2", "後"]);
   });
 
   it("いっぱいで古いものを消さない設定なら、新しいやりとりを残さず既存も変えない", () => {
     const history = full();
+
     expect(addExchange(history, next, false)).toStrictEqual({ history, saved: false });
   });
 
   it("いっぱいで古いものを消す設定なら、いちばん古い 1 件と入れ替える", () => {
     const { history, saved } = addExchange(full(), next, true);
+
     expect(saved).toBeTruthy();
     expect(history).toHaveLength(HISTORY_MAX);
     expect(history[0]?.question).toBe("悩み 2");
@@ -60,6 +65,7 @@ describe("履歴", () => {
       ...parseHistory([exchange(3), exchange(1)]).map((x) => ({ ...x, saved: true })),
       { ...next, saved: false },
     ];
+
     expect(withStored(stored, onScreen).map((x) => x.question)).toStrictEqual([
       "悩み 1",
       "悩み 2",
@@ -99,6 +105,7 @@ describe("履歴", () => {
       },
     ]);
     const resolved = resolvePicks(stored?.picks ?? [], digests);
+
     expect(resolved.map((p) => [p.reason, p.article?.title])).toStrictEqual([
       ["前の掲載", undefined],
       ["今の掲載", "React tips"],

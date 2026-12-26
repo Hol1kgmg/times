@@ -42,6 +42,7 @@ describe(digestMarkdown, () => {
         children: [{ id: id(), hot: true, title: "a1", url: "https://x.example/a1" }],
       },
     ]);
+
     expect(digestMarkdown(digest)).toBe(
       [
         "ホットトピック",
@@ -66,6 +67,7 @@ describe(digestMarkdown, () => {
       },
       { category: "IT系", repost: true, title: "b", url: "https://x.example/b", children: [] },
     ]);
+
     expect(digestMarkdown(digest)).toBe(
       [
         "ホットトピック",
@@ -87,6 +89,7 @@ describe(digestMarkdown, () => {
         children: [{ id: id(), hot: false, title: "a1", url: "https://x.example/a1" }],
       },
     ]);
+
     expect(digestMarkdown(digest)).toBe(
       ["IT系", "- 非公開記事", "  - [a1](https://x.example/a1)"].join("\n"),
     );
@@ -97,6 +100,7 @@ describe(digestMarkdown, () => {
       { category: "その他", title: "[PR] x", url: "https://x.example/a", children: [] },
     ]);
     const blank = { ...digest.articles[0], title: " " };
+
     expect(digestMarkdown(digest)).toBe("その他\n- [\\[PR\\] x](https://x.example/a)");
     expect(digestMarkdown({ ...digest, articles: [blank] })).toBe("その他\n- https://x.example/a");
   });

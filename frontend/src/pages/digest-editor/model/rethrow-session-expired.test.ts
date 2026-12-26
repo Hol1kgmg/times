@@ -12,6 +12,7 @@ describe(rethrowSessionExpired, () => {
     } catch (error) {
       thrown = error;
     }
+
     expect(thrown).toBe(expired);
   });
 

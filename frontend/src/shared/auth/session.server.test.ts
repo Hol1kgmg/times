@@ -30,18 +30,21 @@ describe(requireAdminToken, () => {
     } catch (error) {
       err = error;
     }
+
     expect(isNotFound(err)).toBeTruthy();
     expect(isNotFound(err) && err.data).toStrictEqual({ reason: SESSION_EXPIRED });
   });
 
   it("returns the token from the cookie", () => {
     req.cookies.set("times_admin", "tok");
+
     expect(requireAdminToken()).toBe("tok");
   });
 
   it("does not read the session cookie again in the request that cleared it", () => {
     req.cookies.set("times_admin", "tok");
     clearAdminToken();
+
     expect(readAdminToken()).toBeUndefined();
   });
 });

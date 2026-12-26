@@ -9,6 +9,7 @@ describe(Toaster, () => {
       toast.error("保存できませんでした");
       toast.error("保存できませんでした");
     });
+
     expect(screen.getAllByText("保存できませんでした")).toHaveLength(1);
   });
 });

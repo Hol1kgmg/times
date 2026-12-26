@@ -42,11 +42,13 @@ describe(ask, () => {
   it("says nothing was found without asking for picks when the search finds no article", async () => {
     const { session, prompts } = sessionAnswering({ keywords: ["献立"] });
     const answer = await ask(session, "今日の夕飯", digests, signal);
+
     expect({ answer, prompts: prompts.length }).toStrictEqual({ answer: [], prompts: 1 });
   });
 
   it("says nothing was found when every keyword is blank", async () => {
     const { session } = sessionAnswering({ keywords: [" "] });
+
     await expect(ask(session, "React", digests, signal)).resolves.toStrictEqual([]);
   });
 
@@ -57,6 +59,7 @@ describe(ask, () => {
     }));
     const { session } = sessionAnswering({ keywords: ["react"] }, { picks });
     const answer = await ask(session, "React", digests, signal);
+
     expect(answer.map((r) => r.article.url)).toStrictEqual(
       [1, 2, 3, 4, 5].map((n) => `https://example.com/${n}`),
     );

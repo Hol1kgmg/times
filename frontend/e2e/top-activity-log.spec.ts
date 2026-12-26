@@ -25,6 +25,8 @@ test("公開した日は、トップの活動ログでその日のマスに記�
   // 活動ログは今日をブラウザの時計で決めるので、公開した日を今日にして右端の列に入れる
   await page.clock.setFixedTime(new Date(`${date}T12:00:00+09:00`));
   await page.goto("/");
+
   await expect(page.locator(`[data-key="${date}"]`)).toHaveAttribute("aria-label", /^\S+ 1 件/u);
+
   await context.close();
 });

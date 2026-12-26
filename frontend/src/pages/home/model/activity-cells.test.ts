@@ -20,6 +20,7 @@ const cellOn = (cells: ReturnType<typeof activityCells>["cells"], date: string) 
 describe(activityCells, () => {
   it("ends the last column at today and starts N-1 weeks before this week's Sunday", () => {
     const { cells } = activityCells(index([]), today, 3);
+
     expect(cells.slice(-4).map((c) => c.date)).toStrictEqual([
       "2026-12-13",
       "2026-12-14",
@@ -32,6 +33,7 @@ describe(activityCells, () => {
 
   it("leaves out digests older than the shown weeks", () => {
     const { cells, total } = activityCells(index([["2026-11-28", 5]], "2026-01-01"), today, 3);
+
     expect(cellOn(cells, "2026-11-28")).toBeUndefined();
     expect(total).toStrictEqual({ days: 0, articles: 0 });
   });
@@ -50,6 +52,7 @@ describe(activityCells, () => {
       today,
       1,
     );
+
     expect(cells.map((c) => c.level)).toStrictEqual([1, 2, 3, 4]);
   });
 
@@ -65,6 +68,7 @@ describe(activityCells, () => {
       today,
       1,
     );
+
     expect(cells.map((c) => c.inRange)).toStrictEqual([false, true, true, false]);
     expect(activityCells(index([]), today, 1).cells.some((c) => c.inRange)).toBeFalsy();
   });
@@ -81,6 +85,7 @@ describe(activityCells, () => {
       today,
       1,
     );
+
     expect(total).toStrictEqual({ days: 2, articles: 5 });
   });
 });
@@ -90,6 +95,7 @@ describe(cellLabel, () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-16T03:00:00Z"));
   });
+
   afterEach(() => {
     vi.useRealTimers();
   });

@@ -19,6 +19,7 @@ const topPx = (layers: number) =>
 describe(fitLayers, () => {
   it("stacks the mound up to the bottom edge of the text without rising over it", () => {
     const bottom = (topPx(4) + topPx(5)) / 2;
+
     expect(fitLayers(camera(), CUBE, 8, bottom, HEIGHT)).toBe(4);
   });
 

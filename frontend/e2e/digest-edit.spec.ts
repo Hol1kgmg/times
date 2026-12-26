@@ -72,15 +72,21 @@ test("下書きで登録した Digest を一覧から開き、タイトル・記
   await page.getByRole("button", { name: "下書きで登録" }).click();
   // 下書きはトップに出ないので、登録後は一覧へ移る
   await page.waitForURL((url) => url.pathname === "/admin/digests");
+
   await expect(page.locator(`a[href="/admin/digests/${date}/edit"]`)).toContainText("下書き");
+
   // Digest と記事 3 件
   const before = await idsOnOpen(page, date, other);
+
   expect(before.size).toBe(4);
+
   await page.waitForURL((url) => url.pathname === `/admin/digests/${date}/edit`);
   await page.waitForLoadState("networkidle");
+
   await expect(page.getByRole("group", { name: "日付" })).toHaveText(date.replaceAll("-", "/"));
   await expect(await previewLinks(page)).toHaveText([security, related, other]);
   await expect(hotLinks(page)).toHaveText([other]);
+
   await page.getByRole("dialog").getByRole("button", { name: "閉じる" }).click();
 
   await menuOf(security, "編集");
@@ -92,26 +98,34 @@ test("下書きで登録した Digest を一覧から開き、タイトル・記
   await page.getByRole("menuitemradio", { name: "公開して保存" }).click();
   await page.getByRole("button", { name: "公開して保存" }).click();
   await page.waitForURL((url) => url.pathname === "/admin/digests");
+
   // 保存の成功は遷移先のトーストで伝える
   await expect(page.getByRole("alertdialog", { name: "保存しました" })).toBeVisible();
 
   await expect(page.locator(`a[href="/admin/digests/${moved}/edit"]`)).not.toContainText("下書き");
   await expect(page.locator(`a[href="/admin/digests/${date}/edit"]`)).toHaveCount(0);
+
   // タイトルを直した記事もホットの記事も、日付を動かした Digest も id を保ち、新しい id は振られない
   const after = await idsOnOpen(page, moved, other);
+
   expect(after.size).toBe(3);
   expect([...after].every((id) => before.has(id))).toBe(true);
+
   await page.waitForURL((url) => url.pathname === `/admin/digests/${moved}/edit`);
   await page.waitForLoadState("networkidle");
   // 公開した後のメニューに下書きはない
   await page.getByRole("button", { name: "保存方法を選ぶ" }).click();
+
   await expect(page.getByRole("menu").getByRole("menuitemradio")).toHaveText([
     "公開のまま保存",
     "非公開にして保存",
   ]);
+
   await page.keyboard.press("Escape");
+
   await expect(await previewLinks(page)).toHaveText([fixed, other]);
   await expect(hotLinks(page)).toHaveText([other]);
+
   await context.close();
 });
 
@@ -166,6 +180,7 @@ test("親と子を入れ替えて保存すると、開き直したときに入�
       });
     }
     await page.mouse.up();
+
     await expect(page.locator("[data-dnd-dragging], [data-dnd-dropping]")).toHaveCount(0);
   };
   await dragTo(first, "その他");
@@ -179,6 +194,7 @@ test("親と子を入れ替えて保存すると、開き直したときに入�
   await page.waitForURL((url) => url.pathname === `/admin/digests/${date}/edit`);
   await page.waitForLoadState("networkidle");
   const links = await previewLinks(page);
+
   await expect(links).toHaveText([second, first]);
   await expect(
     page
@@ -188,5 +204,6 @@ test("親と子を入れ替えて保存すると、開き直したときに入�
       .first()
       .getByRole("list"),
   ).toContainText(first);
+
   await context.close();
 });

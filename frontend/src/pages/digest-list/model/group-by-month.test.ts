@@ -14,6 +14,7 @@ describe(groupByMonth, () => {
     const a = at(1, "2026-01-05");
     const b = at(2, "2026-01-02");
     const c = at(3, "2025-12-31");
+
     expect(groupByMonth([a, b, c])).toStrictEqual([
       { year: 2026, months: [{ month: 1, items: [b, a] }] },
       { year: 2025, months: [{ month: 12, items: [c] }] },

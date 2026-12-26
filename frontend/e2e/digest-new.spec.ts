@@ -25,10 +25,12 @@ test("トップを開くと閲覧の記録が送られ、URL を貼って集め�
   await page.goto("/?utm_source=e2e");
   const viewRequest = await viewed;
   const pageView = openBody.parse(viewRequest.postDataJSON());
+
   expect(pageView).toMatchObject({
     clientId: expect.stringMatching(/^[\da-f-]{36}$/u),
     location: new URL("/", page.url()).href,
   });
+
   await page.waitForLoadState("networkidle");
   // 回し直してもぶつからず最新になるよう前回の 2 日後にし (間の日は過去の登録に使う)、ほかの spec の帯 (2023 年まで) からは 1 年前に引き上げる
   const shown = page.getByRole("region", { name: "最新の Digest" }).locator("time");
@@ -55,14 +57,17 @@ test("トップを開くと閲覧の記録が送られ、URL を貼って集め�
   await collect(security);
   await collect(related);
   await collect(other);
+
   await expect(page.getByRole("button", { name: "下書きで登録" })).toBeDisabled();
 
   await dragFirstUnsortedTo("セキュリティ");
   await dragFirstUnsortedTo("セキュリティ");
   await dragFirstUnsortedTo("その他");
+
   await expect(unsorted.getByText("ここにドラッグ")).toBeVisible();
 
   await menuOf(related, "上の記事の関連記事にする");
+
   // メニューを開いたボタンが組み替えで消えても、子になった行のメニューにフォーカスが移ること
   await expect(
     page
@@ -71,14 +76,18 @@ test("トップを開くと閲覧の記録が送られ、URL を貼って集め�
       .last()
       .getByRole("button", { name: "メニュー" }),
   ).toBeFocused();
+
   await menuOf(other, "ホットにする");
+
   await expect(page.getByRole("button", { name: "下書きで登録" })).toBeEnabled();
 
   // 既定の下書きはトップに出ないので、▼ で公開に切り替えてから登録する (specs/006)
   await page.getByRole("button", { name: "登録方法を選ぶ" }).click();
   await page.getByRole("menuitemradio", { name: "公開して登録" }).click();
+
   // 選んだだけでは登録せず、主ボタンが切り替わる
   await expect(page).toHaveURL((url) => url.pathname === newPath);
+
   await page.getByRole("button", { name: "公開して登録" }).click();
   await page.waitForURL((url) => url.pathname === "/");
 
@@ -91,9 +100,12 @@ test("トップを開くと閲覧の記録が送られ、URL を貼って集め�
     timeZone: "UTC",
   });
   const dateLabel = labelOf.format(new Date(date));
+
   await expect(panel.getByText(dateLabel, { exact: true })).toBeVisible();
   await expect(panel.getByRole("heading", { level: 3 })).toHaveText(["セキュリティ", "その他"]);
+
   const links = panel.getByRole("link");
+
   await expect(links).toHaveText([security, related, other]);
   // HOT の吹き出しはリンクの外に置く (specs/015)。ホットにした記事の行にだけ出ること
   await expect(
@@ -102,13 +114,17 @@ test("トップを開くと閲覧の記録が送られ、URL を貼って集め�
       .filter({ has: page.getByRole("img", { name: "HOT" }) })
       .getByRole("link"),
   ).toHaveText([other]);
+
   // 計測のために中継の URL へ差し替えず、コピーで記事の URL が取れること (specs/013)
   const securityUrl = `https://e2e.example/${run}/${encodeURIComponent(security)}`;
+
   await expect(links.first()).toHaveAttribute("href", securityUrl);
+
   const opened = page.waitForRequest(isOpen("article_click"));
   const tab = context.waitForEvent("page");
   await links.first().click();
   const openRequest = await opened;
+
   // 見ただけの記録と押した記録が同じ匿名の読み手として数えられること (specs/014)
   expect(openRequest.postDataJSON()).toEqual({
     event: "article_click",
@@ -118,6 +134,7 @@ test("トップを開くと閲覧の記録が送られ、URL を貼って集め�
     entryDate: date,
     placement: "top",
   });
+
   const articleTab = await tab;
   await articleTab.close();
   const feedLinks = async () => {
@@ -125,8 +142,11 @@ test("トップを開くと閲覧の記録が送られ、URL を貼って集め�
     const xml = await res.text();
     return [...xml.matchAll(/\/digest\/(?<date>[\d-]+)<\/link>/gu)].map((m) => m.groups?.date);
   };
+
   expect(await feedLinks()).toContain(date);
+
   const image = await page.request.get(`/feed/images/${date}.png`);
+
   expect(image.headers()["content-type"]).toBe("image/png");
 
   // 最新より前の日付は公開で登録できるが、フィードには載らない (issue #112)
@@ -140,23 +160,30 @@ test("トップを開くと閲覧の記録が送られ、URL を貼って集め�
   await page.getByRole("menuitemradio", { name: "公開して登録" }).click();
   await page.getByRole("button", { name: "公開して登録" }).click();
   await page.waitForURL((url) => url.pathname === "/");
+
   expect(await feedLinks()).not.toContain(past);
 
   await page.getByRole("link", { name: "timeline" }).click();
   await page.waitForURL((url) => url.pathname === "/timeline");
+
   await expect(page.getByRole("region", { name: dateLabel })).toBeInViewport();
+
   const dates = await page
     .locator("main time")
     .evaluateAll((els) => els.map((el) => el.getAttribute("datetime") ?? ""));
+
   expect(dates).toStrictEqual(dates.toSorted((a, b) => a.localeCompare(b)));
   expect(dates.at(-1)).toBe(date);
 
   // 範囲より前の日付は前後だけを読み、指定の日を見せて、新しい側も after の経路で出る (specs/016 FR-005)
   await page.goto(`/timeline?date=${past}`);
+
   await expect(page.getByRole("region", { name: labelOf.format(new Date(past)) })).toBeInViewport();
+
   const around = await page
     .locator("main time")
     .evaluateAll((els) => els.map((el) => el.getAttribute("datetime") ?? ""));
+
   expect(around.some((d) => d > past)).toBeTruthy();
 
   // 範囲の 31 日分は公開の経路 (キャッシュと /digests/recent) で読むので、未ログインでも同じ位置に出る (specs/016)
@@ -165,7 +192,9 @@ test("トップを開くと閲覧の記録が送られ、URL を貼って集め�
   await reader.goto("/");
   await reader.getByRole("link", { name: "timeline" }).click();
   await reader.waitForURL((url) => url.pathname === "/timeline");
+
   await expect(reader.getByRole("region", { name: dateLabel })).toBeInViewport();
+
   await anonymous.close();
 
   // 登録した日を「今日」にして開き直すと、登録済みと伝えて編集へ移れる
