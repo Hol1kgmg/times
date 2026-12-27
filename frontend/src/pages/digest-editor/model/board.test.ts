@@ -83,20 +83,24 @@ describe("集める", () => {
   });
 
   it("drops short share parameters only on the sites that use them for sharing", () => {
-    expect(stripTracking("https://x.com/a/status/1?a=b&s=20")).toBe("https://x.com/a/status/1");
+    expect(stripTracking("https://findy-code.io/a?fr=b")).toBe("https://findy-code.io/a");
     expect(stripTracking("https://example.com/a?s=20&fr=b")).toBe(
       "https://example.com/a?s=20&fr=b",
     );
   });
 
   it("drops share parameters on the www and mobile hosts of those sites too", () => {
-    expect(stripTracking("https://mobile.twitter.com/a/status/1?s=20&t=abc")).toBe(
-      "https://mobile.twitter.com/a/status/1",
+    expect(stripTracking("https://mobile.twitter.com/a?s=20&t=abc")).toBe(
+      "https://mobile.twitter.com/a",
     );
   });
 
-  it("drops every query parameter from an X post but not from other X pages", () => {
-    expect(stripTracking("https://www.x.com/a/status/1?Dk=b")).toBe("https://www.x.com/a/status/1");
+  it("turns every form of an X post URL into the same x.com URL", () => {
+    expect(stripTracking("https://x.com/a/status/1?Dk=b&s=20")).toBe("https://x.com/a/status/1");
+    expect(stripTracking("https://mobile.twitter.com/a/status/1")).toBe("https://x.com/a/status/1");
+  });
+
+  it("keeps the query of X pages other than posts", () => {
     expect(stripTracking("https://x.com/search?q=a&s=20")).toBe("https://x.com/search?q=a");
   });
 

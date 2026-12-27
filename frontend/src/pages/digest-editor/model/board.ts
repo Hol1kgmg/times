@@ -149,10 +149,12 @@ export const stripTracking = (url: string): string => {
   const u = new URL(url);
   const site = u.hostname.replace(/^(?:www|mobile)\./u, "");
   const ofHost = trackingParamsByHost.get(site);
-  const xPost = isXPost(site, u.pathname);
+  // twitter.com と x.com で同じ投稿が別の URL になり、重複を見逃す
+  if (isXPost(site, u.pathname)) {
+    return `https://x.com${u.pathname}`;
+  }
   const kept = [...u.searchParams].filter(
-    ([key]) =>
-      !xPost && !key.startsWith("utm_") && !trackingParams.has(key) && ofHost?.has(key) !== true,
+    ([key]) => !key.startsWith("utm_") && !trackingParams.has(key) && ofHost?.has(key) !== true,
   );
   // URLSearchParams で組み直すと ?a が ?a= になるなど別の URL に変わるので、消すものが無ければ触らない
   if (kept.length === u.searchParams.size) {
