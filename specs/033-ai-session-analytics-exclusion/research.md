@@ -21,5 +21,5 @@
 ## R4: 受付で backend を呼ばずに AI セッションと分かる方法
 
 - **Decision**: BFF が照合に通ったとき (`runGetAiSession` の成功とログインの成功) に、`times_ai_mute=<期限の UNIX 秒>.<HMAC-SHA256 の base64>` を `httpOnly` の Cookie で付ける。期限は 10 分後とセッションの `expiresAt` の早いほう。鍵は Workers の secret `AI_MUTE_KEY` で、空なら印を付けず受付も見ない。`clearAiToken` で一緒に消す。あわせて `aiToken` を backend の `auth.NewToken` の形 (base64url の 43 文字) に絞り、違う形の Cookie では backend を呼ばない。
-- **Rationale**: 偽の値は署名で弾けて backend に届かない (FR-009)。root の `beforeLoad` は画面を移るたびに照合して印を付け直すので、AI の閲覧中は印が切れない。停止されたセッションは最大 10 分で数え直す。鍵は GA4 と共有する `GA_API_SECRET` と分ける。
+- **Rationale**: 偽の値は署名で弾けて backend に届かない (FR-009)。root の `beforeLoad` は画面を移るたびに照合して印を付け直すので、画面を移りながら閲覧している間は印が切れない。同じ画面に 10 分以上とどまると印は切れるが、ログイン後に読み込んだ画面ならブラウザが送らない。ログイン前から開いていたタブだけは漏れるので許容する (spec の Edge Cases)。停止されたセッションは最大 10 分で数え直す。鍵は GA4 と共有する `GA_API_SECRET` と分ける。
 - **Alternatives considered**: 有効なトークンを BFF の Cache API に持つ。偽のトークンは毎回外れて backend に届くので負荷は減らず、生のトークンをキャッシュの鍵に置くことになる。Rate Limiting binding は補助で、照合の回数そのものは減らない。
