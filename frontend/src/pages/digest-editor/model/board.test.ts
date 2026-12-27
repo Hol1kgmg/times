@@ -78,6 +78,17 @@ describe("集める", () => {
     );
   });
 
+  it("drops the share parameter that note adds", () => {
+    expect(stripTracking("https://note.com/a/n/n1?sub_rt=share_b")).toBe("https://note.com/a/n/n1");
+  });
+
+  it("drops short share parameters only on the sites that use them for sharing", () => {
+    expect(stripTracking("https://x.com/a/status/1?a=b&s=20")).toBe("https://x.com/a/status/1");
+    expect(stripTracking("https://example.com/a?s=20&fr=b")).toBe(
+      "https://example.com/a?s=20&fr=b",
+    );
+  });
+
   it("keeps query parameters that point to the article", () => {
     expect(stripTracking("https://www.youtube.com/watch?v=abc&si=xyz")).toBe(
       "https://www.youtube.com/watch?v=abc",
