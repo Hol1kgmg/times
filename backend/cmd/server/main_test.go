@@ -380,6 +380,23 @@ func TestAiSessionAuth(t *testing.T) {
 	}
 }
 
+// 期間の読み出しは期間の両端を必須にし、管理者の session では読めない
+func TestDigestsInRangeRequiresAnalyst(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	admin := func(context.Context, []byte) (db.GetSessionByTokenHashRow, error) {
+		return db.GetSessionByTokenHashRow{UserID: 1, Login: "octocat"}, nil
+	}
+	r, _ := newRouter(newStub(nil), "", admin, agentsByRole)
+	if w := doAs(r, "analyst", "GET", "/digests/range?after=2026-01-01"); w.Code != http.StatusBadRequest {
+		t.Errorf("missing before: got %d (%s)", w.Code, w.Body)
+	} else {
+		problem(t, w)
+	}
+	if w := doAs(r, "admin", "GET", "/digests/range?after=2026-01-01&before=2026-01-10"); w.Code != http.StatusUnauthorized {
+		t.Errorf("admin: got %d (%s)", w.Code, w.Body)
+	}
+}
+
 // 管理者の操作は、どのロールの AI の session でも 401 になる。openapi.yaml に操作を足しても漏れない
 func TestAgentCannotUseAdminOperations(t *testing.T) {
 	gin.SetMode(gin.TestMode)

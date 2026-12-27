@@ -15,6 +15,14 @@ WHERE status = 'published'
   AND (sqlc.narg(since)::date IS NULL OR entry_date >= sqlc.narg(since))
 ORDER BY entry_date DESC LIMIT sqlc.arg(lim);
 
+-- name: ListDigestsInRange :many
+-- 解析のロールは下書き・非公開も読む (specs/034)。管理者の Digest に絞るのは ListPublishedDigests と同じ
+SELECT * FROM digests
+WHERE created_by IN (SELECT id FROM users WHERE lower(login) = lower(sqlc.arg(admin_login)))
+  AND entry_date > sqlc.arg(after)
+  AND entry_date < sqlc.arg(before)
+ORDER BY entry_date DESC, created_at DESC;
+
 -- name: ListAllPublishedDigests :many
 -- 索引は範囲に関係なく全件を出す (specs/016 FR-008)。並びと対象は ListPublishedDigests と同じ
 SELECT * FROM digests

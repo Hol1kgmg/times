@@ -7,7 +7,7 @@ description: 本番環境 (https://z-times.dev) をローカルのヘッドレ�
 
 kitesurf (MCP サーバー `kitesurf`、ツール名は `mcp__kitesurf__*`) で本番を開いて調べる。接続の設定と人が行う操作は docs/agent-mcp.md の「kitesurf」にある。
 
-調べられるのは、未ログインで見られる公開画面だけ。AI 用のログイン (`/ai/login`) をしても、今は見られるものが増えない。運用データ (GA4 の集計など) と管理画面は調べられないので、頼まれたらそう伝える。
+調べられるのは、未ログインで見られる公開画面と、AI 用のログイン (`/ai/login`) のロールで開く画面だけ。解析のロールなら `/ai/articles` で下書き・非公開の Digest の記事と隠した記事も読める。運用データ (GA4 の集計など) と管理画面は調べられないので、頼まれたらそう伝える。
 
 ## 1. 始める前
 
@@ -39,6 +39,7 @@ WebMCP ツールで分かることは WebMCP ツールで調べ、画面の表�
 | `/` | `navigate` | `/timeline`・`/ask` へ移る |
 | `/timeline` | `search_articles` | 読み込まれている記事をタイトルで探す。未ログインで見られるのは最新から 1 か月分 |
 | `/ai/login` | `login_with_token`・`get_ai_session`・`logout` | AI のログイン状態 (名前・ロール・期限) |
+| `/ai/articles` | `find_registered_articles` | 解析のロールのときだけ出る。期間 (366 日以内) の登録した記事を、下書き・非公開・隠した記事も含めて印付きで返す。検索語と条件で絞れる |
 | その他 | なし | `take_snapshot` で見る |
 
 1. `list_webmcp_tools` で今の画面のツールを見る。表と違えば、一覧のほうを正とする

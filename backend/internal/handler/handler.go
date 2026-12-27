@@ -89,11 +89,28 @@ func (s *Server) ListPublishedDigests(ctx context.Context, req api.ListPublished
 	if err != nil {
 		return nil, err
 	}
-	digests, err := s.publishedWithArticles(ctx, ds)
+	digests, err := s.digestsWithArticles(ctx, ds, true)
 	if err != nil {
 		return nil, err
 	}
 	return api.ListPublishedDigests200JSONResponse{Digests: digests}, nil
+}
+
+// ponytail: 1 年分の Digest を一度に返す。重くなったら検索と絞り込みを SQL に移す (specs/034 R6)
+func (s *Server) ListDigestsInRange(ctx context.Context, req api.ListDigestsInRangeRequestObject) (api.ListDigestsInRangeResponseObject, error) {
+	after, before := req.Params.After.Time, req.Params.Before.Time
+	if err := checkRange(after, before); err != nil {
+		return nil, err
+	}
+	ds, err := s.q.ListDigestsInRange(ctx, db.ListDigestsInRangeParams{AdminLogin: s.adminLogin, After: after, Before: before})
+	if err != nil {
+		return nil, err
+	}
+	digests, err := s.digestsWithArticles(ctx, ds, false)
+	if err != nil {
+		return nil, err
+	}
+	return api.ListDigestsInRange200JSONResponse{Digests: digests}, nil
 }
 
 const recentDays = 31
@@ -116,7 +133,7 @@ func (s *Server) ListRecentDigests(ctx context.Context, _ api.ListRecentDigestsR
 	if err != nil {
 		return nil, err
 	}
-	digests, err := s.publishedWithArticles(ctx, ds)
+	digests, err := s.digestsWithArticles(ctx, ds, true)
 	if err != nil {
 		return nil, err
 	}
@@ -129,7 +146,7 @@ func (s *Server) ListDigestIndex(ctx context.Context, _ api.ListDigestIndexReque
 	if err != nil {
 		return nil, err
 	}
-	digests, err := s.publishedWithArticles(ctx, ds)
+	digests, err := s.digestsWithArticles(ctx, ds, true)
 	if err != nil {
 		return nil, err
 	}
@@ -156,7 +173,7 @@ func countArticles(articles []api.Article) int {
 	return n
 }
 
-func (s *Server) publishedWithArticles(ctx context.Context, ds []db.Digest) ([]api.Digest, error) {
+func (s *Server) digestsWithArticles(ctx context.Context, ds []db.Digest, public bool) ([]api.Digest, error) {
 	if len(ds) == 0 {
 		return []api.Digest{}, nil
 	}
@@ -168,17 +185,17 @@ func (s *Server) publishedWithArticles(ctx context.Context, ds []db.Digest) ([]a
 	if err != nil {
 		return nil, err
 	}
-	return toDigests(ds, rows), nil
+	return toDigests(ds, rows, public), nil
 }
 
-func toDigests(ds []db.Digest, rows []db.ListArticlesByDigestsRow) []api.Digest {
+func toDigests(ds []db.Digest, rows []db.ListArticlesByDigestsRow, public bool) []api.Digest {
 	byDigest := make(map[uuid.UUID][]db.ListArticlesByDigestsRow, len(ds))
 	for _, r := range rows {
 		byDigest[r.DigestID] = append(byDigest[r.DigestID], r)
 	}
 	out := make([]api.Digest, len(ds))
 	for i, d := range ds {
-		out[i] = toDigest(d, byDigest[d.ID], true)
+		out[i] = toDigest(d, byDigest[d.ID], public)
 	}
 	return out
 }

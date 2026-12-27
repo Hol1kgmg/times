@@ -20,7 +20,7 @@ export const category = z.enum([
   "その他",
 ]) satisfies z.ZodType<Schemas["Category"]>;
 
-const digestStatus = z.enum(["draft", "published", "private"]) satisfies z.ZodType<
+export const digestStatus = z.enum(["draft", "published", "private"]) satisfies z.ZodType<
   Schemas["DigestStatus"]
 >;
 

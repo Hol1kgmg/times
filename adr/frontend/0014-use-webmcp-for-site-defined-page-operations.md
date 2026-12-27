@@ -95,6 +95,15 @@ AI が自分のログイン状態 (specs/030、[adr/backend/0009](../backend/000
 - 使えないトークンは、直し方を添えて `isError` で返す。`execute` は文字列のほかに `{ error }` を返せる
 - ページのパスは秘匿しない。分かるのは入り口があることだけで、32 バイトの乱数は当てられないため
 
+### 解析のロールの読み出し: `/ai/articles` の `find_registered_articles`
+
+解析のロールの AI (specs/034) が、期間を決めて登録済みの記事を全状態で読み、検索語と条件で絞るツールを `/ai/articles` に置く。サーバー関数を呼ぶので Decision 1 の例外にする。
+
+- 例外にする理由: 下書き・非公開の Digest の記事と隠した記事は、HTML にも RSS にも出ない。AI のセッションは HttpOnly Cookie にしかなく、ヘッドレスの AI が読む手段はブラウザの中のツールだけになる。Non-goals の「画面に出していない公開データ」とは、読む先が公開でない点で違う
+- 認可は backend の `analystAuth` (`GET /digests/range`) が行う。ページは AI のセッションのロールが解析のときだけツールを登録するが、これはほかのロールに使えないツールを見せないためで、認可ではない (Decision 3)
+- `/ai/login` には置かない。書き込みのツール (`login_with_token`・`logout`) と同じ画面に、運用データを読む閲覧だけのツールを登録しないため ([quality.md](../../.agents/rules/quality.md))
+- `readOnlyHint` と `untrustedContentHint` を付ける。タイトルと概要は外部のサイト由来のため
+
 ### Non-goals
 
 - 画面に出していない公開データを読むツール (サーバー関数を包むだけになり、HTML と RSS で足りる)。タイムラインの `read_digests` と `search_articles` が返す概要は記事カード (OG プレビュー) に出る画面の状態で、読むのは読み込み済みの範囲だけなので、これに当たらない

@@ -332,6 +332,48 @@ func (q *Queries) ListDigests(ctx context.Context) ([]ListDigestsRow, error) {
 	return items, nil
 }
 
+const listDigestsInRange = `-- name: ListDigestsInRange :many
+SELECT id, entry_date, created_at, created_by, status, published_at FROM digests
+WHERE created_by IN (SELECT id FROM users WHERE lower(login) = lower($1))
+  AND entry_date > $2
+  AND entry_date < $3
+ORDER BY entry_date DESC, created_at DESC
+`
+
+type ListDigestsInRangeParams struct {
+	AdminLogin string
+	After      time.Time
+	Before     time.Time
+}
+
+// 解析のロールは下書き・非公開も読む (specs/034)。管理者の Digest に絞るのは ListPublishedDigests と同じ
+func (q *Queries) ListDigestsInRange(ctx context.Context, arg ListDigestsInRangeParams) ([]Digest, error) {
+	rows, err := q.db.Query(ctx, listDigestsInRange, arg.AdminLogin, arg.After, arg.Before)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Digest
+	for rows.Next() {
+		var i Digest
+		if err := rows.Scan(
+			&i.ID,
+			&i.EntryDate,
+			&i.CreatedAt,
+			&i.CreatedBy,
+			&i.Status,
+			&i.PublishedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listFeedDigests = `-- name: ListFeedDigests :many
 SELECT id, entry_date, published_at::timestamptz AS published_at FROM digests
 WHERE status = 'published' AND published_at IS NOT NULL
