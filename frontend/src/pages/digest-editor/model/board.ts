@@ -141,11 +141,18 @@ const trackingParamsByHost = new Map([
   ["findy-code.io", new Set(["fr"])],
 ]);
 
+// X は共有リンクに Dk のような決まっていない名前も付けるので、名前を並べても漏れる
+const isXPost = (site: string, path: string) =>
+  (site === "x.com" || site === "twitter.com") && /\/status\/\d+/u.test(path);
+
 export const stripTracking = (url: string): string => {
   const u = new URL(url);
-  const ofHost = trackingParamsByHost.get(u.hostname.replace(/^(?:www|mobile)\./u, ""));
+  const site = u.hostname.replace(/^(?:www|mobile)\./u, "");
+  const ofHost = trackingParamsByHost.get(site);
+  const xPost = isXPost(site, u.pathname);
   const kept = [...u.searchParams].filter(
-    ([key]) => !key.startsWith("utm_") && !trackingParams.has(key) && ofHost?.has(key) !== true,
+    ([key]) =>
+      !xPost && !key.startsWith("utm_") && !trackingParams.has(key) && ofHost?.has(key) !== true,
   );
   // URLSearchParams で組み直すと ?a が ?a= になるなど別の URL に変わるので、消すものが無ければ触らない
   if (kept.length === u.searchParams.size) {

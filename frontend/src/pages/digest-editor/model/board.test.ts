@@ -95,6 +95,11 @@ describe("集める", () => {
     );
   });
 
+  it("drops every query parameter from an X post but not from other X pages", () => {
+    expect(stripTracking("https://www.x.com/a/status/1?Dk=b")).toBe("https://www.x.com/a/status/1");
+    expect(stripTracking("https://x.com/search?q=a&s=20")).toBe("https://x.com/search?q=a");
+  });
+
   it("keeps query parameters that point to the article", () => {
     expect(stripTracking("https://www.youtube.com/watch?v=abc&si=xyz")).toBe(
       "https://www.youtube.com/watch?v=abc",
