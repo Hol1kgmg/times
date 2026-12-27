@@ -135,15 +135,16 @@ const trackingParams = new Set([
   "sub_rt",
 ]);
 // 短い名前はほかのサイトでは記事を指すことがあるので、ホストを限る
-const trackingParamsByHost = new Map([
-  ["x.com", new Set(["s", "t", "a"])],
-  ["twitter.com", new Set(["s", "t", "a"])],
-  ["findy-code.io", new Set(["fr"])],
-]);
+const trackingParamsByHost = new Map([["findy-code.io", new Set(["fr"])]]);
 
 export const stripTracking = (url: string): string => {
   const u = new URL(url);
-  const ofHost = trackingParamsByHost.get(u.hostname.replace(/^(?:www|mobile)\./u, ""));
+  const site = u.hostname.replace(/^(?:www|mobile)\./u, "");
+  // X は共有リンクに Dk のような決まっていない名前も付けるので、名前を並べても漏れる
+  if (site === "x.com" || site === "twitter.com") {
+    return `https://x.com${u.pathname}`;
+  }
+  const ofHost = trackingParamsByHost.get(site);
   const kept = [...u.searchParams].filter(
     ([key]) => !key.startsWith("utm_") && !trackingParams.has(key) && ofHost?.has(key) !== true,
   );

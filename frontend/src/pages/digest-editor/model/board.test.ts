@@ -83,16 +83,19 @@ describe("集める", () => {
   });
 
   it("drops short share parameters only on the sites that use them for sharing", () => {
-    expect(stripTracking("https://x.com/a/status/1?a=b&s=20")).toBe("https://x.com/a/status/1");
+    expect(stripTracking("https://findy-code.io/a?fr=b")).toBe("https://findy-code.io/a");
     expect(stripTracking("https://example.com/a?s=20&fr=b")).toBe(
       "https://example.com/a?s=20&fr=b",
     );
   });
 
   it("drops share parameters on the www and mobile hosts of those sites too", () => {
-    expect(stripTracking("https://mobile.twitter.com/a/status/1?s=20&t=abc")).toBe(
-      "https://mobile.twitter.com/a/status/1",
-    );
+    expect(stripTracking("https://www.findy-code.io/a?fr=b")).toBe("https://www.findy-code.io/a");
+  });
+
+  it("turns every form of an X URL into the same x.com URL without a query", () => {
+    expect(stripTracking("https://x.com/a/status/1?Dk=b&s=20")).toBe("https://x.com/a/status/1");
+    expect(stripTracking("https://mobile.twitter.com/a/status/1")).toBe("https://x.com/a/status/1");
   });
 
   it("keeps query parameters that point to the article", () => {
