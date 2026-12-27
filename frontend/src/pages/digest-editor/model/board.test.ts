@@ -89,6 +89,12 @@ describe("集める", () => {
     );
   });
 
+  it("drops share parameters on the www and mobile hosts of those sites too", () => {
+    expect(stripTracking("https://mobile.twitter.com/a/status/1?s=20&t=abc")).toBe(
+      "https://mobile.twitter.com/a/status/1",
+    );
+  });
+
   it("keeps query parameters that point to the article", () => {
     expect(stripTracking("https://www.youtube.com/watch?v=abc&si=xyz")).toBe(
       "https://www.youtube.com/watch?v=abc",

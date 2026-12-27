@@ -143,7 +143,7 @@ const trackingParamsByHost = new Map([
 
 export const stripTracking = (url: string): string => {
   const u = new URL(url);
-  const ofHost = trackingParamsByHost.get(u.hostname);
+  const ofHost = trackingParamsByHost.get(u.hostname.replace(/^(?:www|mobile)\./u, ""));
   const kept = [...u.searchParams].filter(
     ([key]) => !key.startsWith("utm_") && !trackingParams.has(key) && ofHost?.has(key) !== true,
   );
