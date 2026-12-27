@@ -49,7 +49,7 @@ DB のスキーマは変えない。既存の `digests`・`articles`・`digest_a
 | `status` | DigestStatus | — | |
 | `hot` | boolean | — | |
 | `hidden` | boolean | — | |
-| `domain` | string | — | 1〜253 字。ホストが同じか、そのサブドメイン |
+| `domain` | string | — | 1〜253 字。ホスト名だけ (URL や空白入りは断る)。日本語ドメインは Punycode にそろえて比べる。ホストが同じか、そのサブドメイン |
 | `limit` | int | 20 | 1〜50 |
 
 `registerTool` が `toJSONSchema` に通すので、`transform` と `default` は使わない (既存の `findArticlesInput` と同じ)。

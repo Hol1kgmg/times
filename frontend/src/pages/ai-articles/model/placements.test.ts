@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { articleId, digest } from "#/shared/api";
 import type { FindRegisteredInput, Placement } from "./placements";
-import { findPlacements, rangeInput, toPlacements } from "./placements";
+import { findPlacements, findRegisteredInput, rangeInput, toPlacements } from "./placements";
 
 const id = (n: number) => `1b2a2f3e-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const child = (n: number, extra: object = {}) => ({
@@ -137,6 +137,26 @@ describe(findPlacements, () => {
 
     expect(articles.map((a) => a.id)).toStrictEqual(want.map(id));
     expect(truncated).toBeFalsy();
+  });
+
+  it("matches a Japanese domain with the registered article", () => {
+    const [first] = rows;
+    const japanese = { ...first, url: "https://日本語.jp/post" };
+
+    expect(findPlacements([japanese], { ...range, domain: "日本語.jp" }).articles).toStrictEqual([
+      japanese,
+    ]);
+  });
+
+  it.each([
+    "https://example.com",
+    "example.com/a",
+    "example.com ",
+    ".example.com",
+    "*.example.com",
+  ])("rejects a domain that is not a bare host: %s", (domain) => {
+    expect(findRegisteredInput.safeParse({ ...range, domain }).success).toBeFalsy();
+    expect(findRegisteredInput.safeParse({ ...range, domain: "example.com" }).success).toBeTruthy();
   });
 
   it("tells that it cut the rest beyond the limit", () => {

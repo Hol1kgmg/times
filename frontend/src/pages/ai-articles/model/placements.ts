@@ -31,6 +31,8 @@ export const rangeInput = z
   });
 export type RangeInput = z.infer<typeof rangeInput>;
 
+const BARE_HOST = /^[^\s/:?#@\\*.]+(?:\.[^\s/:?#@\\*.]+)*$/u;
+
 // registerTool が toJSONSchema に通すので、transform と default を使わない (transform は throw し、default は必須になる)
 export const findRegisteredInput = rangeInput.safeExtend({
   keywords: z
@@ -53,8 +55,14 @@ export const findRegisteredInput = rangeInput.safeExtend({
     .string()
     .min(1)
     .max(253)
+    .refine(
+      (d) => BARE_HOST.test(d) && URL.canParse(`https://${d}`),
+      "example.com のように、ホスト名だけを入れてください",
+    )
     .optional()
-    .describe("指定すると URL のホストがこのドメインかそのサブドメインの記事だけを返す"),
+    .describe(
+      "ホスト名だけを入れる (例: example.com)。指定すると URL のホストがこのドメインかそのサブドメインの記事だけを返す",
+    ),
   limit: z.int().min(1).max(50).optional().describe(`返す件数の上限。省略すると ${DEFAULT_LIMIT}`),
 });
 export type FindRegisteredInput = z.infer<typeof findRegisteredInput>;
@@ -102,7 +110,7 @@ export const toPlacements = (digests: Digest[]): Placement[] =>
     ]);
   });
 
-const hostOf = (url: string) => new URL(url).hostname.toLowerCase();
+const hostOf = (url: string) => new URL(url).hostname;
 
 export const findPlacements = (
   placements: Placement[],
@@ -117,7 +125,7 @@ export const findPlacements = (
   }: FindRegisteredInput,
 ): { articles: Placement[]; truncated: boolean } => {
   const needles = keywords.map((k) => k.trim().toLowerCase()).filter((k) => k !== "");
-  const d = domain?.toLowerCase();
+  const d = domain === undefined ? undefined : hostOf(`https://${domain}`);
   const hits = placements
     .filter(
       (p) =>
