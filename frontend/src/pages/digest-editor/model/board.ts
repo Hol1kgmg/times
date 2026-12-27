@@ -124,12 +124,28 @@ const locate = (board: Board, id: string) => {
 };
 
 // クエリごと消すと YouTube の ?v= のように記事を指すクエリまで消えるので、追跡用だけを消す
-const trackingParams = new Set(["fbclid", "gclid", "yclid", "mc_cid", "mc_eid", "ref_src", "si"]);
+const trackingParams = new Set([
+  "fbclid",
+  "gclid",
+  "yclid",
+  "mc_cid",
+  "mc_eid",
+  "ref_src",
+  "si",
+  "sub_rt",
+]);
+// 短い名前はほかのサイトでは記事を指すことがあるので、ホストを限る
+const trackingParamsByHost = new Map([
+  ["x.com", new Set(["s", "t", "a"])],
+  ["twitter.com", new Set(["s", "t", "a"])],
+  ["findy-code.io", new Set(["fr"])],
+]);
 
 export const stripTracking = (url: string): string => {
   const u = new URL(url);
+  const ofHost = trackingParamsByHost.get(u.hostname.replace(/^(?:www|mobile)\./u, ""));
   const kept = [...u.searchParams].filter(
-    ([key]) => !key.startsWith("utm_") && !trackingParams.has(key),
+    ([key]) => !key.startsWith("utm_") && !trackingParams.has(key) && ofHost?.has(key) !== true,
   );
   // URLSearchParams で組み直すと ?a が ?a= になるなど別の URL に変わるので、消すものが無ければ触らない
   if (kept.length === u.searchParams.size) {
