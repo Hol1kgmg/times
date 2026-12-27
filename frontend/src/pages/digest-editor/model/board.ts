@@ -135,24 +135,16 @@ const trackingParams = new Set([
   "sub_rt",
 ]);
 // 短い名前はほかのサイトでは記事を指すことがあるので、ホストを限る
-const trackingParamsByHost = new Map([
-  ["x.com", new Set(["s", "t", "a"])],
-  ["twitter.com", new Set(["s", "t", "a"])],
-  ["findy-code.io", new Set(["fr"])],
-]);
-
-// X は共有リンクに Dk のような決まっていない名前も付けるので、名前を並べても漏れる
-const isXPost = (site: string, path: string) =>
-  (site === "x.com" || site === "twitter.com") && /\/status\/\d+/u.test(path);
+const trackingParamsByHost = new Map([["findy-code.io", new Set(["fr"])]]);
 
 export const stripTracking = (url: string): string => {
   const u = new URL(url);
   const site = u.hostname.replace(/^(?:www|mobile)\./u, "");
-  const ofHost = trackingParamsByHost.get(site);
-  // twitter.com と x.com で同じ投稿が別の URL になり、重複を見逃す
-  if (isXPost(site, u.pathname)) {
+  // X は共有リンクに Dk のような決まっていない名前も付けるので、名前を並べても漏れる
+  if (site === "x.com" || site === "twitter.com") {
     return `https://x.com${u.pathname}`;
   }
+  const ofHost = trackingParamsByHost.get(site);
   const kept = [...u.searchParams].filter(
     ([key]) => !key.startsWith("utm_") && !trackingParams.has(key) && ofHost?.has(key) !== true,
   );
