@@ -6,7 +6,7 @@
 
 ## Summary
 
-有効な AI セッション (specs/030 の `times_ai` Cookie を backend で照合して通るもの) のとき、受付 (`POST /open`) は GA4 に転送せず 204 を返し、ブラウザは `/open` を送らない。照合は既存の `runGetAiSession` を `shared/auth` に移して受付と root の両方から使う。backend・API・DB は変えない。
+有効な AI セッション (specs/030 の `times_ai` Cookie を backend で照合して通るもの) のとき、受付 (`POST /open`) は GA4 に転送せず 204 を返し、ブラウザは `/open` を送らない。照合は既存の `runGetAiSession` を `shared/auth` に移して root から使い、照合に通ったら署名付きの印の Cookie を付ける。受付は backend を呼ばず印だけを確かめる (research R4)。backend・API・DB は変えない。
 
 ## Technical Context
 
@@ -64,6 +64,8 @@ frontend/src/
 ├── shared/auth/
 │   ├── ai-session.server.ts       # runGetAiSession を移す
 │   ├── ai-session.test.ts         # runGetAiSession の既存テストを移す
+│   ├── ai-mute.server.ts          # 署名付きの印の発行と確認 (research R4)
+│   ├── ai-token.ts                # NewToken の形に絞る
 │   ├── index.server.ts            # runGetAiSession を export
 │   └── get-current-admin.ts       # Viewer に aiSession?
 ├── shared/api/

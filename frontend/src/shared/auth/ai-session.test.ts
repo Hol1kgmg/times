@@ -20,7 +20,7 @@ describe(runGetAiSession, () => {
   });
 
   it("forgets a session that was revoked or expired", async () => {
-    cookies.set("times_ai", "stale");
+    cookies.set("times_ai", "x".repeat(43));
     vi.stubGlobal(
       "fetch",
       vi
@@ -35,5 +35,14 @@ describe(runGetAiSession, () => {
 
     await expect(runGetAiSession()).resolves.toBeUndefined();
     expect(cookies.has("times_ai")).toBeFalsy();
+  });
+
+  it("does not ask the backend about a cookie that is not an issued token", async () => {
+    cookies.set("times_ai", "forged");
+    const fetch = vi.fn<() => Promise<Response>>();
+    vi.stubGlobal("fetch", fetch);
+
+    await expect(runGetAiSession()).resolves.toBeUndefined();
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

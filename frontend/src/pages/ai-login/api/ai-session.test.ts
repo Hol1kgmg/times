@@ -14,6 +14,8 @@ vi.mock(import("@tanstack/react-start/server"), () => ({
   },
 }));
 
+const token = (c: string) => c.repeat(43);
+
 const session = { name: "調査", role: "operator", expiresAt: "2026-12-20T01:00:00Z" };
 
 const stubFetch = (response: Response) => {
@@ -32,18 +34,18 @@ describe(runLoginAsAi, () => {
   });
 
   it("keeps the session identifier in the cookie and out of the result", async () => {
-    stubFetch(Response.json({ token: "session-secret", session }, { status: 201 }));
+    stubFetch(Response.json({ token: token("s"), session }, { status: 201 }));
 
     await expect(runLoginAsAi("login")).resolves.toStrictEqual(session);
-    expect(cookies.get("times_ai")).toBe("session-secret");
+    expect(cookies.get("times_ai")).toBe(token("s"));
   });
 
   it("leaves the current login alone when the token is refused", async () => {
-    cookies.set("times_ai", "current");
+    cookies.set("times_ai", token("c"));
     stubFetch(failure(401, "/problems/unauthorized"));
 
     await expect(runLoginAsAi("used")).resolves.toBeUndefined();
-    expect(cookies.get("times_ai")).toBe("current");
+    expect(cookies.get("times_ai")).toBe(token("c"));
   });
 
   it("does not blame the token when the backend itself is misconfigured", async () => {
@@ -59,7 +61,7 @@ describe(runLogoutAi, () => {
   });
 
   it("succeeds when the session is already gone", async () => {
-    cookies.set("times_ai", "stale");
+    cookies.set("times_ai", token("x"));
     stubFetch(failure(401, "/problems/unauthorized"));
     await runLogoutAi();
 
@@ -67,10 +69,10 @@ describe(runLogoutAi, () => {
   });
 
   it("keeps the cookie when the backend could not end the session", async () => {
-    cookies.set("times_ai", "alive");
+    cookies.set("times_ai", token("a"));
     stubFetch(failure(500, "about:blank"));
 
     await expect(runLogoutAi()).rejects.toThrow("backend 500");
-    expect(cookies.get("times_ai")).toBe("alive");
+    expect(cookies.get("times_ai")).toBe(token("a"));
   });
 });

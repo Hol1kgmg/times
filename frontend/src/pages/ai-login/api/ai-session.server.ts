@@ -26,7 +26,7 @@ export const runLoginAsAi = async (token: string): Promise<AiSession | undefined
     return undefined;
   }
   const created = createdAiSession.parse(await unwrapBackend(result).json());
-  writeAiToken(created.token, created.session.expiresAt);
+  await writeAiToken(created.token, created.session.expiresAt);
   return created.session;
 };
 

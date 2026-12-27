@@ -4,12 +4,11 @@ Request と Client の契約は specs/014 `contracts/open.md` のまま。Respon
 
 | 条件 | status | GA4 へ |
 |---|---|---|
-| 形が合う + 有効な AI セッションの Cookie (`times_ai` を `GET /auth/ai-sessions/current` で照合して 200) | 204 | 送らない |
-| 形が合う + `times_ai` を照合して 401 (期限切れ・失効・偽の値) | 204 | 送る |
-| 形が合う + `times_ai` の照合で backend がそれ以外の失敗 | 500 | 送らない |
+| 形が合う + 署名と期限の通る `times_ai_mute` (research R4) | 204 | 送らない |
+| 形が合う + `times_ai_mute` がない・期限切れ・署名が合わない・`AI_MUTE_KEY` が空 | 204 | 送る |
 
 - AI セッションかどうか・送ったかどうかを応答で区別しない。
-- `times_ai` がないリクエストでは照合しない。
+- 受付は backend を呼ばない。`times_ai_mute` は BFF が `times_ai` の照合に通ったときだけ付ける。
 
 ## Client
 

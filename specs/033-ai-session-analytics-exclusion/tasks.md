@@ -80,6 +80,16 @@ description: "Task list for 033-ai-session-analytics-exclusion"
 
 ---
 
+## Phase 6: 受付で backend を呼ばない (code review の指摘、FR-009)
+
+- [X] T013 `frontend/src/shared/auth/ai-token.ts` の `aiToken` を `auth.NewToken` の形 (base64url の 43 文字) に絞る
+- [X] T014 `frontend/src/shared/auth/ai-mute.server.ts` に `writeAiMute` / `clearAiMute` / `isAiMuted` を置き、`writeAiToken`・`runGetAiSession` の成功で付け、`clearAiToken` で消す (research R4)
+- [X] T015 `handleOpen` の `runGetAiSession()` を `isAiMuted()` に替える。`open.server.test.ts` の AI セッションの 2 件を、印のある記録を転送しない 1 件に替える
+- [X] T016 `ai-mute.test.ts` に 3 件 (照合直後は止める・10 分で数え直す・偽の印では止めない)。`shared/auth/ai-session.test.ts` に形の違う Cookie で backend を呼ばない 1 件
+- [X] T017 `docs/analytics.md`・`docs/agent-mcp.md`・`docs/tech-stack.md` に印と `AI_MUTE_KEY` を書く
+
+---
+
 ## Dependencies & Execution Order
 
 - Phase 2 (T001 → T002 → T003) → US1 → US2 → Polish

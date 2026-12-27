@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { runGetAiSession } from "#/shared/auth/index.server";
+import { isAiMuted } from "#/shared/auth/index.server";
 import { askedServices } from "#/shared/lib/ai-chat";
 import { articlePlacements, askAiPlacements, durationBands } from "./metrics";
 import { articleId } from "./schemas";
@@ -192,7 +192,7 @@ export const handleOpen = async (request: Request): Promise<Response> => {
     return new Response(null, { status: 204 });
   }
   // 人が使わないロールなので、AI の調査の量で読み手の指標が動かないよう数えない (specs/033)
-  if ((await runGetAiSession()) !== undefined) {
+  if (await isAiMuted()) {
     return new Response(null, { status: 204 });
   }
   const { GA_MEASUREMENT_ID: measurementId, GA_API_SECRET: apiSecret } = ga.data;
