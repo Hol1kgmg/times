@@ -409,7 +409,7 @@ func TestToDigestsKeepsArticlesWithTheirDigest(t *testing.T) {
 		placed(db.ListArticlesByDigestsRow{DigestID: b.ID, ID: uuid.New(), Title: "b", Url: "https://b.example"}),
 		placed(db.ListArticlesByDigestsRow{DigestID: a.ID, ID: uuid.New(), Title: "a", Url: "https://a.example"}),
 	}
-	got := toDigests([]db.Digest{a, b, empty}, rows)
+	got := toDigests([]db.Digest{a, b, empty}, rows, true)
 	if len(got) != 3 || len(got[0].Articles) != 1 || *got[0].Articles[0].Title != "a" ||
 		len(got[1].Articles) != 1 || *got[1].Articles[0].Title != "b" || len(got[2].Articles) != 0 {
 		t.Errorf("got %+v", got)

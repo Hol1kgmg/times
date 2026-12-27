@@ -97,7 +97,7 @@ curl -s -X POST https://mcp.mdn.mozilla.net/ \
 
 ローカルで動かした [kitesurf](https://github.com/cloudflare/kitesurf) (Cloudflare の実験的なブラウザエンジン) に [chrome-devtools-mcp](https://github.com/ChromeDevTools/chrome-devtools-mcp) でつなぎ、本番の画面を開いてページの WebMCP ツール (adr/frontend/0014) を呼ぶ。公式の Docker イメージを使うので、ビルドは要らない。
 
-見られるのは未ログインと同じ画面だけ。AI 用のログイン (specs/030) はできるが、ロールごとの操作はまだなく、ログインしても見られるものは増えない。運用データは、集計の API (#124) ができてから足す。
+見られるのは未ログインと同じ画面に加え、AI 用のログイン (specs/030) のロールごとの操作だけ。解析のロールでログインすると、`/ai/articles` の `find_registered_articles` で下書き・非公開の Digest の記事と隠した記事も期間を決めて読める (specs/034)。運用データは、集計の API (#124) ができてから足す。
 
 ### 使い方
 

@@ -182,7 +182,7 @@ func toRSS(rows []db.ListFeedDigestsRow, articles []db.ListArticlesByDigestsRow)
 	for i, r := range rows {
 		ds[i] = db.Digest{ID: r.ID, Status: string(api.DigestStatusPublished)}
 	}
-	digests := toDigests(ds, articles)
+	digests := toDigests(ds, articles, true)
 	items := make([]rssItem, 0, len(rows))
 	for i, r := range rows {
 		date := r.EntryDate.UTC().Format(time.DateOnly)
