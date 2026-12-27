@@ -1,6 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { writeAiMute } from "#/shared/auth/ai-mute.server";
 import { handleOpen } from "./open.server";
+
+const cookies = vi.hoisted(() => new Map<string, string>());
+
+vi.mock(import("@tanstack/react-start/server"), () => ({
+  getCookie: (name: string) => cookies.get(name),
+  getRequest: () => new Request("https://t.invalid"),
+  setCookie: (name: string, value: string) => {
+    cookies.set(name, value);
+  },
+  deleteCookie: (name: string) => {
+    cookies.delete(name);
+  },
+}));
 
 const DESKTOP = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/130.0";
 const MOBILE =
@@ -68,6 +82,7 @@ describe("閲覧・記事を開いた・AI に解説を頼んだ記録の受付"
     vi.stubGlobal("fetch", fetch);
     vi.stubEnv("GA_MEASUREMENT_ID", "G-TEST");
     vi.stubEnv("GA_API_SECRET", "secret");
+    cookies.clear();
   });
 
   it("rejects a body whose entryDate is not a date without forwarding it", async () => {
@@ -146,6 +161,15 @@ describe("閲覧・記事を開いた・AI に解説を頼んだ記録の受付"
 
   it("drops a request from a bot user agent", async () => {
     const res = await open(valid, "Mozilla/5.0 HeadlessChrome/130.0");
+
+    expect(res.status).toBe(204);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("does not forward a record from a browser marked as an AI session", async () => {
+    vi.stubEnv("AI_MUTE_KEY", "key");
+    await writeAiMute(new Date(Date.now() + 3_600_000).toISOString());
+    const res = await open(valid);
 
     expect(res.status).toBe(204);
     expect(fetch).not.toHaveBeenCalled();

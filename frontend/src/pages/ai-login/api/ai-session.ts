@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { newAiSession } from "#/shared/api/schemas";
-import { runGetAiSession, runLoginAsAi, runLogoutAi } from "./ai-session.server";
+import { runGetAiSession } from "#/shared/auth/index.server";
+import { runLoginAsAi, runLogoutAi } from "./ai-session.server";
 
 // トークンを URL に載せないよう POST にする (specs/030 FR-017)
 export const loginAsAi = createServerFn({ method: "POST" })
