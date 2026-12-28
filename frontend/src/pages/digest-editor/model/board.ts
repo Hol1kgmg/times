@@ -29,6 +29,7 @@ export interface TitleSource {
 export interface Loaded {
   source: TitleSource;
   alternate?: TitleSource;
+  missing?: true;
 }
 
 export interface Link {
@@ -53,6 +54,10 @@ export interface Link {
   alternate?: TitleSource;
   // 候補の側を出している印で、切り替えの動きの向きを決める
   swapped?: true;
+  // リンク先が 404 / 410 を返した。ページがあっても返ることがあるので、保存は止めない
+  missing?: true;
+  // URL を直した後、リンク先を確かめ直している間の印
+  checking?: true;
 }
 
 export interface LinkEdit {
@@ -97,6 +102,22 @@ export const isGhost = (d: Draft) => d.repost?.listed === false && d.children.le
 // 上限は送る件数なので、送らない幽霊の親は数えない
 export const draftCount = (board: Board) => drafts(board).filter((d) => !isGhost(d)).length;
 export const hasDrafts = (board: Board) => draftCount(board) > 0;
+
+const linkById = (board: Board, id: string) => links(board).find((l) => l.id === id);
+
+const withoutHash = (url: string) => url.replace(/#.*$/u, "");
+// クエリは YouTube の ?v= のように記事を指すことがあるので、違えば別のページとして扱う
+const samePage = (a: string, b: string) => withoutHash(a) === withoutHash(b);
+
+// 前の URL で付いた 404 の印を、確かめていない URL に引き継がない
+const withUrl = <T extends Link>(l: T, url: string): T =>
+  samePage(l.url, url) ? { ...l, url } : { ...l, url, missing: undefined, checking: true };
+
+export const changedUrl = (before: Board, after: Board, id: string): string | undefined => {
+  const from = linkById(before, id)?.url;
+  const to = linkById(after, id)?.url;
+  return from === undefined || to === undefined || samePage(from, to) ? undefined : to;
+};
 
 const findDuplicate = (board: Board, url: string, exceptId?: string) =>
   links(board).some((l) => l.url === url && l.id !== exceptId);
@@ -211,8 +232,7 @@ export const editLink = (board: Board, id: string, next: LinkEdit): Board | Reje
     ? "duplicate"
     : mapLink(board, id, (l) => {
         const edited = {
-          ...l,
-          url,
+          ...withUrl(l, url),
           title: next.title,
           // 訳した後に手で直しても、訳し直すのは「変更を戻す」の後だけにする
           translated: l.translated || next.translated === true,
@@ -235,8 +255,7 @@ export const swapTitle = (board: Board, id: string): Board =>
 // 原文に戻し、手動で訳し直せるようにする。訳は source に残るので、切り替えで戻ってくる
 export const revert = (board: Board, id: string): Board =>
   mapLink(board, id, (l) => ({
-    ...l,
-    url: l.initialUrl,
+    ...withUrl(l, l.initialUrl),
     title: l.source.title,
     translated: false,
   }));
@@ -314,6 +333,12 @@ export const fillTitle = (board: Board, id: string, { source, alternate }: Loade
       : l,
   );
 
+// 取得を待つ間に URL を直されたら、古い URL の結果で印を付け外ししない
+export const markMissing = (board: Board, id: string, url: string, missing: boolean): Board =>
+  mapLink(board, id, (l) =>
+    samePage(l.url, url) ? { ...l, missing: missing ? true : undefined, checking: undefined } : l,
+  );
+
 export const emptyTitle: Loaded = { source: { title: "", translation: null } };
 
 interface Entry {
@@ -388,6 +413,8 @@ const asChild = ({
   category: saved,
   alternate,
   swapped,
+  missing,
+  checking,
 }: Draft): Link => ({
   id,
   url,
@@ -399,6 +426,8 @@ const asChild = ({
   ...(saved !== undefined && { category: saved }),
   ...(alternate !== undefined && { alternate }),
   ...(swapped !== undefined && { swapped }),
+  ...(missing !== undefined && { missing }),
+  ...(checking !== undefined && { checking }),
 });
 
 // 子を持つ記事を子にすると孫になり、再掲載と隠した行は記事の親を書き換えられない
@@ -572,6 +601,27 @@ export const moveToBoxEnd = (board: Board, id: string, box: BoxId): Board => {
     ...without[box],
     at.box === box || !draft.suggested ? draft : { ...draft, suggested: false },
   ]);
+};
+
+// 盤面ごと戻すと、ドラッグ中に届いたタイトルや推定まで消える
+export const cancelMove = (board: Board, before: Board, id: string): Board => {
+  const at = locate(board, id);
+  const was = locate(before, id);
+  const draft = at === null ? undefined : board[at.box][at.index];
+  const original = was === null ? undefined : before[was.box][was.index];
+  if (at === null || was === null || draft === undefined || original === undefined) {
+    return board;
+  }
+  // ドラッグでは推定の印は付かないので、付いていれば AI が振り分けた場所にいる
+  if (draft.suggested && !original.suggested) {
+    return board;
+  }
+  const without = replaceBox(board, at.box, board[at.box].toSpliced(at.index, 1));
+  return replaceBox(
+    without,
+    was.box,
+    without[was.box].toSpliced(was.index, 0, { ...draft, suggested: original.suggested }),
+  );
 };
 
 interface DraftUpdate {

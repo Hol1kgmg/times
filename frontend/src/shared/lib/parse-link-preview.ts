@@ -8,6 +8,10 @@ export const linkPreview = z.object({
 });
 export type LinkPreview = z.infer<typeof linkPreview>;
 
+// 見つからない動画でもサムネイルは出せるので、missing と preview は両方入ることがある
+export const linkResult = z.object({ preview: linkPreview.nullable(), missing: z.boolean() });
+export type LinkResult = z.infer<typeof linkResult>;
+
 // ponytail: タイトルに出やすいものだけ。表にない参照は文字のまま残るので、出たら足す
 const named: Record<string, string> = {
   amp: "&",

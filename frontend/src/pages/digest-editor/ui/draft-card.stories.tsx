@@ -114,6 +114,22 @@ export const RepostUnpublished: Story = {
     }),
   },
 };
+export const Missing: Story = {
+  args: {
+    draft: draft({
+      url: "https://nextjs.org/blog/gone",
+      title: "",
+      source: { title: "", translation: null },
+      category: undefined,
+      missing: true,
+    }),
+  },
+};
+export const MissingTitled: Story = { args: { draft: draft({ missing: true }) } };
+export const Checking: Story = { args: { draft: draft({ checking: true }) } };
+export const MissingChild: Story = {
+  args: { draft: draft({ children: [{ ...child, title: "", missing: true }] }) },
+};
 export const Hidden: Story = { args: { draft: draft({ hidden: true }) } };
 export const HiddenRepost: Story = {
   args: {

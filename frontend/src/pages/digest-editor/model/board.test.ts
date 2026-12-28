@@ -3,9 +3,11 @@ import {
   addDraft,
   addRepost,
   blockers,
+  cancelMove,
   draftCount,
   canLink,
   canMakeChild,
+  changedUrl,
   convertToReposts,
   describeBoard,
   draftTitle,
@@ -18,6 +20,7 @@ import {
   linkToParent,
   listedHome,
   makeChild,
+  markMissing,
   moveToBoxEnd,
   pinReposts,
   rejectUpdate,
@@ -140,6 +143,34 @@ describe("振り分ける", () => {
   });
 });
 
+describe("ドラッグの取り消し", () => {
+  it("puts the dragged article back but keeps what arrived during the drag", () => {
+    const before = board({
+      [UNSORTED]: [draft("new", { title: "", source: { title: "", translation: null } })],
+      IT系: [draft("a", { suggested: true }), draft("b")],
+    });
+    const dragged = moveToBoxEnd(before, "a", "AI系");
+    const arrived = settleCategory(fillTitle(dragged, "new", loaded("届いた")), "new", "その他");
+    const canceled = cancelMove(arrived, before, "a");
+
+    expect(toIds(canceled)).toMatchObject({
+      [UNSORTED]: [],
+      IT系: ["a", "b"],
+      AI系: [],
+      その他: ["new"],
+    });
+    expect(canceled.IT系[0]?.suggested).toBeTruthy();
+    expect(canceled.その他[0]?.title).toBe("届いた");
+  });
+
+  it("keeps the dragged article where the AI sorted it during the drag", () => {
+    const before = board({ [UNSORTED]: [draft("a"), draft("b")] });
+    const settled = settleCategory(before, "a", "AI系");
+
+    expect(cancelMove(settled, before, "a")).toBe(settled);
+  });
+});
+
 describe("手直し", () => {
   it("restores the fetched title and URL but keeps the hot flag, related articles and position", () => {
     const b = board({ その他: [draft("x"), draft("a", { hot: true, children: [link("c")] })] });
@@ -148,6 +179,38 @@ describe("手直し", () => {
 
     expect(reverted).toMatchObject({ url: "https://example.com/a", title: "title a", hot: true });
     expect(reverted?.children).toHaveLength(1);
+  });
+
+  it("checks the link again after reverting only when the URL goes back", () => {
+    const b = board({ その他: [draft("a")] });
+    const moved = ok(editLink(b, "a", { url: "https://example.com/z", title: "title a" }));
+    const retitled = ok(editLink(b, "a", { url: "https://example.com/a", title: "直した" }));
+
+    expect(changedUrl(moved, revert(moved, "a"), "a")).toBe("https://example.com/a");
+    expect(changedUrl(retitled, revert(retitled, "a"), "a")).toBeUndefined();
+  });
+
+  it("replaces the not-found mark with checking until the result for the new URL arrives", () => {
+    const b = board({ その他: [draft("a", { missing: true })] });
+    const url = "https://example.com/watch?v=2";
+    const edited = ok(editLink(b, "a", { url, title: "title a" }));
+    const late = markMissing(edited, "a", "https://example.com/a", true);
+
+    expect(changedUrl(b, edited, "a")).toBe(url);
+    expect(late.その他[0]).toMatchObject({ missing: undefined, checking: true });
+    expect(markMissing(late, "a", url, true).その他[0]).toMatchObject({
+      missing: true,
+      checking: undefined,
+    });
+  });
+
+  it("keeps the not-found mark without checking again when only the fragment changes", () => {
+    const b = board({ その他: [draft("a", { missing: true })] });
+    const edited = ok(editLink(b, "a", { url: "https://example.com/a#x", title: "title a" }));
+
+    expect(changedUrl(b, edited, "a")).toBeUndefined();
+    expect(edited.その他[0]).toMatchObject({ url: "https://example.com/a#x", missing: true });
+    expect(edited.その他[0]?.checking).toBeUndefined();
   });
 
   it("keeps a translated article from being translated again even after a manual edit", () => {
@@ -249,6 +312,12 @@ describe("関連記事", () => {
       ["b", true],
       ["z", false],
     ]);
+  });
+
+  it("still tells that the page was not found after the article is nested", () => {
+    const nested = makeChild(board({ その他: [draft("a"), draft("b", { missing: true })] }), "b");
+
+    expect(nested.その他[0]?.children[0]?.missing).toBeTruthy();
   });
 });
 

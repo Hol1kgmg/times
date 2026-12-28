@@ -24,6 +24,7 @@ import {
   blockers,
   canLink,
   canMakeChild,
+  changedUrl,
   boxOf,
   draftCount,
   editLink,
@@ -50,6 +51,7 @@ import {
   UNSORTED,
 } from "../model/board";
 import type { Blocker, Board, BoxId, Rejected } from "../model/board";
+import { useAddUrl } from "../model/add-url";
 import { useArticleTools } from "../model/article-tools";
 import { saveRejectionOf } from "../model/row-rejection";
 import type { DateRejection } from "../model/row-rejection";
@@ -177,6 +179,7 @@ const DigestForm = <S extends DigestStatus>({
   const blockersId = useId();
   const header = useRef<HTMLElement>(null);
   useArticleTools({ board, setBoard, setSuggesting, setAdding: setAddingCount });
+  const { recheck } = useAddUrl(setBoard, setSuggesting);
 
   // 登録できない理由とエラーで高さが変わるので、下の面を留める位置を CSS だけでは決められない
   useEffect(() => {
@@ -218,15 +221,25 @@ const DigestForm = <S extends DigestStatus>({
     return latest.current;
   };
 
+  const updateLink = (id: string, f: (b: Board) => Board | Rejected) => {
+    const before = latest.current;
+    const next = update(f);
+    const url = typeof next === "string" ? undefined : changedUrl(before, next, id);
+    if (url !== undefined) {
+      void recheck(id, url);
+    }
+    return next;
+  };
+
   const actions: CardActions = {
     atLimit: draftCount(board) >= MAX_DRAFTS,
     submitting,
     registered,
     converted,
     unavailable,
-    edit: (id, next) => rejectedOf(update((b) => editLink(b, id, next))),
+    edit: (id, next) => rejectedOf(updateLink(id, (b) => editLink(b, id, next))),
     revert: (id) => {
-      update((b) => revert(b, id));
+      updateLink(id, (b) => revert(b, id));
     },
     swapTitle: (id, back) => {
       startTransition(() => {

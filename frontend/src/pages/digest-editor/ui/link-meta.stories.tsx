@@ -17,6 +17,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+export const MissingTitled: Story = { args: { missing: true } };
 export const Suggested: Story = { args: { suggested: true } };
 export const Manual: Story = {};
 export const Registered: Story = { args: { registered: true } };

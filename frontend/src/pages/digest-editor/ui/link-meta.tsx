@@ -1,10 +1,14 @@
 import { formatFirstPublished } from "#/shared/lib/entry-date";
 import styles from "./link-meta.module.css";
 
+// 410 も読む人には同じ「ページがない」なので、出し分けない
+export const MISSING_PAGE = "404 Not Found";
+
 interface LinkMetaProps {
   // 細い行は 1 行に収めるため、ドメインを出さない
   host?: string;
   untitled: boolean;
+  missing?: boolean;
   suggested: boolean;
   registered: boolean;
   repost: boolean;
@@ -19,6 +23,7 @@ interface LinkMetaProps {
 export const LinkMeta = ({
   host,
   untitled,
+  missing = false,
   suggested,
   registered,
   repost,
@@ -36,6 +41,8 @@ export const LinkMeta = ({
         {firstPublishedOn === undefined ? "再掲載" : formatFirstPublished(firstPublishedOn)}
       </span>
     )}
+    {/* タイトルが空なら、カードがタイトルの位置に出す */}
+    {missing && !untitled && <span className={styles.warn}>{MISSING_PAGE}</span>}
     {untitled && <span className={styles.warn}>タイトルを入れてください</span>}
     {hidden && <span className={styles.warn}>この記事は隠してます</span>}
     {unpublished && (

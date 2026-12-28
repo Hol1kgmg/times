@@ -47,6 +47,9 @@ const listDescription =
   "画面の Digest で扱っている記事をすべて、カテゴリごとに id・タイトル・URL・ホットの印・子記事つきで返す。";
 
 const suggestedText = (suggested: Suggested) => {
+  if (suggested === "missing") {
+    return "未分類のまま (見つからないので推定していません)";
+  }
   if (suggested === "failed") {
     return "未分類のまま (推定に失敗しました)";
   }
@@ -108,9 +111,10 @@ export const useArticleTools = ({ board, setBoard, setSuggesting, setAdding }: P
               const fetched = await orExpired(latest.current.fill(id, url), emptyTitle);
               const { title, translation } = fetched.source;
               const shown = translation ?? title;
+              const titleText = shown === "" ? "タイトルを取れませんでした" : shown;
               return {
-                line: `- ${id}: ${url} / ${shown === "" ? "タイトルを取れませんでした" : shown}`,
-                suggested: orExpired<Suggested>(latest.current.settle(id, url, title), "failed"),
+                line: `- ${id}: ${url} / ${fetched.missing === true ? "ページが見つかりません" : titleText}`,
+                suggested: orExpired<Suggested>(latest.current.settle(id, url, fetched), "failed"),
               };
             }),
           ).finally(() => {

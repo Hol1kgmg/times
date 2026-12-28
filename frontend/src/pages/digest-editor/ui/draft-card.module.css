@@ -138,6 +138,10 @@
   white-space: nowrap;
 }
 
+.title[data-missing] {
+  color: var(--color-text-muted);
+}
+
 .title:focus-visible {
   color: var(--color-accent);
 }
