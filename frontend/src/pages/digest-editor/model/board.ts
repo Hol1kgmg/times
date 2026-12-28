@@ -101,7 +101,12 @@ export const isGhost = (d: Draft) => d.repost?.listed === false && d.children.le
 export const draftCount = (board: Board) => drafts(board).filter((d) => !isGhost(d)).length;
 export const hasDrafts = (board: Board) => draftCount(board) > 0;
 
-export const linkById = (board: Board, id: string) => links(board).find((l) => l.id === id);
+const linkById = (board: Board, id: string) => links(board).find((l) => l.id === id);
+
+export const changedUrl = (before: Board, after: Board, id: string): string | undefined => {
+  const url = linkById(after, id)?.url;
+  return url === linkById(before, id)?.url ? undefined : url;
+};
 
 const findDuplicate = (board: Board, url: string, exceptId?: string) =>
   links(board).some((l) => l.url === url && l.id !== exceptId);

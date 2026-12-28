@@ -24,10 +24,10 @@ import {
   blockers,
   canLink,
   canMakeChild,
+  changedUrl,
   boxOf,
   draftCount,
   editLink,
-  linkById,
   emptyBoard,
   fromDigest,
   hasDrafts,
@@ -221,23 +221,25 @@ const DigestForm = <S extends DigestStatus>({
     return latest.current;
   };
 
+  const updateLink = (id: string, f: (b: Board) => Board | Rejected) => {
+    const before = latest.current;
+    const next = update(f);
+    const url = typeof next === "string" ? undefined : changedUrl(before, next, id);
+    if (url !== undefined) {
+      void recheck(id, url);
+    }
+    return next;
+  };
+
   const actions: CardActions = {
     atLimit: draftCount(board) >= MAX_DRAFTS,
     submitting,
     registered,
     converted,
     unavailable,
-    edit: (id, next) => {
-      const before = linkById(latest.current, id)?.url;
-      const edited = update((b) => editLink(b, id, next));
-      const url = typeof edited === "string" ? undefined : linkById(edited, id)?.url;
-      if (url !== undefined && url !== before) {
-        void recheck(id, url);
-      }
-      return rejectedOf(edited);
-    },
+    edit: (id, next) => rejectedOf(updateLink(id, (b) => editLink(b, id, next))),
     revert: (id) => {
-      update((b) => revert(b, id));
+      updateLink(id, (b) => revert(b, id));
     },
     swapTitle: (id, back) => {
       startTransition(() => {

@@ -6,6 +6,7 @@ import {
   draftCount,
   canLink,
   canMakeChild,
+  changedUrl,
   convertToReposts,
   describeBoard,
   draftTitle,
@@ -148,6 +149,15 @@ describe("手直し", () => {
 
     expect(reverted).toMatchObject({ url: "https://example.com/a", title: "title a", hot: true });
     expect(reverted?.children).toHaveLength(1);
+  });
+
+  it("checks the link again after reverting only when the URL goes back", () => {
+    const b = board({ その他: [draft("a")] });
+    const moved = ok(editLink(b, "a", { url: "https://example.com/z", title: "title a" }));
+    const retitled = ok(editLink(b, "a", { url: "https://example.com/a", title: "直した" }));
+
+    expect(changedUrl(moved, revert(moved, "a"), "a")).toBe("https://example.com/a");
+    expect(changedUrl(retitled, revert(retitled, "a"), "a")).toBeUndefined();
   });
 
   it("keeps a translated article from being translated again even after a manual edit", () => {
