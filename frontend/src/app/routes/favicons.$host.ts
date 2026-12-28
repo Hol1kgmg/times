@@ -25,14 +25,18 @@ export const Route = createFileRoute("/favicons/$host")({
             let res: Response;
             try {
               // Google が応答を止めると、待っている立方体の山がいつまでも積もり始めないため
-              res = await fetch(`https://www.google.com/s2/favicons?domain=${parsed.data}&sz=64`, {
-                signal: AbortSignal.timeout(5000),
-              });
+              res = await fetch(
+                `https://www.google.com/s2/favicons?domain_url=https://${parsed.data}&sz=64`,
+                { signal: AbortSignal.timeout(5000) },
+              );
             } catch {
               return new Response(null, { status: 502 });
             }
-            // Google は favicon 無しを既定画像付きの 404 で返すので、これもキャッシュして毎回取りに行かない
-            if (!res.ok && res.status !== 404) {
+            // Google は favicon 無しを既定画像付きの 404 で返すので、画像を捨てて代替 SVG に替えさせる
+            if (res.status === 404) {
+              return new Response(null, { status: 404 });
+            }
+            if (!res.ok) {
               return new Response(null, { status: 502 });
             }
             // Node の fetch は展開後も content-encoding を残すので、Google のヘッダーは引き継がない
