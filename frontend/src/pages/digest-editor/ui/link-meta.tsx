@@ -17,7 +17,6 @@ interface LinkMetaProps {
   unavailable: boolean;
   hidden?: boolean;
   unpublished?: boolean;
-  categoryNote?: string | null | undefined;
 }
 
 export const LinkMeta = ({
@@ -32,7 +31,6 @@ export const LinkMeta = ({
   unavailable,
   hidden = false,
   unpublished = false,
-  categoryNote,
 }: LinkMetaProps) => (
   <span className={styles.meta}>
     {host !== undefined && <span className={styles.host}>{host}</span>}
@@ -48,7 +46,6 @@ export const LinkMeta = ({
     {unpublished && (
       <span className={styles.warn}>表示するには初回掲載の Digest を公開してください</span>
     )}
-    {typeof categoryNote === "string" && <span className={styles.warn}>{categoryNote}</span>}
     {suggested && <span className={styles.suggested}>AI が振り分けました</span>}
     {converted && <span className={styles.suggested}>再掲載にしました</span>}
     {registered && <span className={styles.error}>既に登録済みです</span>}
