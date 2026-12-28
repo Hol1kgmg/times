@@ -47,7 +47,7 @@ export const UrlAddForm = ({ setBoard, update, setSuggesting, setAdding }: UrlAd
       const loaded = await fill(id, link).finally(() => {
         setAdding((n) => n - 1);
       });
-      await settle(id, link, loaded.source.title);
+      await settle(id, link, loaded);
     } catch (error) {
       if (!isSessionExpired(error)) {
         throw error;

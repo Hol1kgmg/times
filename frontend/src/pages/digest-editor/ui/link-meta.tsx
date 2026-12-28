@@ -5,6 +5,7 @@ interface LinkMetaProps {
   // 細い行は 1 行に収めるため、ドメインを出さない
   host?: string;
   untitled: boolean;
+  missing?: boolean;
   suggested: boolean;
   registered: boolean;
   repost: boolean;
@@ -19,6 +20,7 @@ interface LinkMetaProps {
 export const LinkMeta = ({
   host,
   untitled,
+  missing = false,
   suggested,
   registered,
   repost,
@@ -36,7 +38,11 @@ export const LinkMeta = ({
         {firstPublishedOn === undefined ? "再掲載" : formatFirstPublished(firstPublishedOn)}
       </span>
     )}
-    {untitled && <span className={styles.warn}>タイトルを入れてください</span>}
+    {/* 存在しないページのタイトルを手で入れさせないよう、タイトルの催促と差し替える */}
+    {missing && (
+      <span className={styles.error}>ページが見つかりません。URL を確かめてください</span>
+    )}
+    {untitled && !missing && <span className={styles.warn}>タイトルを入れてください</span>}
     {hidden && <span className={styles.warn}>この記事は隠してます</span>}
     {unpublished && (
       <span className={styles.warn}>表示するには初回掲載の Digest を公開してください</span>

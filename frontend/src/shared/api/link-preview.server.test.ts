@@ -39,6 +39,24 @@ describe(loadLinkPreviewCached, () => {
     await expect(loadLinkPreviewCached("https://example.test/b")).resolves.toBeNull();
   });
 
+  it("tells a page that does not exist apart from one that could not be read", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(new Response("", { status: 404 })),
+    );
+
+    await expect(loadLinkPreviewCached("https://example.test/gone")).resolves.toBe("missing");
+  });
+
+  it("does not call a page missing when the site only refuses bots", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(new Response("", { status: 403 })),
+    );
+
+    await expect(loadLinkPreviewCached("https://example.test/refused")).resolves.toBeNull();
+  });
+
   it("does not hide unexpected errors as a missing preview", async () => {
     vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockRejectedValue(new RangeError("bug")));
 

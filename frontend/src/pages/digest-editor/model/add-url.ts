@@ -2,7 +2,8 @@ import { useServerFn } from "@tanstack/react-start";
 import type { Dispatch, SetStateAction } from "react";
 import { autoTranslateTitle, fetchAnyLinkPreview, suggestCategory } from "#/shared/api";
 import type { Category } from "#/shared/api";
-import { draftTitle, fillTitle, MAX_DRAFTS, settleCategory } from "./board";
+import type { LinkPreview } from "#/shared/lib/parse-link-preview";
+import { draftTitle, fillTitle, markMissing, MAX_DRAFTS, settleCategory } from "./board";
 import type { Board, Loaded, Rejected } from "./board";
 import { rethrowSessionExpired } from "./rethrow-session-expired";
 import { translateTitles } from "./translate-titles";
@@ -12,7 +13,50 @@ export const rejectedText: Record<Rejected, string> = {
   limit: `記事は ${MAX_DRAFTS} 件までです`,
 };
 
-export type Suggested = Category | null | "failed";
+export type Suggested = Category | null | "failed" | "missing";
+
+type GetPreview = (link: string) => Promise<LinkPreview | "missing" | null>;
+
+export const loadLink = async (
+  link: string,
+  getPreview: GetPreview,
+  translate: (title: string) => Promise<string | null>,
+): Promise<Loaded> => {
+  let preview: LinkPreview | "missing" | null = null;
+  try {
+    preview = await getPreview(link);
+  } catch (error) {
+    rethrowSessionExpired(error);
+    // 取れなかったときはタイトル空の候補として出し、手で入れてもらう
+  }
+  if (preview === "missing") {
+    // 存在しないページのタイトルを手で入れさせないので、訳すものもない
+    return { source: { title: "", translation: null }, missing: true };
+  }
+  return await translateTitles(
+    draftTitle(link, preview) ?? "",
+    preview?.altTitle ?? null,
+    translate,
+  );
+};
+
+export const suggestFor = async (
+  link: string,
+  { source, missing }: Loaded,
+  suggest: (article: { url: string; title: string }) => Promise<Category | null>,
+): Promise<Suggested> => {
+  if (missing === true) {
+    return "missing";
+  }
+  try {
+    // 訳したタイトルで分類したほうが当たるかは確かめていないので、原文で推定する (#110)
+    return await suggest({ url: link, title: source.title });
+  } catch (error) {
+    rethrowSessionExpired(error);
+    // 推定は補助で、失敗しても未分類から手で振り分けられる (FR-007)
+    return "failed";
+  }
+};
 
 export const useAddUrl = (
   setBoard: Dispatch<SetStateAction<Board>>,
@@ -22,47 +66,43 @@ export const useAddUrl = (
   const suggest = useServerFn(suggestCategory);
   const autoTranslate = useServerFn(autoTranslateTitle);
 
-  const load = async (link: string): Promise<Loaded> => {
-    let title = "";
-    let altTitle: string | null = null;
-    try {
-      const preview = await getPreview({ data: link });
-      title = draftTitle(link, preview) ?? "";
-      altTitle = preview?.altTitle ?? null;
-    } catch (error) {
-      rethrowSessionExpired(error);
-      // 取れなかったときはタイトル空の候補として出し、手で入れてもらう
-    }
-    return await translateTitles(
-      title,
-      altTitle,
-      async (t) => await autoTranslate({ data: { title: t } }),
-    );
-  };
-
-  const settle = async (id: string, link: string, title: string): Promise<Suggested> => {
+  const settle = async (id: string, link: string, loaded: Loaded): Promise<Suggested> => {
     const settled = (suggested: Suggested) => {
       setSuggesting((n) => n - 1);
-      setBoard((b) => settleCategory(b, id, suggested === "failed" ? null : suggested));
+      setBoard((b) =>
+        settleCategory(b, id, suggested === "failed" || suggested === "missing" ? null : suggested),
+      );
       return suggested;
     };
     setSuggesting((n) => n + 1);
     try {
-      // 訳したタイトルで分類したほうが当たるかは確かめていないので、原文で推定する (#110)
-      return settled(await suggest({ data: { url: link, title } }));
+      return settled(await suggestFor(link, loaded, async (data) => await suggest({ data })));
     } catch (error) {
       settled("failed");
-      rethrowSessionExpired(error);
-      // 推定は補助で、失敗しても未分類から手で振り分けられる (FR-007)
-      return "failed";
+      throw error;
     }
   };
 
   const fill = async (id: string, link: string): Promise<Loaded> => {
-    const loaded = await load(link);
-    setBoard((b) => fillTitle(b, id, loaded));
+    const loaded = await loadLink(
+      link,
+      async (l) => await getPreview({ data: l }),
+      async (t) => await autoTranslate({ data: { title: t } }),
+    );
+    setBoard((b) => markMissing(fillTitle(b, id, loaded), id, link, loaded.missing === true));
     return loaded;
   };
 
-  return { fill, settle };
+  // 直した URL で見つかっても AI の処理は始めない。編集ではタイトルを人が入れているため
+  const recheck = async (id: string, link: string) => {
+    let preview: LinkPreview | "missing" | null = null;
+    try {
+      preview = await getPreview({ data: link });
+    } catch {
+      // ログイン切れも含め、分からないときは印を外す。見つからないと言い切れず、切れたことは保存で知らせるため
+    }
+    setBoard((b) => markMissing(b, id, link, preview === "missing"));
+  };
+
+  return { fill, settle, recheck };
 };

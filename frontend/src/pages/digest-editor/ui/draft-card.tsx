@@ -398,6 +398,7 @@ const LinkRow = ({
     categoryNote: note,
     converted,
     hidden,
+    missing: link.missing === true,
     registered,
     suggested,
     unavailable,

@@ -14,5 +14,7 @@ export const getLinkPreview = createServerFn({ method: "GET" })
     if (!digestsHaveUrl(digests, url)) {
       return null;
     }
-    return await loadLinkPreviewCached(url);
+    const preview = await loadLinkPreviewCached(url);
+    // 公開ページの記事カードは見つからないページでも出し方を変えない
+    return preview === "missing" ? null : preview;
   });

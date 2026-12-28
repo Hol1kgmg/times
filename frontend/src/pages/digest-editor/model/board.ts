@@ -29,6 +29,7 @@ export interface TitleSource {
 export interface Loaded {
   source: TitleSource;
   alternate?: TitleSource;
+  missing?: true;
 }
 
 export interface Link {
@@ -53,6 +54,8 @@ export interface Link {
   alternate?: TitleSource;
   // 候補の側を出している印で、切り替えの動きの向きを決める
   swapped?: true;
+  // リンク先が 404 / 410 を返した。ページがあっても返ることがあるので、保存は止めない
+  missing?: true;
 }
 
 export interface LinkEdit {
@@ -97,6 +100,8 @@ export const isGhost = (d: Draft) => d.repost?.listed === false && d.children.le
 // 上限は送る件数なので、送らない幽霊の親は数えない
 export const draftCount = (board: Board) => drafts(board).filter((d) => !isGhost(d)).length;
 export const hasDrafts = (board: Board) => draftCount(board) > 0;
+
+export const linkById = (board: Board, id: string) => links(board).find((l) => l.id === id);
 
 const findDuplicate = (board: Board, url: string, exceptId?: string) =>
   links(board).some((l) => l.url === url && l.id !== exceptId);
@@ -313,6 +318,10 @@ export const fillTitle = (board: Board, id: string, { source, alternate }: Loade
       ? { ...showSource(l, source), alternate, swapped: undefined }
       : l,
   );
+
+// 取得を待つ間に URL を直されたら、古い URL の結果で印を付け外ししない
+export const markMissing = (board: Board, id: string, url: string, missing: boolean): Board =>
+  mapLink(board, id, (l) => (l.url === url ? { ...l, missing: missing ? true : undefined } : l));
 
 export const emptyTitle: Loaded = { source: { title: "", translation: null } };
 
