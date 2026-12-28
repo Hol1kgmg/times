@@ -3,9 +3,9 @@ import styles from "./favicon.module.css";
 
 export { default as fallbackFavicon } from "./fallback-favicon.svg";
 
-// sz=32 は 16px 表示を高密度画面でぼかさないため
+// domain= は http で問い合わせ、https でしか favicon を返さないサイトで既定画像になる (issue #141)。sz=32 は高密度画面でぼかさないため
 export const faviconUrl = (url: string) =>
-  `https://www.google.com/s2/favicons?domain=${new URL(url).hostname}&sz=32`;
+  `https://www.google.com/s2/favicons?domain_url=${new URL(url).origin}&sz=32`;
 
 export const Favicon = ({
   url,
@@ -25,15 +25,6 @@ export const Favicon = ({
     width={16}
     onError={(e) => {
       e.currentTarget.src = fallbackFavicon;
-    }}
-    // Google は favicon 無しに 16px の既定画像を返す。代替 SVG も 16px なので除かないと差し替えが無限に続く
-    onLoad={(e) => {
-      if (
-        e.currentTarget.naturalWidth < 32 &&
-        e.currentTarget.getAttribute("src") !== fallbackFavicon
-      ) {
-        e.currentTarget.src = fallbackFavicon;
-      }
     }}
   />
 );
