@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { visibleArticle } from "#/shared/api";
-import { groupByCategory } from "./group-by-category";
+import { countArticles, groupByCategory } from "./group-by-category";
 
 const make = (id: string, category: string, title: string, hot = false) =>
   visibleArticle.parse({
@@ -15,6 +15,20 @@ const make = (id: string, category: string, title: string, hot = false) =>
     url: `https://x.example/${title}`,
     children: [],
   });
+
+describe(countArticles, () => {
+  it("counts a parent split across categories once, and leaves out concealed parents", () => {
+    const url = "https://x.example/p";
+
+    expect(
+      countArticles([
+        { url, children: [{}] },
+        { url, children: [{}, {}] },
+        { concealed: true, children: [{}] },
+      ]),
+    ).toBe(5);
+  });
+});
 
 describe(groupByCategory, () => {
   it("orders categories by the fixed order and drops empty ones", () => {

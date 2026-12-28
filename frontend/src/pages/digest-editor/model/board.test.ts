@@ -44,7 +44,7 @@ import {
   UNSORTED,
   updateDraft,
 } from "./board";
-import { digest, repostCandidate } from "#/shared/api";
+import { category, digest, repostCandidate } from "#/shared/api";
 import type { Board, Draft, Link } from "./board";
 
 const link = (id: string, title = `title ${id}`): Link => ({
@@ -452,6 +452,21 @@ describe("保存済みの Digest を開く", () => {
     expect(pinReposts(remove(b, uuid(11))).AI系.map((d) => d.id)).toStrictEqual([uuid(1)]);
   });
 
+  it("opens a parent split across categories as rows that can be told apart", () => {
+    const repost = { repost: true, originalCategory: "AI系" };
+    const b = fromDigest(
+      digest.parse({
+        ...saved,
+        articles: [
+          article(1, { ...repost, category: "UI系", listed: false, children: [child(11)] }),
+          article(1, { ...repost, category: "IT系", children: [child(12)] }),
+        ],
+      }),
+    );
+
+    expect(b.UI系[0]?.id).not.toBe(b.IT系[0]?.id);
+  });
+
   it("sends a repost as a reference to the article, keeping the hot flags of its children", () => {
     const b = board({
       IT系: [
@@ -542,6 +557,11 @@ describe("過去の記事から再掲載を足す", () => {
   });
 });
 
+const cards = (b: Board) =>
+  category.options.flatMap((c) =>
+    b[c].map((d) => [c, d.url.at(-1), d.repost?.listed, d.children.map((x) => x.id).join(",")]),
+  );
+
 describe("再掲載の子", () => {
   const repostChild = (id: string): Link => ({ ...link(id), category: "AI系", repostChild: true });
   const group = board({
@@ -561,8 +581,50 @@ describe("再掲載の子", () => {
     expect(unmakeChild(group, "p", "c")).toBe(group);
   });
 
-  it("keeps a repost group in the category of its first child while that child is a repost", () => {
-    expect(pinReposts(group).AI系.map((d) => d.id)).toStrictEqual(["p"]);
+  const listed = setListed(group, "p", true);
+
+  it("splits a repost child off to its own category, leaving the new child where it is", () => {
+    expect(cards(pinReposts(listed))).toStrictEqual([
+      ["IT系", "p", true, "n"],
+      ["AI系", "p", false, "c"],
+    ]);
+  });
+
+  it("leaves the repost child behind when its group is moved, and joins them in the same box", () => {
+    const joined = pinReposts(moveToBoxEnd(pinReposts(listed), "p", "AI系"));
+
+    expect(cards(joined)).toStrictEqual([["AI系", "p", true, "c,n"]]);
+    expect(
+      cards(pinReposts(moveToBoxEnd(joined, joined.AI系[0]?.id ?? "", "その他"))),
+    ).toStrictEqual([
+      ["AI系", "p", false, "c"],
+      ["その他", "p", true, "n"],
+    ]);
+  });
+
+  it("keeps the whole card in the category of its repost children when it has no new child", () => {
+    const b = pinReposts(remove(listed, "n"));
+
+    expect(cards(b)).toStrictEqual([["AI系", "p", true, "c"]]);
+    expect(rejectUpdate(b, { id: "p", category: "その他" })).toBe("repost");
+  });
+
+  it("hands the listing to the remaining card, and moves focus there, when a card loses its children", () => {
+    const split = pinReposts(listed);
+    const after = pinReposts(remove(split, "n"));
+
+    expect(cards(after)).toStrictEqual([["AI系", "p", true, "c"]]);
+    expect(successorOf(split, after, "n")).toStrictEqual({ draft: after.AI系[0]?.id });
+  });
+
+  it("lists the parent on one card at a time", () => {
+    const split = pinReposts(listed);
+    const other = split.AI系[0]?.id ?? "";
+
+    expect(cards(pinReposts(setListed(split, other, true))).map((x) => x[2])).toStrictEqual([
+      false,
+      true,
+    ]);
   });
 
   it("does not make a repost the child of another article", () => {
@@ -623,6 +685,16 @@ describe("掲載済みの記事に紐付ける", () => {
     expect(relinked.IT系.map((d) => [d.id, d.children.map((c) => c.id)])).toStrictEqual([
       ["p", ["a"]],
     ]);
+  });
+
+  it("keeps the category of the linked article when the parent is on the board in another box", () => {
+    const b = linkToParent({ ...linked, UI系: [draft("u")] }, "u", published, "q");
+
+    expect(pinReposts(b)).toStrictEqual(b);
+    expect(b.UI系.map((d) => [d.id, d.url, d.children.map((c) => c.id)])).toStrictEqual([
+      ["q", published.url, ["u"]],
+    ]);
+    expect(b.IT系[1]?.children.map((c) => c.id)).toStrictEqual(["c"]);
   });
 
   it("cannot pick an article that has a parent, nor link an article that has children", () => {

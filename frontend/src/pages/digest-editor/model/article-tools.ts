@@ -62,7 +62,7 @@ const updateRejectedText: Record<UpdateRejected, string> = {
   missing: "その id の記事は画面の Digest にありません",
   child: "子記事はカテゴリとホットを持てません (title だけ直せます)",
   repost:
-    "再掲載の記事はタイトルとホットを変えられず、子記事がなければカテゴリも元の記事のままです",
+    "再掲載の記事はタイトルとホットを変えられず、その日に初めて載せる子記事がなければカテゴリも変えられません",
 };
 
 interface Props {

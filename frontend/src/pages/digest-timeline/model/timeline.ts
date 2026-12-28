@@ -53,6 +53,8 @@ export const findByTitle = (digests: Digest[], q: string): TitleHit[] => {
   return digests.toReversed().flatMap(({ entryDate, articles }) =>
     articles
       .flatMap((a) => (a.concealed === true ? a.children : [a, ...a.children]))
+      // 再掲載の親は子のカテゴリごとに出るので、結果には 1 回だけ出す (specs/018 Revision 6)
+      .filter((a, i, all) => all.findIndex((b) => b.url === a.url) === i)
       .filter((a) => a.title.toLowerCase().includes(needle))
       .map(({ url, title, category }) => ({ entryDate, url, title, category })),
   );
