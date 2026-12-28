@@ -1,7 +1,7 @@
 import { isSessionExpired } from "#/shared/auth";
 import type { LinkPreview } from "./parse-link-preview";
 
-const FAILURE_TTL_MS = 3_600_000;
+const FAILURE_TTL_MS = 300_000;
 // ログインし直したら出るよう短くする。0 だと解決後の描画で取り直し続ける
 const SESSION_EXPIRED_TTL_MS = 60_000;
 
@@ -10,7 +10,7 @@ export const memoLinkPreview = (
 ): ((url: string) => Promise<LinkPreview | null>) => {
   const previews = new Map<string, Promise<LinkPreview | null>>();
   const expiresAt = new Map<string, number>();
-  // 表示中は描画ごとに呼ばれるので、失敗をすぐ忘れると取り直し続ける。サーバーが失敗を覚える 1 時間にそろえる (adr/frontend/0002)
+  // 表示中は描画ごとに呼ばれるので、失敗をすぐ忘れると取り直し続ける。サーバーが 404 を覚える 5 分にそろえる
   const forget = (url: string, ttl: number) => {
     expiresAt.set(url, Date.now() + ttl);
     return null;

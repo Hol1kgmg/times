@@ -30,7 +30,7 @@ describe(memoLinkPreview, () => {
 
     expect(load("https://a.example")).toBe(failed);
 
-    vi.advanceTimersByTime(3_600_000);
+    vi.advanceTimersByTime(300_000);
 
     expect(load("https://a.example")).not.toBe(failed);
   });
