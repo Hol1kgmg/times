@@ -57,6 +57,18 @@ describe(loadLinkPreviewCached, () => {
     await expect(loadLinkPreviewCached("https://example.test/refused")).resolves.toBeNull();
   });
 
+  it("asks YouTube about an embed URL by its watch page, which oEmbed does not call missing", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ title: "video" }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      loadLinkPreviewCached("https://www.youtube.com/embed/dQw4w9WgXcQ"),
+    ).resolves.toMatchObject({ title: "video" });
+    expect(fetchMock.mock.calls[0]?.[0]).toContain(
+      encodeURIComponent("https://www.youtube.com/watch?v=dQw4w9WgXcQ"),
+    );
+  });
+
   it("does not hide unexpected errors as a missing preview", async () => {
     vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockRejectedValue(new RangeError("bug")));
 

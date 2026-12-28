@@ -250,6 +250,12 @@ describe("関連記事", () => {
       ["z", false],
     ]);
   });
+
+  it("still tells that the page was not found after the article is nested", () => {
+    const nested = makeChild(board({ その他: [draft("a"), draft("b", { missing: true })] }), "b");
+
+    expect(nested.その他[0]?.children[0]?.missing).toBeTruthy();
+  });
 });
 
 describe("消した行の代わりに操作を続ける先", () => {

@@ -397,6 +397,7 @@ const asChild = ({
   category: saved,
   alternate,
   swapped,
+  missing,
 }: Draft): Link => ({
   id,
   url,
@@ -408,6 +409,7 @@ const asChild = ({
   ...(saved !== undefined && { category: saved }),
   ...(alternate !== undefined && { alternate }),
   ...(swapped !== undefined && { swapped }),
+  ...(missing !== undefined && { missing }),
 });
 
 // 子を持つ記事を子にすると孫になり、再掲載と隠した行は記事の親を書き換えられない

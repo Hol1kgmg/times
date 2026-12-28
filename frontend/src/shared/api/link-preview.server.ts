@@ -83,11 +83,13 @@ const readHead = async (res: Response) => {
 // YouTube は bot の UA に og タグのないページを返すので、画像は動画 ID から作り、文字だけ oEmbed から取る
 // oEmbed が断られてもサムネイルは出せるので、文字なしで返す
 // 実在しない ID でも 400 が返ることがあり、URL の誤りと見分けられないので 404 だけを見つからないとする
-const loadYouTube = async (url: string, id: string): Promise<LinkPreview | "missing"> => {
+const loadYouTube = async (id: string): Promise<LinkPreview | "missing"> => {
   let json: unknown = null;
+  // oEmbed は再生できる動画でも /embed/ の URL には 404 を返す
+  const watchUrl = `https://www.youtube.com/watch?v=${id}`;
   try {
     const res = await fetch(
-      `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`,
+      `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(watchUrl)}`,
       { signal: AbortSignal.timeout(5000) },
     );
     if (isMissing(res)) {
@@ -133,7 +135,7 @@ export const loadLinkPreviewCached = createServerOnlyFn(
       async () => {
         const id = youTubeId(url);
         if (id !== null) {
-          return await loadYouTube(url, id);
+          return await loadYouTube(id);
         }
         const head = await fetchHead(url);
         return head === null || head === "missing" ? head : parseLinkPreview(head.html, head.url);
