@@ -338,6 +338,13 @@
   }
 }
 
+/* 列をこれ以上減らせないので、ログインの日付と時刻を 2 行に分けて収める */
+@container (width < 400px) {
+  .date {
+    white-space: normal;
+  }
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

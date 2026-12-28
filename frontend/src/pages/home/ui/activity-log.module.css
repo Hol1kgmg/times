@@ -138,9 +138,12 @@
   composes: t-meta from global;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--space-2);
-  height: var(--space-3);
+  gap: 0 var(--space-2);
+  min-height: var(--space-3);
+  /* 語の途中で割らず、収まらないときは凡例ごと次の行の右端へ回す */
+  white-space: nowrap;
 }
 
 .total {
@@ -151,6 +154,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-half);
+  margin-inline-start: auto;
 }
 
 .rangeSwatch {
