@@ -590,6 +590,27 @@ export const moveToBoxEnd = (board: Board, id: string, box: BoxId): Board => {
   ]);
 };
 
+// 盤面ごと戻すと、ドラッグ中に届いたタイトルや推定まで消える
+export const cancelMove = (board: Board, before: Board, id: string): Board => {
+  const at = locate(board, id);
+  const was = locate(before, id);
+  const draft = at === null ? undefined : board[at.box][at.index];
+  const original = was === null ? undefined : before[was.box][was.index];
+  if (at === null || was === null || draft === undefined || original === undefined) {
+    return board;
+  }
+  // ドラッグでは推定の印は付かないので、付いていれば AI が振り分けた場所にいる
+  if (draft.suggested && !original.suggested) {
+    return board;
+  }
+  const without = replaceBox(board, at.box, board[at.box].toSpliced(at.index, 1));
+  return replaceBox(
+    without,
+    was.box,
+    without[was.box].toSpliced(was.index, 0, { ...draft, suggested: original.suggested }),
+  );
+};
+
 interface DraftUpdate {
   title?: string;
   category?: Category;

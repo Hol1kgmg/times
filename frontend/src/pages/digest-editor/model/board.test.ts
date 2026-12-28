@@ -3,6 +3,7 @@ import {
   addDraft,
   addRepost,
   blockers,
+  cancelMove,
   draftCount,
   canLink,
   canMakeChild,
@@ -138,6 +139,34 @@ describe("振り分ける", () => {
     const b = board({ [UNSORTED]: [draft("a")], その他: [draft("b"), draft("c")] });
 
     expect(moveToBoxEnd(b, "a", "その他").その他.map((d) => d.id)).toStrictEqual(["b", "c", "a"]);
+  });
+});
+
+describe("ドラッグの取り消し", () => {
+  it("puts the dragged article back but keeps what arrived during the drag", () => {
+    const before = board({
+      [UNSORTED]: [draft("new", { title: "", source: { title: "", translation: null } })],
+      IT系: [draft("a", { suggested: true }), draft("b")],
+    });
+    const dragged = moveToBoxEnd(before, "a", "AI系");
+    const arrived = settleCategory(fillTitle(dragged, "new", loaded("届いた")), "new", "その他");
+    const canceled = cancelMove(arrived, before, "a");
+
+    expect(toIds(canceled)).toMatchObject({
+      [UNSORTED]: [],
+      IT系: ["a", "b"],
+      AI系: [],
+      その他: ["new"],
+    });
+    expect(canceled.IT系[0]?.suggested).toBeTruthy();
+    expect(canceled.その他[0]?.title).toBe("届いた");
+  });
+
+  it("keeps the dragged article where the AI sorted it during the drag", () => {
+    const before = board({ [UNSORTED]: [draft("a"), draft("b")] });
+    const settled = settleCategory(before, "a", "AI系");
+
+    expect(cancelMove(settled, before, "a")).toBe(settled);
   });
 });
 
