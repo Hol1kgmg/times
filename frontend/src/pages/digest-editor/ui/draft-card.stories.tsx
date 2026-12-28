@@ -83,6 +83,14 @@ export const Repost: Story = {
     }),
   },
 };
+export const RepostOtherCategory: Story = {
+  args: {
+    box: "IT系",
+    draft: draft({
+      repost: { category: "セキュリティ", firstPublishedOn: "2026-11-10", listed: true },
+    }),
+  },
+};
 export const Linked: Story = {
   args: {
     draft: draft({
