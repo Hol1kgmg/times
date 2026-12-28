@@ -43,7 +43,7 @@ export const LinkMeta = ({
     )}
     {/* タイトルが空なら、カードがタイトルの位置に出す */}
     {missing && !untitled && <span className={styles.warn}>{MISSING_PAGE}</span>}
-    {untitled && !missing && <span className={styles.warn}>タイトルを入れてください</span>}
+    {untitled && <span className={styles.warn}>タイトルを入れてください</span>}
     {hidden && <span className={styles.warn}>この記事は隠してます</span>}
     {unpublished && (
       <span className={styles.warn}>表示するには初回掲載の Digest を公開してください</span>
