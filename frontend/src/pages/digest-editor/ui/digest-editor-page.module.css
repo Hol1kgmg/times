@@ -97,8 +97,19 @@
     position: static;
   }
 
+  /* 文言をボタンの横に並べると 1 文字ずつ折り返すので、ボタンの下の 1 行に回す。上に置くと文言の出し入れでボタンが動く */
   .submit {
     flex-basis: 100%;
+    flex-wrap: wrap;
+  }
+
+  .messages {
+    flex-basis: 100%;
+    order: 1;
+  }
+
+  .messages:empty {
+    display: none;
   }
 
   .collect {

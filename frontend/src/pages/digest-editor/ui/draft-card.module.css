@@ -34,6 +34,28 @@
   gap: var(--space-half);
 }
 
+/* 狭い画面で横に並べるとタイトルと注記が数文字まで縮むので、注記の下の行へ回す */
+@media (--narrow) {
+  .row:has(> .visibilityAction) {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  }
+
+  .row > .visibilityAction {
+    /* ボタンを基準にすると理由の吹き出しが枠の外へ出て、パネルの overflow で切れる */
+    position: static;
+    grid-row: 2;
+    grid-column: 3;
+    justify-self: start;
+  }
+
+  .row:has(> .visibilityAction) > .more {
+    grid-row: 1;
+    grid-column: 5;
+  }
+}
+
 .visibilityReason {
   composes: t-meta from global;
   position: absolute;
@@ -164,12 +186,20 @@
   color: var(--color-accent);
 }
 
+/* 注記はタイトルを省略しても消せないので、1 行に収まらないときだけ次の行へ回す */
 .slimText {
   position: relative;
   display: flex;
   flex: 1;
+  flex-wrap: wrap;
   align-items: center;
+  column-gap: var(--space-1);
   min-width: 0;
+}
+
+/* 注記が同じ行に乗ってもタイトルが読める幅を残し、折り返すときは印と同じ行に残す */
+.slimText > .slimTitle {
+  flex: 1 1 8em;
 }
 
 .repostMark,
@@ -177,14 +207,6 @@
   composes: t-meta from global;
   flex-shrink: 0;
   color: var(--color-text-faint);
-}
-
-.repostMark {
-  margin-right: var(--space-1);
-}
-
-.slimNote {
-  margin-left: var(--space-1);
 }
 
 .row:has(.slimText) .favicon {

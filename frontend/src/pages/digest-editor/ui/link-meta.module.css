@@ -1,23 +1,17 @@
 .meta {
   composes: t-meta from global;
   display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-1);
   min-width: 0;
   color: var(--color-text-faint);
   font-family: var(--font-dynamic);
-  white-space: nowrap;
 }
 
 .host {
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.firstPublished,
-.warn,
-.suggested,
-.error {
-  flex-shrink: 0;
-  margin-left: var(--space-1);
+  white-space: nowrap;
 }
 
 .warn {
