@@ -37,11 +37,14 @@
 /* 狭い画面で横に並べるとタイトルと注記が数文字まで縮むので、注記の下の行へ回す */
 @media (--narrow) {
   .row:has(> .visibilityAction) {
+    position: relative;
     display: grid;
     grid-template-columns: auto auto minmax(0, 1fr) auto auto;
   }
 
   .row > .visibilityAction {
+    /* ボタンを基準にすると理由の吹き出しが枠の外へ出て、パネルの overflow で切れる */
+    position: static;
     grid-row: 2;
     grid-column: 3;
     justify-self: start;

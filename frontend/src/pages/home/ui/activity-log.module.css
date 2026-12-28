@@ -150,6 +150,14 @@
   margin: 0;
 }
 
+/* 合計は幅を測った後に出るので、折り返しに任せると描いた後に下の面が動く */
+@media (--narrow) {
+  .total {
+    flex-basis: 100%;
+    min-height: 1lh;
+  }
+}
+
 .legend {
   display: flex;
   align-items: center;
