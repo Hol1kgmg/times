@@ -2,7 +2,7 @@ import { useServerFn } from "@tanstack/react-start";
 import type { Dispatch, SetStateAction } from "react";
 import { autoTranslateTitle, fetchAnyLinkPreview, suggestCategory } from "#/shared/api";
 import type { Category } from "#/shared/api";
-import type { LinkPreview } from "#/shared/lib/parse-link-preview";
+import type { LinkResult } from "#/shared/lib/parse-link-preview";
 import { draftTitle, fillTitle, markMissing, MAX_DRAFTS, settleCategory } from "./board";
 import type { Board, Loaded, Rejected } from "./board";
 import { rethrowSessionExpired } from "./rethrow-session-expired";
@@ -15,21 +15,24 @@ export const rejectedText: Record<Rejected, string> = {
 
 export type Suggested = Category | null | "failed" | "missing";
 
-type GetPreview = (link: string) => Promise<LinkPreview | "missing" | null>;
+type GetPreview = (link: string) => Promise<LinkResult>;
+
+const unknown: LinkResult = { preview: null, missing: false };
 
 export const loadLink = async (
   link: string,
   getPreview: GetPreview,
   translate: (title: string) => Promise<string | null>,
 ): Promise<Loaded> => {
-  let preview: LinkPreview | "missing" | null = null;
+  let result = unknown;
   try {
-    preview = await getPreview(link);
+    result = await getPreview(link);
   } catch (error) {
     rethrowSessionExpired(error);
     // 取れなかったときはタイトル空の候補として出し、手で入れてもらう
   }
-  if (preview === "missing") {
+  const { preview, missing } = result;
+  if (missing) {
     // 存在しないページのタイトルを手で入れさせないので、訳すものもない
     return { source: { title: "", translation: null }, missing: true };
   }
@@ -95,13 +98,13 @@ export const useAddUrl = (
 
   // 直した URL で見つかっても AI の処理は始めない。編集ではタイトルを人が入れているため
   const recheck = async (id: string, link: string) => {
-    let preview: LinkPreview | "missing" | null = null;
+    let result = unknown;
     try {
-      preview = await getPreview({ data: link });
+      result = await getPreview({ data: link });
     } catch {
       // ログイン切れも含め、分からないときは印を外す。見つからないと言い切れず、切れたことは保存で知らせるため
     }
-    setBoard((b) => markMissing(b, id, link, preview === "missing"));
+    setBoard((b) => markMissing(b, id, link, result.missing));
   };
 
   return { fill, settle, recheck };

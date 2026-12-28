@@ -9,7 +9,7 @@ describe(loadLink, () => {
     await expect(
       loadLink(
         "https://example.test/gone",
-        async () => await Promise.resolve("missing"),
+        async () => await Promise.resolve({ preview: null, missing: true }),
         translate,
       ),
     ).resolves.toStrictEqual({ source: { title: "", translation: null }, missing: true });

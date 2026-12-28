@@ -1,8 +1,7 @@
 import { createServerOnlyFn } from "@tanstack/react-start";
-import { z } from "zod";
-import type { LinkPreview } from "#/shared/lib/parse-link-preview";
+import type { LinkResult } from "#/shared/lib/parse-link-preview";
 import {
-  linkPreview,
+  linkResult,
   parseLinkPreview,
   parseOEmbed,
   youTubeId,
@@ -14,8 +13,8 @@ import { cachedJson } from "./cache.server";
 const MAX_BYTES = 1024 * 1024;
 // 失敗 (タイムアウト等) は一時的なことが多いので短くしか覚えない
 // 見つからないのは公開直後の記事のこともあり、追加し直したときに印が残らないようさらに短くする
-const ttlOf = (preview: LinkPreview | "missing" | null) => {
-  if (preview === "missing") {
+const ttlOf = ({ preview, missing }: LinkResult) => {
+  if (missing) {
     return 300;
   }
   return preview === null ? 3600 : 86_400;
@@ -83,8 +82,9 @@ const readHead = async (res: Response) => {
 // YouTube は bot の UA に og タグのないページを返すので、画像は動画 ID から作り、文字だけ oEmbed から取る
 // oEmbed が断られてもサムネイルは出せるので、文字なしで返す
 // 実在しない ID でも 400 が返ることがあり、URL の誤りと見分けられないので 404 だけを見つからないとする
-const loadYouTube = async (id: string): Promise<LinkPreview | "missing"> => {
+const loadYouTube = async (id: string): Promise<LinkResult> => {
   let json: unknown = null;
+  let missing = false;
   // oEmbed は再生できる動画でも /embed/ の URL には 404 を返す
   const watchUrl = `https://www.youtube.com/watch?v=${id}`;
   try {
@@ -92,16 +92,17 @@ const loadYouTube = async (id: string): Promise<LinkPreview | "missing"> => {
       `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(watchUrl)}`,
       { signal: AbortSignal.timeout(5000) },
     );
-    if (isMissing(res)) {
-      return "missing";
-    }
+    missing = isMissing(res);
     if (res.ok) {
       json = await res.json();
     }
   } catch (error) {
     unlessUnreachable(error);
   }
-  return { ...parseOEmbed(json), altTitle: null, image: youTubeThumbnail(id) };
+  return {
+    preview: { ...parseOEmbed(json), altTitle: null, image: youTubeThumbnail(id) },
+    missing,
+  };
 };
 
 // リダイレクト後のページにある相対 og:image は最終 URL 基準で解決するので、最終 URL も返す
@@ -125,12 +126,12 @@ const fetchHead = async (url: string) => {
 
 // 任意の URL を外部 fetch するので、呼び出し側が URL を絞る (公開側は digest 内、管理側は管理者のみ)
 export const loadLinkPreviewCached = createServerOnlyFn(
-  async (url: string): Promise<LinkPreview | "missing" | null> =>
+  async (url: string): Promise<LinkResult> =>
     // 利用者 URL をそのままキーにすると digest の固定キーを上書きできてしまう
     await cachedJson(
-      // v6: 見つからないことを区別しない旧キャッシュの null を読まないためにキーを変える
-      `https://cache.times.invalid/preview/v6/${encodeURIComponent(url)}`,
-      z.union([linkPreview, z.literal("missing")]).nullable(),
+      // v7: 見つからないことを持たない旧キャッシュを読まないためにキーを変える
+      `https://cache.times.invalid/preview/v7/${encodeURIComponent(url)}`,
+      linkResult,
       ttlOf,
       async () => {
         const id = youTubeId(url);
@@ -138,7 +139,10 @@ export const loadLinkPreviewCached = createServerOnlyFn(
           return await loadYouTube(id);
         }
         const head = await fetchHead(url);
-        return head === null || head === "missing" ? head : parseLinkPreview(head.html, head.url);
+        if (head === null || head === "missing") {
+          return { preview: null, missing: head === "missing" };
+        }
+        return { preview: parseLinkPreview(head.html, head.url), missing: false };
       },
     ),
 );

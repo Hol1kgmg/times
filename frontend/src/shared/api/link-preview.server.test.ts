@@ -29,14 +29,17 @@ describe(loadLinkPreviewCached, () => {
     );
 
     await expect(loadLinkPreviewCached("https://example.test/a")).resolves.toMatchObject({
-      title: "streamed",
+      preview: { title: "streamed" },
     });
   });
 
   it("gives no preview when the site cannot be reached", async () => {
     vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockRejectedValue(new TypeError("fetch failed")));
 
-    await expect(loadLinkPreviewCached("https://example.test/b")).resolves.toBeNull();
+    await expect(loadLinkPreviewCached("https://example.test/b")).resolves.toStrictEqual({
+      preview: null,
+      missing: false,
+    });
   });
 
   it("tells a page that does not exist apart from one that could not be read", async () => {
@@ -45,7 +48,10 @@ describe(loadLinkPreviewCached, () => {
       vi.fn<typeof fetch>().mockResolvedValue(new Response("", { status: 404 })),
     );
 
-    await expect(loadLinkPreviewCached("https://example.test/gone")).resolves.toBe("missing");
+    await expect(loadLinkPreviewCached("https://example.test/gone")).resolves.toStrictEqual({
+      preview: null,
+      missing: true,
+    });
   });
 
   it("does not call a page missing when the site only refuses bots", async () => {
@@ -54,7 +60,10 @@ describe(loadLinkPreviewCached, () => {
       vi.fn<typeof fetch>().mockResolvedValue(new Response("", { status: 403 })),
     );
 
-    await expect(loadLinkPreviewCached("https://example.test/refused")).resolves.toBeNull();
+    await expect(loadLinkPreviewCached("https://example.test/refused")).resolves.toStrictEqual({
+      preview: null,
+      missing: false,
+    });
   });
 
   it("asks YouTube about an embed URL by its watch page, which oEmbed does not call missing", async () => {
@@ -63,10 +72,24 @@ describe(loadLinkPreviewCached, () => {
 
     await expect(
       loadLinkPreviewCached("https://www.youtube.com/embed/dQw4w9WgXcQ"),
-    ).resolves.toMatchObject({ title: "video" });
+    ).resolves.toMatchObject({ preview: { title: "video" }, missing: false });
     expect(fetchMock.mock.calls[0]?.[0]).toContain(
       encodeURIComponent("https://www.youtube.com/watch?v=dQw4w9WgXcQ"),
     );
+  });
+
+  it("keeps the thumbnail of a YouTube video that is not found", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(new Response("", { status: 404 })),
+    );
+
+    await expect(
+      loadLinkPreviewCached("https://www.youtube.com/watch?v=dQw4w9WgXcQ"),
+    ).resolves.toMatchObject({
+      preview: { image: "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg" },
+      missing: true,
+    });
   });
 
   it("does not hide unexpected errors as a missing preview", async () => {
