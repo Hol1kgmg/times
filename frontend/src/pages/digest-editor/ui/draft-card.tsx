@@ -449,7 +449,7 @@ const LinkRow = ({
     <div
       className={styles.row}
       data-private={hidden || link.unpublished === true ? "" : undefined}
-      data-rejected={registered || unavailable ? "" : undefined}
+      data-rejected={registered || unavailable || meta.missing ? "" : undefined}
     >
       {handle}
       <Favicon alt="" className={styles.favicon} url={link.url} />

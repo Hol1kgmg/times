@@ -1,8 +1,8 @@
 import { formatFirstPublished } from "#/shared/lib/entry-date";
 import styles from "./link-meta.module.css";
 
-// ページがあっても 404 が返ることがあるので、「存在しない」とは言い切らない
-export const MISSING_PAGE = "見つからないページ";
+// 410 も読む人には同じ「ページがない」なので、出し分けない
+export const MISSING_PAGE = "404 Not Found";
 
 interface LinkMetaProps {
   // 細い行は 1 行に収めるため、ドメインを出さない
