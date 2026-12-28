@@ -1,6 +1,9 @@
 import { formatFirstPublished } from "#/shared/lib/entry-date";
 import styles from "./link-meta.module.css";
 
+// ページがあっても 404 が返ることがあるので、「存在しない」とは言い切らない
+export const MISSING_PAGE = "見つからないページ";
+
 interface LinkMetaProps {
   // 細い行は 1 行に収めるため、ドメインを出さない
   host?: string;
@@ -38,10 +41,8 @@ export const LinkMeta = ({
         {firstPublishedOn === undefined ? "再掲載" : formatFirstPublished(firstPublishedOn)}
       </span>
     )}
-    {/* 存在しないページのタイトルを手で入れさせないよう、タイトルの催促と差し替える */}
-    {missing && (
-      <span className={styles.error}>ページが見つかりません。URL を確かめてください</span>
-    )}
+    {/* タイトルが空なら、カードがタイトルの位置に出す */}
+    {missing && !untitled && <span className={styles.warn}>{MISSING_PAGE}</span>}
     {untitled && !missing && <span className={styles.warn}>タイトルを入れてください</span>}
     {hidden && <span className={styles.warn}>この記事は隠してます</span>}
     {unpublished && (

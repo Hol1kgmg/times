@@ -26,7 +26,7 @@ import { canUnlink, isCategory, isGhost, listedHome } from "../model/board";
 import type { BoxId, Draft, Link, LinkEdit, Rejected } from "../model/board";
 import { rethrowSessionExpired } from "../model/rethrow-session-expired";
 import { failureMessage } from "./failure-message";
-import { LinkMeta } from "./link-meta";
+import { LinkMeta, MISSING_PAGE } from "./link-meta";
 import styles from "./draft-card.module.css";
 
 export interface CardActions {
@@ -350,6 +350,13 @@ const SlimText = ({ ghost, children }: { ghost: boolean; children: ReactNode }) 
   </span>
 );
 
+const titleOf = (link: Link, host: string) => {
+  if (link.title.trim() !== "") {
+    return link.title;
+  }
+  return link.missing === true ? MISSING_PAGE : host;
+};
+
 const LinkRow = ({
   link,
   hot = false,
@@ -394,6 +401,7 @@ const LinkRow = ({
     load: loadAnyLinkPreview,
   });
   const untitled = link.title.trim() === "";
+  const shownTitle = titleOf(link, host);
   const meta = {
     categoryNote: note,
     converted,
@@ -409,6 +417,7 @@ const LinkRow = ({
     <AriaLink
       className={slim === undefined ? styles.title : styles.slimTitle}
       data-dismissed={dismissed ? "" : undefined}
+      data-missing={shownTitle === MISSING_PAGE ? "" : undefined}
       href={link.url}
       rel="noopener noreferrer"
       target="_blank"
@@ -425,7 +434,7 @@ const LinkRow = ({
         }}
       >
         <span className={styles.titleText} title={link.title}>
-          {link.title === "" ? host : link.title}
+          {shownTitle}
         </span>
       </ViewTransition>
       {hot && (

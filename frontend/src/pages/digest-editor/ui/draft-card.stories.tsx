@@ -127,7 +127,7 @@ export const Missing: Story = {
 };
 export const MissingTitled: Story = { args: { draft: draft({ missing: true }) } };
 export const MissingChild: Story = {
-  args: { draft: draft({ children: [{ ...child, missing: true }] }) },
+  args: { draft: draft({ children: [{ ...child, title: "", missing: true }] }) },
 };
 export const Hidden: Story = { args: { draft: draft({ hidden: true }) } };
 export const HiddenRepost: Story = {
