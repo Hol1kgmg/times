@@ -126,6 +126,7 @@ export const Missing: Story = {
   },
 };
 export const MissingTitled: Story = { args: { draft: draft({ missing: true }) } };
+export const Checking: Story = { args: { draft: draft({ checking: true }) } };
 export const MissingChild: Story = {
   args: { draft: draft({ children: [{ ...child, title: "", missing: true }] }) },
 };

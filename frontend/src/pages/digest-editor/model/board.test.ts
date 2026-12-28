@@ -20,6 +20,7 @@ import {
   linkToParent,
   listedHome,
   makeChild,
+  markMissing,
   moveToBoxEnd,
   pinReposts,
   rejectUpdate,
@@ -187,6 +188,29 @@ describe("手直し", () => {
 
     expect(changedUrl(moved, revert(moved, "a"), "a")).toBe("https://example.com/a");
     expect(changedUrl(retitled, revert(retitled, "a"), "a")).toBeUndefined();
+  });
+
+  it("replaces the not-found mark with checking until the result for the new URL arrives", () => {
+    const b = board({ その他: [draft("a", { missing: true })] });
+    const url = "https://example.com/watch?v=2";
+    const edited = ok(editLink(b, "a", { url, title: "title a" }));
+    const late = markMissing(edited, "a", "https://example.com/a", true);
+
+    expect(changedUrl(b, edited, "a")).toBe(url);
+    expect(late.その他[0]).toMatchObject({ missing: undefined, checking: true });
+    expect(markMissing(late, "a", url, true).その他[0]).toMatchObject({
+      missing: true,
+      checking: undefined,
+    });
+  });
+
+  it("keeps the not-found mark without checking again when only the fragment changes", () => {
+    const b = board({ その他: [draft("a", { missing: true })] });
+    const edited = ok(editLink(b, "a", { url: "https://example.com/a#x", title: "title a" }));
+
+    expect(changedUrl(b, edited, "a")).toBeUndefined();
+    expect(edited.その他[0]).toMatchObject({ url: "https://example.com/a#x", missing: true });
+    expect(edited.その他[0]?.checking).toBeUndefined();
   });
 
   it("keeps a translated article from being translated again even after a manual edit", () => {

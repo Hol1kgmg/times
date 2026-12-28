@@ -56,6 +56,8 @@ export interface Link {
   swapped?: true;
   // リンク先が 404 / 410 を返した。ページがあっても返ることがあるので、保存は止めない
   missing?: true;
+  // URL を直した後、リンク先を確かめ直している間の印
+  checking?: true;
 }
 
 export interface LinkEdit {
@@ -103,9 +105,18 @@ export const hasDrafts = (board: Board) => draftCount(board) > 0;
 
 const linkById = (board: Board, id: string) => links(board).find((l) => l.id === id);
 
+const withoutHash = (url: string) => url.replace(/#.*$/u, "");
+// クエリは YouTube の ?v= のように記事を指すことがあるので、違えば別のページとして扱う
+const samePage = (a: string, b: string) => withoutHash(a) === withoutHash(b);
+
+// 前の URL で付いた 404 の印を、確かめていない URL に引き継がない
+const withUrl = <T extends Link>(l: T, url: string): T =>
+  samePage(l.url, url) ? { ...l, url } : { ...l, url, missing: undefined, checking: true };
+
 export const changedUrl = (before: Board, after: Board, id: string): string | undefined => {
-  const url = linkById(after, id)?.url;
-  return url === linkById(before, id)?.url ? undefined : url;
+  const from = linkById(before, id)?.url;
+  const to = linkById(after, id)?.url;
+  return from === undefined || to === undefined || samePage(from, to) ? undefined : to;
 };
 
 const findDuplicate = (board: Board, url: string, exceptId?: string) =>
@@ -221,8 +232,7 @@ export const editLink = (board: Board, id: string, next: LinkEdit): Board | Reje
     ? "duplicate"
     : mapLink(board, id, (l) => {
         const edited = {
-          ...l,
-          url,
+          ...withUrl(l, url),
           title: next.title,
           // 訳した後に手で直しても、訳し直すのは「変更を戻す」の後だけにする
           translated: l.translated || next.translated === true,
@@ -245,8 +255,7 @@ export const swapTitle = (board: Board, id: string): Board =>
 // 原文に戻し、手動で訳し直せるようにする。訳は source に残るので、切り替えで戻ってくる
 export const revert = (board: Board, id: string): Board =>
   mapLink(board, id, (l) => ({
-    ...l,
-    url: l.initialUrl,
+    ...withUrl(l, l.initialUrl),
     title: l.source.title,
     translated: false,
   }));
@@ -326,7 +335,9 @@ export const fillTitle = (board: Board, id: string, { source, alternate }: Loade
 
 // 取得を待つ間に URL を直されたら、古い URL の結果で印を付け外ししない
 export const markMissing = (board: Board, id: string, url: string, missing: boolean): Board =>
-  mapLink(board, id, (l) => (l.url === url ? { ...l, missing: missing ? true : undefined } : l));
+  mapLink(board, id, (l) =>
+    samePage(l.url, url) ? { ...l, missing: missing ? true : undefined, checking: undefined } : l,
+  );
 
 export const emptyTitle: Loaded = { source: { title: "", translation: null } };
 
@@ -403,6 +414,7 @@ const asChild = ({
   alternate,
   swapped,
   missing,
+  checking,
 }: Draft): Link => ({
   id,
   url,
@@ -415,6 +427,7 @@ const asChild = ({
   ...(alternate !== undefined && { alternate }),
   ...(swapped !== undefined && { swapped }),
   ...(missing !== undefined && { missing }),
+  ...(checking !== undefined && { checking }),
 });
 
 // 子を持つ記事を子にすると孫になり、再掲載と隠した行は記事の親を書き換えられない

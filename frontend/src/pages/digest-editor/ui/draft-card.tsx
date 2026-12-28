@@ -357,6 +357,9 @@ const titleOf = (link: Link, host: string) => {
   return link.missing === true ? MISSING_PAGE : host;
 };
 
+const hostLabel = (link: Link, host: string) =>
+  link.checking === true ? "リンク先を確認中" : host;
+
 const LinkRow = ({
   link,
   hot = false,
@@ -457,7 +460,12 @@ const LinkRow = ({
         <span className={styles.text}>
           {anchor}
           {card}
-          <LinkMeta {...meta} firstPublishedOn={firstPublishedOn} host={host} repost={repost} />
+          <LinkMeta
+            {...meta}
+            firstPublishedOn={firstPublishedOn}
+            host={hostLabel(link, host)}
+            repost={repost}
+          />
         </span>
       ) : (
         <SlimText ghost={slim.ghost}>
