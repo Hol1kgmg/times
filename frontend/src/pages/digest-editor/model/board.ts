@@ -176,6 +176,10 @@ const trackingParams = new Set([
 const trackingParamsByHost = new Map([["findy-code.io", new Set(["fr"])]]);
 
 export const stripTracking = (url: string): string => {
+  const video = youTubeId(url);
+  if (video !== null) {
+    return `https://www.youtube.com/watch?v=${video}`;
+  }
   const u = new URL(url);
   const site = u.hostname.replace(/^(?:www|mobile)\./u, "");
   // X は共有リンクに Dk のような決まっていない名前も付けるので、名前を並べても漏れる

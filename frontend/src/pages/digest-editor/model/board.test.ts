@@ -104,9 +104,22 @@ describe("集める", () => {
     expect(stripTracking("https://mobile.twitter.com/a/status/1")).toBe("https://x.com/a/status/1");
   });
 
+  it("turns every form of a YouTube video URL into the same watch URL", () => {
+    const watch = "https://www.youtube.com/watch?v=oPTcGkteadc";
+
+    expect(stripTracking("https://youtu.be/oPTcGkteadc?si=wV2KRO--xcydJVVt")).toBe(watch);
+    expect(stripTracking("https://www.youtube.com/watch?v=oPTcGkteadc&t=1s#a")).toBe(watch);
+  });
+
+  it("leaves a YouTube URL without a video id as entered", () => {
+    expect(stripTracking("https://www.youtube.com/playlist?list=PL1&index=2")).toBe(
+      "https://www.youtube.com/playlist?list=PL1&index=2",
+    );
+  });
+
   it("keeps query parameters that point to the article", () => {
-    expect(stripTracking("https://www.youtube.com/watch?v=abc&si=xyz")).toBe(
-      "https://www.youtube.com/watch?v=abc",
+    expect(stripTracking("https://example.com/watch?v=abc&si=xyz")).toBe(
+      "https://example.com/watch?v=abc",
     );
   });
 
