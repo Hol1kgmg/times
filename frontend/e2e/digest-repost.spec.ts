@@ -6,6 +6,9 @@ import { boardOf, fillDate, loggedInState } from "./admin";
 const dayFrom = (n: number) =>
   new Date(Date.UTC(1700, 0, 1) + n * 86_400_000).toISOString().slice(0, 10);
 
+const linksIn = (page: Page, box: string) =>
+  page.locator(`[data-box="${box}"] + *`).getByRole("link");
+
 test("公開済みの記事を親、新しい記事を子にして別の日に登録すると、断られてその行が再掲載に切り替わり、登録し直すと再掲載の親の下に子が並ぶ", async ({
   browser,
 }) => {
@@ -166,10 +169,8 @@ test("再掲載の子がいる日に、別のカテゴリの新しい記事を�
   await page.goto(`/admin/digests/${repost}/edit`);
   await page.waitForLoadState("networkidle");
 
-  const linksIn = (box: string) => page.locator(`[data-box="${box}"] + *`).getByRole("link");
-
-  await expect(linksIn("セキュリティ")).toHaveText([parent, child]);
-  await expect(linksIn("IT系")).toHaveText([parent, added]);
+  await expect(linksIn(page, "セキュリティ")).toHaveText([parent, child]);
+  await expect(linksIn(page, "IT系")).toHaveText([parent, added]);
 
   await context.close();
 });
@@ -263,7 +264,7 @@ test("公開した記事を別の日の登録画面でタイトルから探し�
   await context.close();
 });
 
-test("公開した記事を別の日に新しい記事の親として紐付けて公開すると、開き直したときに親はその日に載せない細い行で、その下に子が並ぶ", async ({
+test("公開した記事を別の日に新しい記事の親として紐付けて公開すると、開き直したときに親はその日に載せない細い行で、その下に子が並び、親も掲載すると、開き直しても親は元のカテゴリにも並ぶ", async ({
   browser,
 }) => {
   const context = await browser.newContext({ storageState: await loggedInState(browser) });
@@ -322,7 +323,15 @@ test("公開した記事を別の日に新しい記事の親として紐付け�
   // 親を載せていないので、載せる操作が出る
   await row.getByRole("button", { name: "メニュー" }).first().click();
 
-  await expect(page.getByRole("menuitem", { name: "親も掲載する" })).toBeVisible();
+  await page.getByRole("menuitem", { name: "親も掲載する" }).click();
+  await page.getByRole("button", { name: "公開のまま保存" }).click();
+  await page.waitForURL((url) => url.pathname === "/admin/digests");
+
+  await page.goto(`/admin/digests/${linked}/edit`);
+  await page.waitForLoadState("networkidle");
+
+  await expect(linksIn(page, "UI系")).toHaveText([parent]);
+  await expect(linksIn(page, "IT系")).toHaveText([parent, child]);
 
   await context.close();
 });
