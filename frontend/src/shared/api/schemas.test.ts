@@ -28,6 +28,27 @@ describe("schemas", () => {
     expect(article.safeParse({ ...base, category: "ホットトピック" }).success).toBeFalsy();
   });
 
+  it.each([
+    ["IT系", "開発技術"],
+    ["UI系", "UIデザイン"],
+    ["AI系", "AI"],
+  ])("reads the old category %s as %s but rejects it for a new article", (old, renamed) => {
+    const base = { category: old, title: "t", url: "https://x.example", children: [] };
+    const stored = {
+      ...base,
+      id: "b3b2b6e0-1c8e-4b6a-9f1e-3b8d0d0a1c2d",
+      hot: false,
+      repost: false,
+      hidden: false,
+      listed: true,
+      originalStatus: "published",
+    };
+
+    expect(article.parse(stored).category).toBe(renamed);
+    expect(newArticle.safeParse({ ...base, category: renamed }).success).toBeTruthy();
+    expect(newArticle.safeParse(base).success).toBeFalsy();
+  });
+
   // 公開ページで隠した記事は中身を持たず、中身のない記事は隠した記事としてしか通らない
   it("accepts a concealed article only without its content", () => {
     const base = {

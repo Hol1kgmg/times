@@ -1171,18 +1171,19 @@ components:
           format: uri
           pattern: "^https?://"
           maxLength: 2000
-    # 固定 6 カテゴリ。表示順もこの順 (specs/001 FR-007、specs/004 FR-001)
+    # 固定 7 カテゴリ。表示順もこの順 (specs/001 FR-007、specs/004 FR-001、specs/035 FR-001)
     Category:
       type: string
       enum:
         - セキュリティ
-        - IT系
-        - UI系
-        - AI系
+        - 開発技術
+        - UIデザイン
+        - AI
+        - チーム・キャリア
         - 面白そうなツール・サービス
         - その他
       # 日本語値からは Go の定数名が作れないので明示する
-      x-enum-varnames: [CategorySecurity, CategoryIT, CategoryUI, CategoryAI, CategoryTools, CategoryOther]
+      x-enum-varnames: [CategorySecurity, CategoryDev, CategoryUI, CategoryAI, CategoryTeam, CategoryTools, CategoryOther]
     # RFC 9457 Problem Details。全エラー応答はこの形 (adr/backend/0002)
     Problem:
       type: object

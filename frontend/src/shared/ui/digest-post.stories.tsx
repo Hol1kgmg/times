@@ -31,7 +31,7 @@ const meta = {
           ],
         },
         {
-          category: "UI系",
+          category: "UIデザイン",
           hot: false,
           repost: false,
           title: "CSS の @starting-style",
@@ -39,7 +39,7 @@ const meta = {
           children: [],
         },
         {
-          category: "AI系",
+          category: "AI",
           hot: false,
           repost: false,
           title: "エージェントの評価方法",
@@ -95,7 +95,7 @@ const repostDigest = fixture(digest, {
     // 元の掲載の Digest が公開済みでない親は、中身を隠して子の場所だけ残す
     {
       id: id(),
-      category: "AI系",
+      category: "AI",
       hot: false,
       repost: true,
       hidden: false,
@@ -105,7 +105,7 @@ const repostDigest = fixture(digest, {
       children: [
         {
           id: id(),
-          category: "AI系",
+          category: "AI",
           hot: false,
           repost: false,
           hidden: false,
@@ -203,7 +203,7 @@ const hotPatternsDigest = fixture(digest, {
   articles: [
     {
       id: id(),
-      category: "IT系" as const,
+      category: "開発技術" as const,
       hot: true,
       repost: false,
       title: "親も子も HOT (○○)",
@@ -219,7 +219,7 @@ const hotPatternsDigest = fixture(digest, {
     },
     {
       id: id(),
-      category: "IT系" as const,
+      category: "開発技術" as const,
       hot: false,
       repost: false,
       title: "子だけ HOT (×○)",
@@ -241,7 +241,7 @@ const hotPatternsDigest = fixture(digest, {
     },
     {
       id: id(),
-      category: "IT系" as const,
+      category: "開発技術" as const,
       hot: false,
       repost: false,
       title: "どちらも HOT でない (××)",
@@ -257,7 +257,7 @@ const hotPatternsDigest = fixture(digest, {
     },
     {
       id: id(),
-      category: "IT系" as const,
+      category: "開発技術" as const,
       hot: false,
       repost: true,
       firstPublishedOn: "2026-10-03",

@@ -308,7 +308,7 @@ func TestURLAlreadyRegisteredProblem(t *testing.T) {
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
 	c.Request = httptest.NewRequest("POST", "/digests", nil)
-	repostable := []apperr.Repostable{{URL: "https://a.example", Title: "a", Category: "IT系", FirstPublishedOn: time.Date(2026, 10, 3, 0, 0, 0, 0, time.UTC)}}
+	repostable := []apperr.Repostable{{URL: "https://a.example", Title: "a", Category: "開発技術", FirstPublishedOn: time.Date(2026, 10, 3, 0, 0, 0, 0, time.UTC)}}
 	writeProblem(c, apperr.URLAlreadyRegistered([]string{"https://a.example", "https://b.example"}, repostable))
 	p := problem(t, w)
 	if w.Code != 400 || p.Type != api.ProblemsurlAlreadyRegistered || p.DuplicateUrls == nil || len(*p.DuplicateUrls) != 2 ||
@@ -323,9 +323,9 @@ func TestParentHasChildrenProblem(t *testing.T) {
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
 	c.Request = httptest.NewRequest("PUT", "/digests/2026-10-17", nil)
-	writeProblem(c, apperr.ParentHasChildren([]apperr.Hideable{{URL: "https://p.example", Title: "p", Category: "IT系"}}))
+	writeProblem(c, apperr.ParentHasChildren([]apperr.Hideable{{URL: "https://p.example", Title: "p", Category: "開発技術"}}))
 	p := problem(t, w)
-	if w.Code != 400 || p.Type != api.ProblemsparentHasChildren || p.Hideable == nil || len(*p.Hideable) != 1 || (*p.Hideable)[0].Category != api.CategoryIT {
+	if w.Code != 400 || p.Type != api.ProblemsparentHasChildren || p.Hideable == nil || len(*p.Hideable) != 1 || (*p.Hideable)[0].Category != api.CategoryDev {
 		t.Errorf("got %d: %s", w.Code, w.Body)
 	}
 }

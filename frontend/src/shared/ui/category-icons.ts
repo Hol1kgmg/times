@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import type { Category } from "#/shared/api";
+import { ChartLine } from "#/shared/ui/icons/chart-line";
 import { Ellipsis } from "#/shared/ui/icons/ellipsis";
 import { Palette } from "#/shared/ui/icons/palette";
 import { Rocket } from "#/shared/ui/icons/rocket";
@@ -12,9 +13,10 @@ export const categoryIcons: Record<
   ComponentType<{ className?: string; role?: string; size?: number }>
 > = {
   セキュリティ: ShieldCheck,
-  IT系: Terminal,
-  UI系: Palette,
-  AI系: Sparkles,
+  開発技術: Terminal,
+  UIデザイン: Palette,
+  AI: Sparkles,
+  "チーム・キャリア": ChartLine,
   "面白そうなツール・サービス": Rocket,
   その他: Ellipsis,
 };

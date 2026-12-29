@@ -10,11 +10,11 @@ const answer = (choice: string, p: number) => ({
 
 describe(categoryFromAnswer, () => {
   it("returns the category when its probability is at least 0.5", () => {
-    expect(categoryFromAnswer(answer("AI系", 0.5))).toBe("AI系");
+    expect(categoryFromAnswer(answer("AI", 0.5))).toBe("AI");
   });
 
   it("leaves the article unsorted below 0.5", () => {
-    expect(categoryFromAnswer(answer("AI系", 0.49))).toBeNull();
+    expect(categoryFromAnswer(answer("AI", 0.49))).toBeNull();
   });
 
   it("leaves the article unsorted when the answer is outside the fixed categories", () => {

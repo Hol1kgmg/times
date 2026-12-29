@@ -12,7 +12,7 @@ const digests = [
     articles: [
       {
         id: "1b2a2f3e-0000-4000-8000-000000000001",
-        category: "IT系",
+        category: "開発技術",
         hot: false,
         repost: false,
         hidden: false,
@@ -84,7 +84,7 @@ describe(TimelineSearch, () => {
       entryDate: "2026-10-01",
       url: "https://example.com/ts",
       title: "TypeScript 7 released",
-      category: "IT系",
+      category: "開発技術",
     });
   });
 });

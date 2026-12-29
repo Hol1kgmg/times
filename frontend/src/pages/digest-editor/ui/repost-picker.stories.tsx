@@ -20,13 +20,13 @@ const candidate = (
   id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
   url: `https://example.com/articles/${n}`,
   title: `記事のタイトル ${n}`,
-  category: "IT系",
+  category: "開発技術",
   firstPublishedOn: "2026-10-03",
   ...extra,
 });
 
 const onBoard = emptyBoard();
-onBoard.IT系 = [
+onBoard.開発技術 = [
   {
     id: "on-board",
     url: candidate(3).url,
@@ -36,7 +36,7 @@ onBoard.IT系 = [
     translated: false,
     hot: false,
     suggested: false,
-    category: "IT系",
+    category: "開発技術",
     children: [],
   },
 ];
@@ -73,7 +73,7 @@ export const Found: Story = {
         articles: [
           candidate(1),
           candidate(2, {
-            category: "AI系",
+            category: "AI",
             parent: { url: candidate(1).url, title: candidate(1).title },
           }),
           candidate(3),

@@ -14,7 +14,12 @@ const failed = (type: Problem["type"], extra?: Partial<Problem>) =>
 describe(rejectionOf, () => {
   it("returns the already registered urls and the articles they can be reposted as", () => {
     const repostable = [
-      { url: "https://a.example", title: "a", category: "IT系", firstPublishedOn: "2026-10-03" },
+      {
+        url: "https://a.example",
+        title: "a",
+        category: "開発技術",
+        firstPublishedOn: "2026-10-03",
+      },
     ] satisfies Problem["repostable"];
     const err = failed("/problems/url-already-registered", {
       duplicateUrls: ["https://a.example", "https://b.example"],

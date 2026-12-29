@@ -82,7 +82,7 @@ describe("履歴", () => {
         articles: [
           {
             id: ARTICLE,
-            category: "IT系",
+            category: "開発技術",
             hot: false,
             repost: false,
             hidden: false,

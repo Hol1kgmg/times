@@ -19,7 +19,7 @@ const hit = (
   id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
   url: `https://example.com/articles/${n}`,
   title: `記事のタイトル ${n}`,
-  category: "IT系",
+  category: "開発技術",
   firstPublishedOn: "2026-10-03",
   repostedOn: [],
   hotOn: [],

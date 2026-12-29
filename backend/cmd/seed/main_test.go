@@ -8,12 +8,12 @@ import (
 // 「N日目」で日を、字下げのない行でカテゴリを、字下げで子記事を、🔥 でホットトピックを分ける。タイトルの [] はそのまま残す
 func TestParse(t *testing.T) {
 	src := `１日目
-IT系
+開発技術
 
 - [a](https://a.example)
   - [a1](https://a.example/1)
   - [a2](https://a.example/2)
-UI系
+UIデザイン
 - 🔥 [b](https://b.example)
 
 2日目
@@ -28,7 +28,7 @@ UI系
 		t.Fatalf("days = %+v", days)
 	}
 	d1 := days[0]
-	if len(d1.categories) != 2 || d1.categories[0].name != "IT系" || d1.categories[1].name != "UI系" {
+	if len(d1.categories) != 2 || d1.categories[0].name != "開発技術" || d1.categories[1].name != "UIデザイン" {
 		t.Fatalf("categories = %+v", d1.categories)
 	}
 	a := d1.categories[0].items
@@ -47,9 +47,9 @@ UI系
 func TestParseErrors(t *testing.T) {
 	for _, src := range []string{
 		"",
-		"IT系\n- [a](https://a)\n",
+		"開発技術\n- [a](https://a)\n",
 		"1日目\n- [a](https://a)\n",
-		"1日目\nIT系\n  - [a](https://a)\n",
+		"1日目\n開発技術\n  - [a](https://a)\n",
 	} {
 		if _, err := parse(strings.NewReader(src)); err == nil {
 			t.Errorf("expected error for %q", src)

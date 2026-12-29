@@ -59,7 +59,7 @@ func TestURLsOfIncludesChildren(t *testing.T) {
 // 再掲載は親も子も repostOf で見分け、タイトルを持たない参照として扱う
 func TestEntriesOfTellsRepostFromNewArticle(t *testing.T) {
 	var items []api.DigestEntry
-	body := `[{"category":"その他","title":"t","url":"https://a.example","hot":true,"hidden":true},{"category":"IT系","repostOf":"https://b.example","listed":true,"children":[{"repostOf":"https://b.example/c","hot":true},{"title":"n","url":"https://b.example/n"}]}]`
+	body := `[{"category":"その他","title":"t","url":"https://a.example","hot":true,"hidden":true},{"category":"開発技術","repostOf":"https://b.example","listed":true,"children":[{"repostOf":"https://b.example/c","hot":true},{"title":"n","url":"https://b.example/n"}]}]`
 	if err := json.Unmarshal([]byte(body), &items); err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +67,7 @@ func TestEntriesOfTellsRepostFromNewArticle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got[0].repost || got[0].title != "t" || !got[0].hot || !got[0].hidden || !got[1].repost || !got[1].listed || got[1].url != "https://b.example" || got[1].category != api.CategoryIT {
+	if got[0].repost || got[0].title != "t" || !got[0].hot || !got[0].hidden || !got[1].repost || !got[1].listed || got[1].url != "https://b.example" || got[1].category != api.CategoryDev {
 		t.Errorf("got %+v", got)
 	}
 	if cs := got[1].children; !cs[0].repost || !cs[0].hot || cs[0].url != "https://b.example/c" || cs[1].repost || cs[1].title != "n" {
@@ -113,9 +113,9 @@ func TestToDigest(t *testing.T) {
 		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "セキュリティ", Title: "a-child-1", Url: "https://a.example/1", ParentID: &a}),
 		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "その他", Title: "b", Url: "https://b.example"}),
 		// 子は親の直後とは限らず、別の枠の後ろに来ても親の下に入る
-		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "UI系", Title: "a-child-2", Url: "https://a.example/2", ParentID: &a}),
-		placed(db.ListArticlesByDigestsRow{ID: c, Category: "IT系", Title: "c", Url: "https://c.example", IsHot: true}),
-		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "IT系", Title: "c-child", Url: "https://c.example/child", ParentID: &c, IsHot: true}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "UIデザイン", Title: "a-child-2", Url: "https://a.example/2", ParentID: &a}),
+		placed(db.ListArticlesByDigestsRow{ID: c, Category: "開発技術", Title: "c", Url: "https://c.example", IsHot: true}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "開発技術", Title: "c-child", Url: "https://c.example/child", ParentID: &c, IsHot: true}),
 	}
 	body, err := json.Marshal(toDigest(d, rows, false))
 	if err != nil {
@@ -147,7 +147,7 @@ func TestToDigest(t *testing.T) {
 		t.Errorf("children: got %v", got.Articles[0].Children)
 	}
 	// 親の元の掲載は、子のカテゴリが違っても親のカテゴリで出す
-	if got.Articles[0].Category != "セキュリティ" || got.Articles[0].Children[1]["category"] != "UI系" {
+	if got.Articles[0].Category != "セキュリティ" || got.Articles[0].Children[1]["category"] != "UIデザイン" {
 		t.Errorf("category: got %s", body)
 	}
 	if got.Articles[0].Hot || !got.Articles[2].Hot {
@@ -172,12 +172,12 @@ func TestToDigestRepost(t *testing.T) {
 	summoned.Placed = false
 	rows := []db.ListArticlesByDigestsRow{
 		summoned,
-		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "IT系", Title: "c", Url: "https://p.example/c", ParentID: &p, IsRepost: true}),
-		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "IT系", Title: "d", Url: "https://p.example/d", ParentID: &p}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "開発技術", Title: "c", Url: "https://p.example/c", ParentID: &p, IsRepost: true}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "開発技術", Title: "d", Url: "https://p.example/d", ParentID: &p}),
 		placed(db.ListArticlesByDigestsRow{ID: q, Category: "セキュリティ", Title: "q", Url: "https://q.example", IsRepost: true, IsHot: true}),
-		placed(db.ListArticlesByDigestsRow{ID: h, Category: "UI系", Title: "h", Url: "https://h.example", IsRepost: true, IsHot: true}),
-		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "UI系", Title: "h1", Url: "https://h.example/1", ParentID: &h, IsHot: true}),
-		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "UI系", Title: "h2", Url: "https://h.example/2", ParentID: &h}),
+		placed(db.ListArticlesByDigestsRow{ID: h, Category: "UIデザイン", Title: "h", Url: "https://h.example", IsRepost: true, IsHot: true}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "UIデザイン", Title: "h1", Url: "https://h.example/1", ParentID: &h, IsHot: true}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "UIデザイン", Title: "h2", Url: "https://h.example/2", ParentID: &h}),
 	}
 	body, err := json.Marshal(toDigest(db.Digest{ID: uuid.New()}, rows, false))
 	if err != nil {
@@ -197,7 +197,7 @@ func TestToDigestRepost(t *testing.T) {
 	if err := json.Unmarshal(body, &got); err != nil {
 		t.Fatal(err)
 	}
-	if got.Articles[0].Category != "IT系" || !got.Articles[0].Repost || got.Articles[0].FirstPublishedOn != "2026-10-03" || got.Articles[0].OriginalCategory != "セキュリティ" {
+	if got.Articles[0].Category != "開発技術" || !got.Articles[0].Repost || got.Articles[0].FirstPublishedOn != "2026-10-03" || got.Articles[0].OriginalCategory != "セキュリティ" {
 		t.Errorf("summoned parent: got %s", body)
 	}
 	// 編集画面が、呼び出した親を細い親の行で、載せた再掲載を通常の箱で開くため
@@ -227,9 +227,9 @@ func TestToDigestSplitsRepostChildrenByCategory(t *testing.T) {
 	p := uuid.New()
 	rows := []db.ListArticlesByDigestsRow{
 		placed(db.ListArticlesByDigestsRow{ID: p, Category: "セキュリティ", Title: "p", Position: 0, IsRepost: true}),
-		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "UI系", Title: "y", ParentID: &p, Position: 1, IsRepost: true}),
-		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "IT系", Title: "q", Position: 2}),
-		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "IT系", Title: "x", ParentID: &p, Position: 3}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "UIデザイン", Title: "y", ParentID: &p, Position: 1, IsRepost: true}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "開発技術", Title: "q", Position: 2}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "開発技術", Title: "x", ParentID: &p, Position: 3}),
 	}
 	var got []string
 	for _, a := range toDigest(db.Digest{ID: uuid.New()}, rows, false).Articles {
@@ -239,7 +239,7 @@ func TestToDigestSplitsRepostChildrenByCategory(t *testing.T) {
 		}
 		got = append(got, line)
 	}
-	want := []string{"セキュリティ p true", "UI系 p false y", "IT系 q true", "IT系 p false x"}
+	want := []string{"セキュリティ p true", "UIデザイン p false y", "開発技術 q true", "開発技術 p false x"}
 	if !slices.Equal(got, want) {
 		t.Errorf("got %q, want %q", got, want)
 	}
@@ -251,7 +251,7 @@ func TestToDigestOmitsRecalledParentWithoutVisibleChildren(t *testing.T) {
 	p := uuid.New()
 	recalled := placed(db.ListArticlesByDigestsRow{ID: p, Category: "セキュリティ", Title: "p", IsRepost: true})
 	recalled.Placed = false
-	child := placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "UI系", Title: "y", ParentID: &p, IsRepost: true})
+	child := placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "UIデザイン", Title: "y", ParentID: &p, IsRepost: true})
 	child.OriginalStatus = &private
 	if got := toDigest(db.Digest{ID: uuid.New()}, []db.ListArticlesByDigestsRow{recalled, child}, true).Articles; len(got) != 0 {
 		t.Errorf("got %+v", got)
@@ -262,22 +262,22 @@ func TestToDigestOmitsRecalledParentWithoutVisibleChildren(t *testing.T) {
 func TestToDigestConcealsInvisibleArticles(t *testing.T) {
 	private := "private"
 	hiddenParent, privateParent, shown := uuid.New(), uuid.New(), uuid.New()
-	hidden := placed(db.ListArticlesByDigestsRow{ID: hiddenParent, Category: "IT系", Title: "hidden", Url: "https://h.example", Hidden: true})
-	lonely := placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "IT系", Title: "lonely", Url: "https://l.example", Hidden: true})
-	summoned := placed(db.ListArticlesByDigestsRow{ID: privateParent, Category: "IT系", Title: "secret", Url: "https://s.example", IsRepost: true})
+	hidden := placed(db.ListArticlesByDigestsRow{ID: hiddenParent, Category: "開発技術", Title: "hidden", Url: "https://h.example", Hidden: true})
+	lonely := placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "開発技術", Title: "lonely", Url: "https://l.example", Hidden: true})
+	summoned := placed(db.ListArticlesByDigestsRow{ID: privateParent, Category: "開発技術", Title: "secret", Url: "https://s.example", IsRepost: true})
 	summoned.Placed, summoned.OriginalStatus = false, &private
 	repost := placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "その他", Title: "secret-repost", Url: "https://r.example", IsRepost: true})
 	repost.OriginalStatus = &private
-	privateChild := placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "IT系", Title: "secret-child", Url: "https://v.example/x", ParentID: &shown, IsRepost: true})
+	privateChild := placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "開発技術", Title: "secret-child", Url: "https://v.example/x", ParentID: &shown, IsRepost: true})
 	privateChild.OriginalStatus = &private
 	rows := []db.ListArticlesByDigestsRow{
 		hidden,
-		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "IT系", Title: "h-child", Url: "https://h.example/c", ParentID: &hiddenParent}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "開発技術", Title: "h-child", Url: "https://h.example/c", ParentID: &hiddenParent}),
 		lonely,
 		summoned,
-		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "IT系", Title: "s-child", Url: "https://s.example/c", ParentID: &privateParent}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "開発技術", Title: "s-child", Url: "https://s.example/c", ParentID: &privateParent}),
 		repost,
-		placed(db.ListArticlesByDigestsRow{ID: shown, Category: "IT系", Title: "shown", Url: "https://v.example"}),
+		placed(db.ListArticlesByDigestsRow{ID: shown, Category: "開発技術", Title: "shown", Url: "https://v.example"}),
 		privateChild,
 	}
 	body, err := json.Marshal(toDigest(db.Digest{ID: uuid.New()}, rows, true))
@@ -324,7 +324,7 @@ func TestCheckEntries(t *testing.T) {
 	privateParent := "https://private-parent.example"
 	registered := map[string]db.ListRegisteredArticlesRow{
 		"https://old.example":            {Url: "https://old.example", Title: "old", Category: "セキュリティ", FirstPublishedOn: &first},
-		"https://old.example/child":      {Url: "https://old.example/child", Category: "IT系", FirstPublishedOn: &first, ParentUrl: &oldParent},
+		"https://old.example/child":      {Url: "https://old.example/child", Category: "開発技術", FirstPublishedOn: &first, ParentUrl: &oldParent},
 		"https://draft.example":          {Url: "https://draft.example", Category: "その他"},
 		"https://here.example":           {Url: "https://here.example", Category: "その他", Placed: true},
 		"https://kept.example":           {Url: "https://kept.example", Category: "その他", Placed: true, HasEarlier: true},
@@ -346,8 +346,8 @@ func TestCheckEntries(t *testing.T) {
 		{"repost of a hidden article", []entry{{url: "https://hidden.example", repost: true, category: api.CategoryOther}}, "/problems/repost-unavailable"},
 		{"repost of an article only on drafts", []entry{{url: "https://draft.example", repost: true, category: api.CategoryOther}}, "/problems/repost-unavailable"},
 		// 子のない再掲載は記事のカテゴリで出すので、別のタブで元のカテゴリが変わっても断らない
-		{"repost without children sent in another category", []entry{{url: "https://old.example", repost: true, category: api.CategoryIT}}, ""},
-		{"repost with a child in another category", []entry{{url: "https://old.example", repost: true, category: api.CategoryIT, children: newChild}}, ""},
+		{"repost without children sent in another category", []entry{{url: "https://old.example", repost: true, category: api.CategoryDev}}, ""},
+		{"repost with a child in another category", []entry{{url: "https://old.example", repost: true, category: api.CategoryDev, children: newChild}}, ""},
 		{"repost without children", []entry{{url: "https://old.example", repost: true, category: api.CategorySecurity}}, ""},
 		{"article already in this digest", []entry{{url: "https://here.example", title: "edited"}}, ""},
 		{"repost already in this digest whose original was made private", []entry{{url: "https://kept.example", repost: true, category: api.CategoryOther}}, ""},
@@ -358,11 +358,11 @@ func TestCheckEntries(t *testing.T) {
 		{"original in this digest sent as a repost stays the original", []entry{{url: "https://here.example", repost: true, category: api.CategoryOther}}, ""},
 		{"article in this digest with an earlier placement sent as an ordinary parent", []entry{{url: "https://kept.example", title: "again"}}, "/problems/url-already-registered"},
 		{"repost in this digest sent as a child", []entry{{url: "https://new.example", children: []child{{url: "https://kept.example"}}}}, "/problems/url-already-registered"},
-		{"repost child under its own parent", []entry{{url: "https://old.example", repost: true, category: api.CategoryIT, children: repostChild}}, ""},
+		{"repost child under its own parent", []entry{{url: "https://old.example", repost: true, category: api.CategoryDev, children: repostChild}}, ""},
 		{"repost child under another parent", []entry{{url: "https://new.example", children: repostChild}}, "/problems/validation-failed"},
 		{"repost child that never had a parent", []entry{{url: "https://new.example", children: []child{{url: "https://kept.example", repost: true}}}}, "/problems/validation-failed"},
 		// 単独で載せても、読むときに記事の親を呼び出して下に入れる
-		{"repost of a child on its own", []entry{{url: "https://old.example/child", repost: true, category: api.CategoryIT}}, ""},
+		{"repost of a child on its own", []entry{{url: "https://old.example/child", repost: true, category: api.CategoryDev}}, ""},
 		{"repost child of an article only on drafts", []entry{{url: "https://new.example", children: []child{{url: "https://draft.example", repost: true}}}}, "/problems/repost-unavailable"},
 	}
 	for _, tt := range tests {
