@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    paths: [frontend/**, backend/api/openapi.yaml, package.json, .github/workflows/frontend-ci.yml, flake.lock, flake.nix]
   workflow_dispatch:
 
 concurrency:
