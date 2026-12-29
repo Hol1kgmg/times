@@ -9,10 +9,16 @@ dependencies:
   version: 0.0.0
   package_type: apm_package
   deployed_files:
-  - .agents/rules/frontend-ui-design.md
   - .agents/rules/official-docs.md
   - .agents/rules/quality.md
   - .agents/rules/typescript-app.md
+  - .agents/skills/frontend-ui-design
+  - .agents/skills/frontend-ui-design/SKILL.md
+  - .agents/skills/frontend-ui-design/references/digest-editor.md
+  - .agents/skills/frontend-ui-design/references/digest-post.md
+  - .agents/skills/frontend-ui-design/references/home.md
+  - .agents/skills/frontend-ui-design/references/not-found.md
+  - .agents/skills/frontend-ui-design/references/shell.md
   - .agents/skills/investigate-production
   - .agents/skills/investigate-production/SKILL.md
   - .agents/skills/speckit-analyze
@@ -36,10 +42,15 @@ dependencies:
   - .agents/skills/speckit-taskstoissues
   - .agents/skills/speckit-taskstoissues/SKILL.md
   deployed_file_hashes:
-    .agents/rules/frontend-ui-design.md: sha256:e7a35c56b07d1a9066cc12730925890226371ff15f3b0bb3f4e062f1426de7a2
     .agents/rules/official-docs.md: sha256:7dcf0365ac134858bd6d7697fa403a51e9d686ee54541f36370befd0340884e5
     .agents/rules/quality.md: sha256:6e83b8d2160c73769eb3f9abf846d4b31b1457df2853f83d8397d778a61338fe
     .agents/rules/typescript-app.md: sha256:13c0a3141995e5b04b033bb0962972fb4be44aa984a418824a02bae1c154b064
+    .agents/skills/frontend-ui-design/SKILL.md: sha256:3164492efdb5a47b31486c893ef3110a1ca8e6fcbacbc6f6277564604f37f85e
+    .agents/skills/frontend-ui-design/references/digest-editor.md: sha256:9a4e197c5175dcb006b9a6da39c9d9b76495cbf34d3e5667b192984351b89d98
+    .agents/skills/frontend-ui-design/references/digest-post.md: sha256:f7b6758b4d901ed6a2535d25194553d192551135e1f851aa319a9b25a4da4de1
+    .agents/skills/frontend-ui-design/references/home.md: sha256:26657a18a54419d88527b951c3b2fb307369f54ea46f192b340e369f6855a3c9
+    .agents/skills/frontend-ui-design/references/not-found.md: sha256:919f2d34dffdd6287d09ca1190fbb11a35fcfcf6ab393a869959aa37a00cdd32
+    .agents/skills/frontend-ui-design/references/shell.md: sha256:6294f2a8aeb5700c2ae3a429530d4039f0559d65606c3f432b97209180b7da6a
     .agents/skills/investigate-production/SKILL.md: sha256:f3bb206eb08cee2785d3436bd952fb81c6b4803f35e28fd423f7b51ea160fa09
     .agents/skills/speckit-analyze/SKILL.md: sha256:72a6e6ff794e3099debe70e492433b94e6c8da57e49e03e8711b506ecfc3e608
     .agents/skills/speckit-checklist/SKILL.md: sha256:34c8c681f5472f2790d65ac29ca01e23f4f32ab6f06c9dca1b38fc89e2cfba86
@@ -53,7 +64,7 @@ dependencies:
     .agents/skills/speckit-taskstoissues/SKILL.md: sha256:76a6ec1fcc2d4f2f4ae4d1a70e59eca034fd9a3f97c5454094b023ed3da65151
   source: local
   local_path: ./packages/project
-  content_hash: sha256:be4d8e4ddfc4b83b07c1aa211fb6b69724727f4371e60165280dff12b6671487
+  content_hash: sha256:021011ced84dc67d082ee7299317a3bdce27b42f6cb91178a3ce46ebc0658a4f
 - repo_url: _local/template
   name: template
   version: 0.0.0
@@ -1840,6 +1851,69 @@ deployments:
   content_hash: sha256:d91970639e9f5c37682ac7ab60094d35f1c7c1f38d731bd56396563aee10c1d3
 - kind: project-relative
   target: agent-skills
+  value: .agents/skills/frontend-ui-design
+  runtime: null
+  scope: project
+  owners:
+  - ./packages/project
+  active_owner: ./packages/project
+  content_hash: null
+- kind: project-relative
+  target: agent-skills
+  value: .agents/skills/frontend-ui-design/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - ./packages/project
+  active_owner: ./packages/project
+  content_hash: sha256:3164492efdb5a47b31486c893ef3110a1ca8e6fcbacbc6f6277564604f37f85e
+- kind: project-relative
+  target: agent-skills
+  value: .agents/skills/frontend-ui-design/references/digest-editor.md
+  runtime: null
+  scope: project
+  owners:
+  - ./packages/project
+  active_owner: ./packages/project
+  content_hash: sha256:9a4e197c5175dcb006b9a6da39c9d9b76495cbf34d3e5667b192984351b89d98
+- kind: project-relative
+  target: agent-skills
+  value: .agents/skills/frontend-ui-design/references/digest-post.md
+  runtime: null
+  scope: project
+  owners:
+  - ./packages/project
+  active_owner: ./packages/project
+  content_hash: sha256:f7b6758b4d901ed6a2535d25194553d192551135e1f851aa319a9b25a4da4de1
+- kind: project-relative
+  target: agent-skills
+  value: .agents/skills/frontend-ui-design/references/home.md
+  runtime: null
+  scope: project
+  owners:
+  - ./packages/project
+  active_owner: ./packages/project
+  content_hash: sha256:26657a18a54419d88527b951c3b2fb307369f54ea46f192b340e369f6855a3c9
+- kind: project-relative
+  target: agent-skills
+  value: .agents/skills/frontend-ui-design/references/not-found.md
+  runtime: null
+  scope: project
+  owners:
+  - ./packages/project
+  active_owner: ./packages/project
+  content_hash: sha256:919f2d34dffdd6287d09ca1190fbb11a35fcfcf6ab393a869959aa37a00cdd32
+- kind: project-relative
+  target: agent-skills
+  value: .agents/skills/frontend-ui-design/references/shell.md
+  runtime: null
+  scope: project
+  owners:
+  - ./packages/project
+  active_owner: ./packages/project
+  content_hash: sha256:6294f2a8aeb5700c2ae3a429530d4039f0559d65606c3f432b97209180b7da6a
+- kind: project-relative
+  target: agent-skills
   value: .agents/skills/gcloud
   runtime: null
   scope: project
@@ -3161,15 +3235,6 @@ deployments:
   - hol1kgmg/rules/rules/code-comment.instructions.md
   active_owner: hol1kgmg/rules/rules/code-comment.instructions.md
   content_hash: sha256:7808e752bde96c812ebd6b546d3f4e5ba2e468a00b6c471edf3760a18254d813
-- kind: project-relative
-  target: antigravity
-  value: .agents/rules/frontend-ui-design.md
-  runtime: null
-  scope: project
-  owners:
-  - ./packages/project
-  active_owner: ./packages/project
-  content_hash: sha256:e7a35c56b07d1a9066cc12730925890226371ff15f3b0bb3f4e062f1426de7a2
 - kind: project-relative
   target: antigravity
   value: .agents/rules/official-docs.md
