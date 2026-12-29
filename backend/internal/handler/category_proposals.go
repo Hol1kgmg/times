@@ -290,8 +290,21 @@ func (s *Server) DismissCategoryProposals(ctx context.Context, req api.DismissCa
 	if !ok {
 		return nil, apperr.Unauthorized("no session in context")
 	}
-	decided, err := s.q.DecideCategoryProposals(ctx, decideParams(proposalStatusDismissed, p.UserID, req.Body.Items))
+	tx, err := s.pool.Begin(ctx)
 	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	q := s.q.WithTx(tx)
+	// 候補の保存と並ぶと、見送りが未決に戻るかデッドロックになる (specs/036 research R2)
+	if err := q.LockDigestDates(ctx); err != nil {
+		return nil, err
+	}
+	decided, err := q.DecideCategoryProposals(ctx, decideParams(proposalStatusDismissed, p.UserID, req.Body.Items))
+	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(ctx); err != nil {
 		return nil, err
 	}
 	failed := []api.FailedCategoryProposal{}
