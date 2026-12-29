@@ -5,9 +5,9 @@
 | 操作 | 認可 | 入力 | 応答 |
 |---|---|---|---|
 | `GET /articles/category-review` | `editorAuth` | `after`・`before` (両端を含まず間は 366 日以内)、`cursor` (前の応答の `next`) | 200 `{items: [{id, title, url}], next?}`。50 件ずつ。`next` がなければ終わり |
-| `POST /category-proposals` | `editorAuth` | `{items: [{articleId, category, reason}]}` 1〜100 件。`reason` は 1〜200 字。同じ記事が 2 回あれば 400 | 200 `{skipped: [{articleId, reason}]}`。`skipped` にない記事は保存した |
+| `POST /category-proposals` | `editorAuth` | `{items: [{articleId, category, reason}]}` 1〜100 件。`reason` は 1〜200 字。同じ記事が 2 回以上あれば、最後のものだけを使う | 200 `{skipped: [{articleId, reason}]}`。`skipped` にない記事は保存した |
 | `GET /category-proposals` | `bearerAuth` | `state` を 1 つ以上 (`?state=ready&state=blocked`) | 200 `{items, counts: {ready, blocked, applied, dismissed}}` |
-| `POST /category-proposals/apply` | `bearerAuth` | `{items: [{articleId, category}]}` 1〜100 件。`category` は画面で見た変更後のカテゴリ | 200 `{entryDates, failed: [{articleId, reason}]}` |
+| `POST /category-proposals/apply` | `bearerAuth` | `{items: [{articleId, category}]}` 1〜100 件。`category` は画面で見た変更後のカテゴリ。同じ記事が 2 回以上あれば、最後のものだけを使う | 200 `{entryDates, failed: [{articleId, reason}]}` |
 | `POST /category-proposals/dismiss` | `bearerAuth` | 反映と同じ | 200 `{failed}` |
 | `POST /category-proposals/{id}/reopen` | `bearerAuth` | `id` は記事の ID | 204。見送った候補がなければ 404 |
 

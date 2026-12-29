@@ -51,11 +51,9 @@ func (s *Server) SaveCategoryProposals(ctx context.Context, req api.SaveCategory
 	if !ok {
 		return nil, apperr.Unauthorized("no ai session in context")
 	}
-	ids := make([]uuid.UUID, len(req.Body.Items))
-	for i, item := range req.Body.Items {
-		if slices.Contains(ids[:i], item.ArticleId) {
-			return nil, apperr.ValidationFailed("items must not repeat articleId " + item.ArticleId.String())
-		}
+	items := lastPerArticle(req.Body.Items, func(item api.NewCategoryProposal) uuid.UUID { return item.ArticleId })
+	ids := make([]uuid.UUID, len(items))
+	for i, item := range items {
 		ids[i] = item.ArticleId
 	}
 	tx, err := s.pool.Begin(ctx)
@@ -77,7 +75,7 @@ func (s *Server) SaveCategoryProposals(ctx context.Context, req api.SaveCategory
 		reviewable[r.ID] = r
 	}
 	skipped := []api.SkippedCategoryProposal{}
-	for _, item := range req.Body.Items {
+	for _, item := range items {
 		r, ok := reviewable[item.ArticleId]
 		if reason := skipReason(r, ok, string(item.Category)); reason != "" {
 			skipped = append(skipped, api.SkippedCategoryProposal{ArticleId: item.ArticleId, Reason: reason})
@@ -95,6 +93,19 @@ func (s *Server) SaveCategoryProposals(ctx context.Context, req api.SaveCategory
 	}
 	return api.SaveCategoryProposals200JSONResponse{Skipped: skipped}, nil
 }
+
+// 候補は 1 記事 1 件なので、続けて送った場合と同じく後のものが残る
+func lastPerArticle[T any](items []T, articleID func(T) uuid.UUID) []T {
+	out := make([]T, 0, len(items))
+	for i, item := range items {
+		if !slices.ContainsFunc(items[i+1:], func(later T) bool { return articleID(later) == articleID(item) }) {
+			out = append(out, item)
+		}
+	}
+	return out
+}
+
+func decisionArticleID(item api.CategoryProposalDecision) uuid.UUID { return item.ArticleId }
 
 func skipReason(r db.ListReviewableArticlesRow, reviewable bool, category string) api.SkippedCategoryProposalReason {
 	switch {
@@ -224,7 +235,7 @@ func (s *Server) ApplyCategoryProposals(ctx context.Context, req api.ApplyCatego
 	}
 	var dates []time.Time
 	failed := []api.FailedCategoryProposal{}
-	for _, item := range req.Body.Items {
+	for _, item := range lastPerArticle(req.Body.Items, decisionArticleID) {
 		changed, reason, err := s.applyCategoryProposal(ctx, p.UserID, item)
 		if err != nil {
 			// 500 で返すと、先に反映した記事の日付が届かず、公開画面のキャッシュを消せない
@@ -290,6 +301,7 @@ func (s *Server) DismissCategoryProposals(ctx context.Context, req api.DismissCa
 	if !ok {
 		return nil, apperr.Unauthorized("no session in context")
 	}
+	items := lastPerArticle(req.Body.Items, decisionArticleID)
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -300,7 +312,7 @@ func (s *Server) DismissCategoryProposals(ctx context.Context, req api.DismissCa
 	if err := q.LockDigestDates(ctx); err != nil {
 		return nil, err
 	}
-	decided, err := q.DecideCategoryProposals(ctx, decideParams(proposalStatusDismissed, p.UserID, req.Body.Items))
+	decided, err := q.DecideCategoryProposals(ctx, decideParams(proposalStatusDismissed, p.UserID, items))
 	if err != nil {
 		return nil, err
 	}
@@ -308,7 +320,7 @@ func (s *Server) DismissCategoryProposals(ctx context.Context, req api.DismissCa
 		return nil, err
 	}
 	failed := []api.FailedCategoryProposal{}
-	for _, item := range req.Body.Items {
+	for _, item := range items {
 		if !slices.ContainsFunc(decided, func(r db.DecideCategoryProposalsRow) bool { return r.ArticleID == item.ArticleId }) {
 			failed = append(failed, api.FailedCategoryProposal{ArticleId: item.ArticleId, Reason: api.FailProposalChanged})
 		}

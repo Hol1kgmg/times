@@ -1,10 +1,12 @@
 package handler
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/Hol1kgmg/times/backend/internal/api"
 	"github.com/Hol1kgmg/times/backend/internal/db"
+	"github.com/google/uuid"
 )
 
 // 対象外の記事・今のカテゴリと同じ候補・見送った変更と同じ候補だけを残さない
@@ -53,5 +55,17 @@ func TestBlockReason(t *testing.T) {
 		if got := blockReason(tc.follows, "AI", tc.current); got != tc.want {
 			t.Errorf("%s: got %q, want %q", tc.name, got, tc.want)
 		}
+	}
+}
+
+// 1 回の入力に同じ記事が 2 回以上あれば、最後のものだけを使う
+func TestLastPerArticle(t *testing.T) {
+	a, b := uuid.New(), uuid.New()
+	got := lastPerArticle([]api.CategoryProposalDecision{
+		{ArticleId: a, Category: "AI"}, {ArticleId: b, Category: "AI"}, {ArticleId: a, Category: "その他"},
+	}, decisionArticleID)
+	want := []api.CategoryProposalDecision{{ArticleId: b, Category: "AI"}, {ArticleId: a, Category: "その他"}}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
 	}
 }
