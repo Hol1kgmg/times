@@ -202,6 +202,6 @@ just fe-test-e2e       # サーバー関数と backend の受け渡し・SQL・�
   - workflow・`actions.lock`・`dependabot.yml`: `just lint-actions`。
   - `apm.yml`・`apm.lock.yaml`・`packages/project/.apm`: `apm install --frozen`。
 - e2e と frontend の `openapi.gen.ts` の生成は pre-commit に含まれない。e2e は CI でも実行されないので、手元で回す。
-- 人が出す PR では `ci` / `frontend-ci` / `backend-ci` のジョブは skip され、main への push で全件回る (#316)。Dependabot と template-sync の PR は手元の pre-commit を通らないので、PR でも回る。PR のブランチで回したいときは Actions の画面から `workflow_dispatch` で起動する。
+- 人が出す PR では `ci` / `frontend-ci` / `backend-ci` のジョブは skip され、main への push で全件回る (#316)。Dependabot と template-sync の PR は手元の pre-commit を通らないので、PR でも回る (`frontend-ci` / `backend-ci` は `paths` に当たるときだけ)。PR のブランチで回したいときは Actions の画面から `workflow_dispatch` で起動する。
 - main で初めて回るのは frontend の `build` と `nix flake check`。ビルド設定・flake を触ったときは手元でも回す。main の CI が落ちたら、GitHub の通知を見て直す PR をすぐ出す。
 - `just fe-lint-markup` は既存の `__root.tsx` への指摘で落ちる。
