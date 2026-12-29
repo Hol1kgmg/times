@@ -74,7 +74,7 @@ test("登録画面の WebMCP の add_articles で URL を入れ、update_article
   const [a, b] = ids;
   await page.webmcp.callTool("update_articles", {
     articles: [
-      { id: a, title: `AI の記事 ${run}`, category: "AI系", hot: true },
+      { id: a, title: `AI の記事 ${run}`, category: "AI", hot: true },
       { id: b, title: `その他の記事 ${run}`, category: "その他" },
     ],
   });
@@ -82,7 +82,7 @@ test("登録画面の WebMCP の add_articles で URL を入れ、update_article
 
   await expect(unsorted.getByText("ここにドラッグ")).toBeVisible();
 
-  const ai = boxOf("AI系").getByRole("listitem");
+  const ai = boxOf("AI").getByRole("listitem");
 
   await expect(ai.getByText("AI が振り分けました")).toBeVisible();
   await expect(ai.getByRole("img", { name: "ホット" })).toBeVisible();

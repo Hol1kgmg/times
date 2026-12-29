@@ -6,7 +6,7 @@ const flags = { hot: false, repost: false, hidden: false, originalStatus: "publi
 const child = (n: number, title: string) => ({
   ...flags,
   id: `1b2a2f3e-0000-4000-8000-${String(n).padStart(12, "0")}`,
-  category: "IT系",
+  category: "開発技術",
   title,
   url: `https://example.com/${n}`,
 });

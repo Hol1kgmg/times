@@ -6,7 +6,7 @@ import { findPlacements, findRegisteredInput, rangeInput, toPlacements } from ".
 const id = (n: number) => `1b2a2f3e-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const child = (n: number, extra: object = {}) => ({
   id: id(n),
-  category: "IT系",
+  category: "開発技術",
   hot: false,
   repost: false,
   hidden: false,
@@ -53,7 +53,7 @@ describe(toPlacements, () => {
         id: id(1),
         title: "記事 1",
         url: "https://example.com/1",
-        category: "IT系",
+        category: "開発技術",
         description: `${"あ".repeat(99)}…`,
         entryDate: "2026-10-03",
         status: "draft",
@@ -98,7 +98,7 @@ const row = (n: number, extra: Partial<Placement> = {}): Placement => ({
   id: articleId.parse(id(n)),
   title: `記事 ${n}`,
   url: `https://example.com/${n}`,
-  category: "IT系",
+  category: "開発技術",
   entryDate: "2026-10-01",
   status: "published",
   hot: false,
@@ -110,7 +110,7 @@ const row = (n: number, extra: Partial<Placement> = {}): Placement => ({
 describe(findPlacements, () => {
   const rows = [
     row(1, { title: "React hooks" }),
-    row(2, { url: "https://blog.example.com/react", category: "AI系" }),
+    row(2, { url: "https://blog.example.com/react", category: "AI" }),
     row(3, { title: "Hooks と REACT", status: "draft", hot: true }),
     row(4, { url: "https://notexample.com/x", hidden: true }),
   ];
@@ -123,7 +123,7 @@ describe(findPlacements, () => {
       { keywords: [" REACT ", "hooks"] },
       [1, 3, 2],
     ],
-    ["category", { category: "AI系" }, [2]],
+    ["category", { category: "AI" }, [2]],
     ["status", { status: "draft" }, [3]],
     ["hot", { hot: true }, [3]],
     ["hidden false excludes hidden ones", { hidden: false }, [1, 2, 3]],

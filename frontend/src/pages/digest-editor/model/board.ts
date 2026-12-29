@@ -87,9 +87,10 @@ export type Blocker =
 const byBox = <T>(f: (box: BoxId) => T): Record<BoxId, T> => ({
   [UNSORTED]: f(UNSORTED),
   セキュリティ: f("セキュリティ"),
-  IT系: f("IT系"),
-  UI系: f("UI系"),
-  AI系: f("AI系"),
+  開発技術: f("開発技術"),
+  UIデザイン: f("UIデザイン"),
+  AI: f("AI"),
+  "チーム・キャリア": f("チーム・キャリア"),
   "面白そうなツール・サービス": f("面白そうなツール・サービス"),
   その他: f("その他"),
 });

@@ -163,9 +163,9 @@ describe("ドラッグの取り消し", () => {
   it("puts the dragged article back but keeps what arrived during the drag", () => {
     const before = board({
       [UNSORTED]: [draft("new", { title: "", source: { title: "", translation: null } })],
-      IT系: [draft("a", { suggested: true }), draft("b")],
+      開発技術: [draft("a", { suggested: true }), draft("b")],
     });
-    const dragged = moveToBoxEnd(before, "a", "AI系");
+    const dragged = moveToBoxEnd(before, "a", "AI");
     const arrived = settleCategory(
       settleLink(dragged, "new", "https://example.com/new", loaded("届いた")),
       "new",
@@ -175,17 +175,17 @@ describe("ドラッグの取り消し", () => {
 
     expect(toIds(canceled)).toMatchObject({
       [UNSORTED]: [],
-      IT系: ["a", "b"],
-      AI系: [],
+      開発技術: ["a", "b"],
+      AI: [],
       その他: ["new"],
     });
-    expect(canceled.IT系[0]?.suggested).toBeTruthy();
+    expect(canceled.開発技術[0]?.suggested).toBeTruthy();
     expect(canceled.その他[0]?.title).toBe("届いた");
   });
 
   it("keeps the dragged article where the AI sorted it during the drag", () => {
     const before = board({ [UNSORTED]: [draft("a"), draft("b")] });
-    const settled = settleCategory(before, "a", "AI系");
+    const settled = settleCategory(before, "a", "AI");
 
     expect(cancelMove(settled, before, "a")).toBe(settled);
   });
@@ -310,7 +310,7 @@ describe("関連記事", () => {
     const full = draft("p", { children: Array.from({ length: 20 }, (_, i) => link(`c${i}`)) });
     const b = board({
       その他: [draft("first"), draft("withChild", { children: [link("k")] })],
-      IT系: [full, draft("next")],
+      開発技術: [full, draft("next")],
     });
 
     expect(canMakeChild(b, "first")).toBeFalsy();
@@ -396,8 +396,8 @@ describe("保存済みの Digest を開く", () => {
     entryDate: "2026-10-20",
     status: "published",
     articles: [
-      article(1, { category: "IT系", hot: true }),
-      article(2, { category: "IT系" }),
+      article(1, { category: "開発技術", hot: true }),
+      article(2, { category: "開発技術" }),
       article(3, {
         children: [child(31), child(32, { hot: true })],
       }),
@@ -441,7 +441,7 @@ describe("保存済みの Digest を開く", () => {
       uuid(2),
     );
 
-    expect(revert(edited, uuid(2)).IT系[1]).toMatchObject({
+    expect(revert(edited, uuid(2)).開発技術[1]).toMatchObject({
       url: "https://example.com/2",
       title: "title 2",
       hot: true,
@@ -449,9 +449,9 @@ describe("保存済みの Digest を開く", () => {
   });
 
   it("keeps the children's own hot flags while their parent's hot flag is switched", () => {
-    const b = toggleHot(board({ IT系: [draft("p", { children: [link("c")] })] }), "c");
+    const b = toggleHot(board({ 開発技術: [draft("p", { children: [link("c")] })] }), "c");
 
-    expect(toggleHot(b, "p").IT系[0]?.children[0]?.hot).toBeTruthy();
+    expect(toggleHot(b, "p").開発技術[0]?.children[0]?.hot).toBeTruthy();
   });
 
   it("moves a saved repost back to the article category once its children are removed", () => {
@@ -460,38 +460,38 @@ describe("保存済みの Digest を開く", () => {
         ...saved,
         articles: [
           article(1, {
-            category: "IT系",
+            category: "開発技術",
             repost: true,
-            originalCategory: "AI系",
+            originalCategory: "AI",
             children: [child(11)],
           }),
         ],
       }),
     );
 
-    expect(pinReposts(remove(b, uuid(11))).AI系.map((d) => d.id)).toStrictEqual([uuid(1)]);
+    expect(pinReposts(remove(b, uuid(11))).AI.map((d) => d.id)).toStrictEqual([uuid(1)]);
   });
 
   it("opens a parent split across categories as rows that can be told apart", () => {
-    const repost = { repost: true, originalCategory: "AI系" };
+    const repost = { repost: true, originalCategory: "AI" };
     const b = fromDigest(
       digest.parse({
         ...saved,
         articles: [
-          article(1, { ...repost, category: "UI系", listed: false, children: [child(11)] }),
-          article(1, { ...repost, category: "IT系", children: [child(12)] }),
+          article(1, { ...repost, category: "UIデザイン", listed: false, children: [child(11)] }),
+          article(1, { ...repost, category: "開発技術", children: [child(12)] }),
         ],
       }),
     );
 
-    expect(b.UI系[0]?.id).not.toBe(b.IT系[0]?.id);
+    expect(b.UIデザイン[0]?.id).not.toBe(b.開発技術[0]?.id);
   });
 
   it("sends a repost as a reference to the article, keeping the hot flags of its children", () => {
     const b = board({
-      IT系: [
+      開発技術: [
         draft("a", {
-          repost: { category: "AI系", firstPublishedOn: "2026-10-03", listed: false },
+          repost: { category: "AI", firstPublishedOn: "2026-10-03", listed: false },
           children: [link("c")],
         }),
       ],
@@ -501,7 +501,7 @@ describe("保存済みの Digest を開く", () => {
     expect(toNewDigest(hot, "2026-10-20").articles).toStrictEqual([
       {
         repostOf: "https://example.com/a",
-        category: "IT系",
+        category: "開発技術",
         listed: false,
         children: [{ title: "title c", url: "https://example.com/c", hot: true }],
       },
@@ -513,35 +513,35 @@ describe("断られた行を再掲載にする", () => {
   const original = {
     url: "https://example.com/a",
     title: "元のタイトル",
-    category: "AI系",
+    category: "AI",
     firstPublishedOn: "2026-10-03",
   } as const;
 
   it("turns a rejected article into a repost of the original, moving it back unless it has children", () => {
     const b = board({
-      IT系: [draft("a", { hot: true }), draft("b", { children: [link("c")] })],
+      開発技術: [draft("a", { hot: true }), draft("b", { children: [link("c")] })],
     });
     const converted = convertToReposts(b, [
       original,
       { ...original, url: "https://example.com/b" },
     ]);
 
-    expect(converted.IT系.map((d) => [d.id, d.title, d.repost?.category])).toStrictEqual([
-      ["b", "元のタイトル", "AI系"],
+    expect(converted.開発技術.map((d) => [d.id, d.title, d.repost?.category])).toStrictEqual([
+      ["b", "元のタイトル", "AI"],
     ]);
-    expect(converted.AI系).toMatchObject([
+    expect(converted.AI).toMatchObject([
       { id: "a", title: "元のタイトル", hot: false, repost: { firstPublishedOn: "2026-10-03" } },
     ]);
     // 続報を載せるだけで親が 2 か所に出ないよう、子のある親は掲載しない
-    expect(converted.IT系[0]?.repost?.listed).toBeFalsy();
-    expect(converted.AI系[0]?.repost?.listed).toBeTruthy();
+    expect(converted.開発技術[0]?.repost?.listed).toBeFalsy();
+    expect(converted.AI[0]?.repost?.listed).toBeTruthy();
   });
 
   it("does not send the original once the only child of the converted row is removed", () => {
-    const b = board({ IT系: [draft("a", { children: [link("c")] }), draft("z")] });
+    const b = board({ 開発技術: [draft("a", { children: [link("c")] }), draft("z")] });
     const left = pinReposts(remove(convertToReposts(b, [original]), "c"));
 
-    expect(left.IT系.map((d) => d.id)).toStrictEqual(["a", "z"]);
+    expect(left.開発技術.map((d) => d.id)).toStrictEqual(["a", "z"]);
     expect(toNewDigest(left, "2026-10-20").articles).toMatchObject([
       { url: "https://example.com/z" },
     ]);
@@ -553,7 +553,7 @@ describe("過去の記事から再掲載を足す", () => {
     id: "00000000-0000-4000-8000-000000000001",
     url: "https://example.com/old",
     title: "過去の記事",
-    category: "AI系",
+    category: "AI",
     firstPublishedOn: "2026-10-19",
   });
 
@@ -564,7 +564,7 @@ describe("過去の記事から再掲載を足す", () => {
 
   it("cannot repost an article already on the board as a child", () => {
     const b = board({
-      IT系: [draft("p", { children: [{ ...link("c"), url: candidate.url }] })],
+      開発技術: [draft("p", { children: [{ ...link("c"), url: candidate.url }] })],
     });
 
     expect(repostBlock(b, candidate, "2026-10-20")).toBe("on-board");
@@ -579,11 +579,11 @@ describe("過去の記事から再掲載を足す", () => {
   it("sends a picked article as a repost in its original category", () => {
     expect(
       toNewDigest(addRepost(emptyBoard(), candidate, "r"), "2026-10-20").articles,
-    ).toStrictEqual([{ repostOf: candidate.url, category: "AI系", listed: true, children: [] }]);
+    ).toStrictEqual([{ repostOf: candidate.url, category: "AI", listed: true, children: [] }]);
   });
 
   it("leaves the board as it is when the article got on the board while the picker was open", () => {
-    const b = board({ IT系: [{ ...draft("p"), url: candidate.url }] });
+    const b = board({ 開発技術: [{ ...draft("p"), url: candidate.url }] });
 
     expect(addRepost(b, candidate, "r")).toBe(b);
   });
@@ -595,7 +595,7 @@ const cards = (b: Board) =>
   );
 
 const rows = (b: Board) =>
-  b.AI系.map((d) => [d.id, d.suggested, d.children.map((c) => c.id).join(",")]);
+  b.AI.map((d) => [d.id, d.suggested, d.children.map((c) => c.id).join(",")]);
 
 const cardOfP = (id: string, listed: boolean, child: string): Draft => ({
   ...draft("p", { repost: { category: "セキュリティ", listed }, children: [link(child)] }),
@@ -605,12 +605,12 @@ const cardOfP = (id: string, listed: boolean, child: string): Draft => ({
 const backHome = (b: Board, id: string) => pinReposts(moveToBoxEnd(b, id, "セキュリティ"), b);
 
 describe("再掲載の子", () => {
-  const repostChild = (id: string): Link => ({ ...link(id), category: "AI系", repostChild: true });
+  const repostChild = (id: string): Link => ({ ...link(id), category: "AI", repostChild: true });
   const group = board({
-    IT系: [
+    開発技術: [
       draft("p", {
         repost: { category: "セキュリティ", listed: false },
-        children: [repostChild("c"), { ...link("n"), category: "UI系" }],
+        children: [repostChild("c"), { ...link("n"), category: "UIデザイン" }],
       }),
     ],
   });
@@ -628,16 +628,16 @@ describe("再掲載の子", () => {
 
   it("splits a repost child off to its own category, leaving the new child where it is", () => {
     expect(cards(split)).toStrictEqual([
-      ["IT系", "p", false, "n"],
-      ["AI系", "p", false, "c"],
+      ["開発技術", "p", false, "n"],
+      ["AI", "p", false, "c"],
     ]);
   });
 
   it("lists the parent in its own category, even with no child there", () => {
     expect(cards(listed)).toStrictEqual([
       ["セキュリティ", "p", true, ""],
-      ["IT系", "p", false, "n"],
-      ["AI系", "p", false, "c"],
+      ["開発技術", "p", false, "n"],
+      ["AI", "p", false, "c"],
     ]);
     expect(parentAfterListing(listed, split, "p", true)).toBe(listed.セキュリティ[0]?.id);
   });
@@ -647,33 +647,36 @@ describe("再掲載の子", () => {
 
     expect(cards(home)).toStrictEqual([
       ["セキュリティ", "p", true, "n"],
-      ["AI系", "p", false, "c"],
+      ["AI", "p", false, "c"],
     ]);
-    expect(cards(pinReposts(moveToBoxEnd(home, "p", "IT系")))).toStrictEqual(cards(split));
+    expect(cards(pinReposts(moveToBoxEnd(home, "p", "開発技術")))).toStrictEqual(cards(split));
 
     const withStay = board({
-      IT系: [
+      開発技術: [
         draft("p", {
-          repost: { category: "AI系", listed: true },
+          repost: { category: "AI", listed: true },
           children: [repostChild("c"), link("n")],
         }),
       ],
     });
 
     expect(cards(pinReposts(withStay))).toStrictEqual([
-      ["IT系", "p", false, "n"],
-      ["AI系", "p", true, "c"],
+      ["開発技術", "p", false, "n"],
+      ["AI", "p", true, "c"],
     ]);
   });
 
   it("joins the cards of the same parent moved back to its own category, listed only if one still is", () => {
     const home = board({ セキュリティ: [cardOfP("p", true, "a")] });
-    const away = pinReposts(moveToBoxEnd(home, "p", "IT系"), home);
+    const away = pinReposts(moveToBoxEnd(home, "p", "開発技術"), home);
 
     expect(cards(backHome(away, "p"))).toStrictEqual([["セキュリティ", "p", false, "a"]]);
 
     const apart = (isListed: boolean) =>
-      board({ セキュリティ: [cardOfP("p", isListed, "a")], IT系: [cardOfP("p-2", false, "n")] });
+      board({
+        セキュリティ: [cardOfP("p", isListed, "a")],
+        開発技術: [cardOfP("p-2", false, "n")],
+      });
 
     expect(cards(backHome(apart(false), "p-2"))).toStrictEqual([
       ["セキュリティ", "p", false, "a,n"],
@@ -693,10 +696,10 @@ describe("再掲載の子", () => {
 
   it("keeps the moved parent and the mark of the AI's choice when it joins another card of the same parent", () => {
     const b = board({
-      IT系: [
+      開発技術: [
         draft("p", { repost: { category: "セキュリティ", listed: false }, children: [link("n")] }),
       ],
-      AI系: [
+      AI: [
         {
           ...draft("p", {
             repost: { category: "セキュリティ", listed: false },
@@ -710,13 +713,13 @@ describe("再掲載の子", () => {
     const still = { board: b, dragging: false };
 
     expect(
-      rows(applyAction(still, (x) => updateDraft(x, "p", { category: "AI系" })).board),
+      rows(applyAction(still, (x) => updateDraft(x, "p", { category: "AI" })).board),
     ).toStrictEqual([
       ["z", false, ""],
       ["p", true, "c,n"],
     ]);
 
-    const over = applyAction(still, { dragging: moveToBoxEnd(b, "p", "AI系") });
+    const over = applyAction(still, { dragging: moveToBoxEnd(b, "p", "AI") });
 
     expect(rows(applyAction(over, over.board).board)).toStrictEqual([
       ["z", false, ""],
@@ -727,7 +730,7 @@ describe("再掲載の子", () => {
   it("puts the dragged parent back even when a title arrives while it is over another card of the same parent", () => {
     const over = applyAction(
       { board: split, dragging: false },
-      { dragging: moveToBoxEnd(split, "p", "AI系") },
+      { dragging: moveToBoxEnd(split, "p", "AI") },
     );
     const arrived = applyAction(over, (b) =>
       settleLink(b, "x", "https://example.com/x", loaded("届いた")),
@@ -749,21 +752,21 @@ describe("再掲載の子", () => {
   it("keeps the whole card in the category of its repost children when it has no new child", () => {
     const b = pinReposts(remove(group, "n"));
 
-    expect(cards(b)).toStrictEqual([["AI系", "p", false, "c"]]);
+    expect(cards(b)).toStrictEqual([["AI", "p", false, "c"]]);
     expect(rejectUpdate(b, { id: "p", category: "その他" })).toBe("repost");
   });
 
   it("moves focus to the remaining card of the parent when a card loses its children", () => {
     const after = pinReposts(remove(split, "n"));
 
-    expect(cards(after)).toStrictEqual([["AI系", "p", false, "c"]]);
-    expect(successorOf(split, after, "n")).toStrictEqual({ draft: after.AI系[0]?.id });
+    expect(cards(after)).toStrictEqual([["AI", "p", false, "c"]]);
+    expect(successorOf(split, after, "n")).toStrictEqual({ draft: after.AI[0]?.id });
   });
 
   it("previews a parent without visible children only where it is listed", () => {
     const b = {
       ...listed,
-      AI系: listed.AI系.map((d) => ({
+      AI: listed.AI.map((d) => ({
         ...d,
         children: d.children.map((c) => ({ ...c, unpublished: true as const })),
       })),
@@ -771,13 +774,13 @@ describe("再掲載の子", () => {
 
     expect(toPreview(b, "2026-10-20").articles.map((a) => a.category)).toStrictEqual([
       "セキュリティ",
-      "IT系",
+      "開発技術",
     ]);
   });
 
   it("does not make a repost the child of another article", () => {
     const b = board({
-      IT系: [draft("a"), draft("r", { repost: { category: "IT系", listed: true } })],
+      開発技術: [draft("a"), draft("r", { repost: { category: "開発技術", listed: true } })],
     });
 
     expect(canMakeChild(b, "r")).toBeFalsy();
@@ -789,19 +792,19 @@ describe("掲載済みの記事に紐付ける", () => {
     id: "00000000-0000-4000-8000-000000000001",
     url: "https://example.com/old",
     title: "過去の記事",
-    category: "AI系",
+    category: "AI",
     firstPublishedOn: "2026-10-03",
   });
-  const linked = linkToParent(board({ IT系: [draft("a"), draft("c")] }), "c", published, "p");
+  const linked = linkToParent(board({ 開発技術: [draft("a"), draft("c")] }), "c", published, "p");
 
   it("puts the child under a parent that is sent only to hold it, not as that day's listing", () => {
-    expect(linked.IT系.map((d) => [d.id, d.children.map((c) => c.id)])).toStrictEqual([
+    expect(linked.開発技術.map((d) => [d.id, d.children.map((c) => c.id)])).toStrictEqual([
       ["a", []],
       ["p", ["c"]],
     ]);
     expect(toNewDigest(linked, "2026-10-20").articles[1]).toStrictEqual({
       repostOf: published.url,
-      category: "IT系",
+      category: "開発技術",
       listed: false,
       children: [{ title: "title c", url: "https://example.com/c", hot: false }],
     });
@@ -810,18 +813,18 @@ describe("掲載済みの記事に紐付ける", () => {
   it("keeps a parent left without children on the board but does not send it", () => {
     const ghost = remove(linked, "c");
 
-    expect(ghost.IT系.map((d) => d.id)).toStrictEqual(["a", "p"]);
+    expect(ghost.開発技術.map((d) => d.id)).toStrictEqual(["a", "p"]);
     expect(pinReposts(ghost)).toStrictEqual(ghost);
     expect(toNewDigest(ghost, "2026-10-20").articles).toHaveLength(1);
     expect(toPreview(ghost, "2026-10-20").articles).toHaveLength(1);
-    expect(blockers(board({ IT系: [ghost.IT系[1] ?? draft("x")] }))).toStrictEqual([
+    expect(blockers(board({ 開発技術: [ghost.開発技術[1] ?? draft("x")] }))).toStrictEqual([
       { kind: "empty" },
     ]);
   });
 
   it("neither counts toward the limit nor blocks saving as unsorted a parent that is not sent", () => {
-    const ghost = remove(linked, "c").IT系[1] ?? draft("x");
-    const b = board({ 未分類: [ghost], IT系: [draft("a")] });
+    const ghost = remove(linked, "c").開発技術[1] ?? draft("x");
+    const b = board({ 未分類: [ghost], 開発技術: [draft("a")] });
 
     expect(draftCount(b)).toBe(1);
     expect(blockers(b)).toStrictEqual([]);
@@ -830,30 +833,30 @@ describe("掲載済みの記事に紐付ける", () => {
   it("links another article under the parent already on the board", () => {
     const relinked = linkToParent(remove(linked, "c"), "a", published, "q");
 
-    expect(relinked.IT系.map((d) => [d.id, d.children.map((c) => c.id)])).toStrictEqual([
+    expect(relinked.開発技術.map((d) => [d.id, d.children.map((c) => c.id)])).toStrictEqual([
       ["p", ["a"]],
     ]);
   });
 
   it("keeps the category of the linked article when the parent is on the board in another box", () => {
-    const b = linkToParent({ ...linked, UI系: [draft("u")] }, "u", published, "q");
+    const b = linkToParent({ ...linked, UIデザイン: [draft("u")] }, "u", published, "q");
 
     expect(pinReposts(b)).toStrictEqual(b);
-    expect(b.UI系.map((d) => [d.id, d.url, d.children.map((c) => c.id)])).toStrictEqual([
+    expect(b.UIデザイン.map((d) => [d.id, d.url, d.children.map((c) => c.id)])).toStrictEqual([
       ["q", published.url, ["u"]],
     ]);
-    expect(b.IT系[1]?.children.map((c) => c.id)).toStrictEqual(["c"]);
+    expect(b.開発技術[1]?.children.map((c) => c.id)).toStrictEqual(["c"]);
   });
 
   it("leaves the listing in its category when an article of another category is linked", () => {
     const b = board({
-      AI系: [{ ...draft("p"), url: published.url, repost: { category: "AI系", listed: true } }],
-      IT系: [draft("a")],
+      AI: [{ ...draft("p"), url: published.url, repost: { category: "AI", listed: true } }],
+      開発技術: [draft("a")],
     });
 
     expect(cards(pinReposts(linkToParent(b, "a", published, "q")))).toStrictEqual([
-      ["IT系", "d", false, "a"],
-      ["AI系", "d", true, ""],
+      ["開発技術", "d", false, "a"],
+      ["AI", "d", true, ""],
     ]);
   });
 
@@ -862,18 +865,18 @@ describe("掲載済みの記事に紐付ける", () => {
 
     expect(linkBlock(emptyBoard(), child, "2026-10-20")).toBe("has-parent");
     expect(linkBlock(linked, published, "2026-10-20")).toBeNull();
-    expect(canLink(board({ IT系: [draft("a", { children: [link("c")] })] }), "a")).toBeFalsy();
+    expect(canLink(board({ 開発技術: [draft("a", { children: [link("c")] })] }), "a")).toBeFalsy();
   });
 
   it("turns the children back into parents in place when the parent is unlinked", () => {
-    expect(ok(unlinkParent(linked, "p")).IT系.map((d) => d.id)).toStrictEqual(["a", "c"]);
+    expect(ok(unlinkParent(linked, "p")).開発技術.map((d) => d.id)).toStrictEqual(["a", "c"]);
   });
 
   it("moves a childless parent back to its original category once it is listed again", () => {
     const ghost = remove(linked, "c");
 
-    expect(listedHome(ghost.IT系[1] ?? draft("x"), "IT系")).toBe("AI系");
-    expect(pinReposts(setListed(ghost, "p", true)).AI系.map((d) => d.id)).toStrictEqual(["p"]);
+    expect(listedHome(ghost.開発技術[1] ?? draft("x"), "開発技術")).toBe("AI");
+    expect(pinReposts(setListed(ghost, "p", true)).AI.map((d) => d.id)).toStrictEqual(["p"]);
   });
 
   it("reopens a parent called up for its children as a linked parent", () => {
@@ -885,13 +888,13 @@ describe("掲載済みの記事に紐付ける", () => {
         articles: [
           {
             id: uuid(1),
-            category: "IT系",
+            category: "開発技術",
             hot: false,
             repost: true,
             hidden: false,
             listed: false,
             originalStatus: "published",
-            originalCategory: "AI系",
+            originalCategory: "AI",
             title: "親",
             url: "https://example.com/1",
             children: [],
@@ -900,32 +903,32 @@ describe("掲載済みの記事に紐付ける", () => {
       }),
     );
 
-    expect(b.IT系[0]?.repost?.listed).toBeFalsy();
+    expect(b.開発技術[0]?.repost?.listed).toBeFalsy();
   });
 });
 
 describe("外せない親を隠す", () => {
-  const hideable = { url: "https://example.com/p", title: "親", category: "IT系" } as const;
+  const hideable = { url: "https://example.com/p", title: "親", category: "開発技術" } as const;
 
   it("brings a removed parent back as a hidden row and sends it hidden until shown again", () => {
-    const b = restoreHidden(board({ IT系: [draft("a")] }), [hideable], emptyBoard());
+    const b = restoreHidden(board({ 開発技術: [draft("a")] }), [hideable], emptyBoard());
 
-    expect(b.IT系.map((d) => [d.url, d.hidden])).toStrictEqual([
+    expect(b.開発技術.map((d) => [d.url, d.hidden])).toStrictEqual([
       ["https://example.com/a", undefined],
       ["https://example.com/p", true],
     ]);
     expect(toNewDigest(b, "2026-10-20").articles[1]).toMatchObject({ hidden: true });
 
-    const shown = unhide(b, b.IT系[1]?.id ?? "");
+    const shown = unhide(b, b.開発技術[1]?.id ?? "");
 
     expect(toNewDigest(shown, "2026-10-20").articles[1]).toMatchObject({ hidden: false });
   });
 
   it("brings a removed parent back to its place and keeps its hot mark", () => {
-    const before = board({ IT系: [draft("p", { hot: true }), draft("a")] });
-    const b = restoreHidden(board({ IT系: [draft("a")] }), [hideable], before);
+    const before = board({ 開発技術: [draft("p", { hot: true }), draft("a")] });
+    const b = restoreHidden(board({ 開発技術: [draft("a")] }), [hideable], before);
 
-    expect(b.IT系.map((d) => [d.url, d.hot, d.hidden])).toStrictEqual([
+    expect(b.開発技術.map((d) => [d.url, d.hot, d.hidden])).toStrictEqual([
       ["https://example.com/p", true, true],
       ["https://example.com/a", false, undefined],
     ]);
@@ -933,13 +936,13 @@ describe("外せない親を隠す", () => {
 
   it("previews a hidden row like the public page, keeping only the place of its children", () => {
     const b = board({
-      IT系: [draft("h", { hidden: true }), draft("p", { hidden: true, children: [link("c")] })],
+      開発技術: [draft("h", { hidden: true }), draft("p", { hidden: true, children: [link("c")] })],
     });
 
     expect(toPreview(b, "2026-10-20").articles).toStrictEqual([
       {
         concealed: true,
-        category: "IT系",
+        category: "開発技術",
         children: [{ title: "title c", url: "https://example.com/c", hot: false }],
       },
     ]);
@@ -963,10 +966,10 @@ describe("取得したタイトルの初期値", () => {
 
 describe("カテゴリの推定", () => {
   it("moves an unsorted draft to the end of the suggested category and marks it", () => {
-    const b = settleCategory(board({ [UNSORTED]: [draft("a")], AI系: [draft("x")] }), "a", "AI系");
+    const b = settleCategory(board({ [UNSORTED]: [draft("a")], AI: [draft("x")] }), "a", "AI");
 
     expect(b[UNSORTED]).toHaveLength(0);
-    expect(b.AI系.map((d) => [d.id, d.suggested])).toStrictEqual([
+    expect(b.AI.map((d) => [d.id, d.suggested])).toStrictEqual([
       ["x", false],
       ["a", true],
     ]);
@@ -975,7 +978,7 @@ describe("カテゴリの推定", () => {
   it("keeps a draft the admin already moved out of unsorted", () => {
     const b = board({ その他: [draft("a")] });
 
-    expect(settleCategory(b, "a", "AI系")).toBe(b);
+    expect(settleCategory(b, "a", "AI")).toBe(b);
   });
 
   it("leaves the draft unsorted when no category is suggested", () => {
@@ -985,42 +988,42 @@ describe("カテゴリの推定", () => {
   });
 
   it("clears the suggestion mark when the admin moves the draft to another box", () => {
-    const b = board({ AI系: [draft("a", { suggested: true })] });
+    const b = board({ AI: [draft("a", { suggested: true })] });
 
-    expect(moveToBoxEnd(b, "a", "IT系").IT系[0]?.suggested).toBeFalsy();
-    expect(fromIds(b, { ...toIds(b), AI系: [], IT系: ["a"] }).IT系[0]?.suggested).toBeFalsy();
+    expect(moveToBoxEnd(b, "a", "開発技術").開発技術[0]?.suggested).toBeFalsy();
+    expect(fromIds(b, { ...toIds(b), AI: [], 開発技術: ["a"] }).開発技術[0]?.suggested).toBeFalsy();
   });
 
   it("keeps the suggestion mark when reordering within the same box", () => {
-    const b = board({ AI系: [draft("a", { suggested: true }), draft("b")] });
+    const b = board({ AI: [draft("a", { suggested: true }), draft("b")] });
 
-    expect(fromIds(b, { ...toIds(b), AI系: ["b", "a"] }).AI系[1]?.suggested).toBeTruthy();
+    expect(fromIds(b, { ...toIds(b), AI: ["b", "a"] }).AI[1]?.suggested).toBeTruthy();
   });
 });
 
 describe("エージェントの更新", () => {
   it("moves the draft to the agent's category with the AI mark even after clef sorted it elsewhere", () => {
-    const b = updateDraft(board({ IT系: [draft("a", { suggested: true })] }), "a", {
-      category: "AI系",
+    const b = updateDraft(board({ 開発技術: [draft("a", { suggested: true })] }), "a", {
+      category: "AI",
       hot: true,
     });
 
-    expect(b.IT系).toHaveLength(0);
-    expect(b.AI系.map((d) => [d.id, d.suggested, d.hot])).toStrictEqual([["a", true, true]]);
+    expect(b.開発技術).toHaveLength(0);
+    expect(b.AI.map((d) => [d.id, d.suggested, d.hot])).toStrictEqual([["a", true, true]]);
   });
 
   it("lists every box in order with draft ids, the hot mark and children", () => {
-    const b = board({ AI系: [draft("a", { hot: true, children: [link("c")] })] });
+    const b = board({ AI: [draft("a", { hot: true, children: [link("c")] })] });
     const text = describeBoard(b);
 
     expect(text).toContain(
-      "AI系 (1 件)\n- a: title a / https://example.com/a [hot]\n  - 子記事 c: title c / https://example.com/c",
+      "AI (1 件)\n- a: title a / https://example.com/a [hot]\n  - 子記事 c: title c / https://example.com/c",
     );
-    expect(text.indexOf(UNSORTED)).toBeLessThan(text.indexOf("AI系"));
+    expect(text.indexOf(UNSORTED)).toBeLessThan(text.indexOf("AI (1 件)"));
   });
 
   it("rejects moving or marking a child article while letting its title be fixed", () => {
-    const b = board({ AI系: [draft("a", { children: [link("c")] })] });
+    const b = board({ AI: [draft("a", { children: [link("c")] })] });
 
     expect(rejectUpdate(b, { id: "c", category: "その他" })).toBe("child");
     expect(rejectUpdate(b, { id: "c", title: "直す" })).toBeNull();
@@ -1028,9 +1031,9 @@ describe("エージェントの更新", () => {
   });
 
   it("rejects changing a repost except the category of one with children", () => {
-    const repost = { category: "AI系", firstPublishedOn: "2026-10-03", listed: true } as const;
+    const repost = { category: "AI", firstPublishedOn: "2026-10-03", listed: true } as const;
     const b = board({
-      AI系: [draft("a", { repost }), draft("b", { repost, children: [link("c")] })],
+      AI: [draft("a", { repost }), draft("b", { repost, children: [link("c")] })],
     });
 
     expect(rejectUpdate(b, { id: "a", title: "直す" })).toBe("repost");

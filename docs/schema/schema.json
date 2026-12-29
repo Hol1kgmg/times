@@ -262,7 +262,7 @@
         {
           "name": "articles_category_check",
           "type": "CHECK",
-          "def": "CHECK ((category = ANY (ARRAY['セキュリティ'::text, 'IT系'::text, 'UI系'::text, 'AI系'::text, '面白そうなツール・サービス'::text, 'その他'::text])))",
+          "def": "CHECK ((category = ANY (ARRAY['セキュリティ'::text, '開発技術'::text, 'UIデザイン'::text, 'AI'::text, 'チーム・キャリア'::text, '面白そうなツール・サービス'::text, 'その他'::text])))",
           "table": "public.articles",
           "referenced_table": "",
           "columns": [

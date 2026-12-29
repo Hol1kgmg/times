@@ -6,7 +6,7 @@ const flags = { hot: false, repost: false, hidden: false, originalStatus: "publi
 const child = (n: number) => ({
   ...flags,
   id: `1b2a2f3e-0000-4000-8000-${String(n).padStart(12, "0")}`,
-  category: "IT系",
+  category: "開発技術",
   title: `記事 ${n}`,
   url: `https://example.com/${n}`,
 });
@@ -58,13 +58,13 @@ describe(readDigests, () => {
       expect.objectContaining({ id: child(2).id, repost: false, hot: true }),
       {
         concealed: true,
-        category: "IT系",
+        category: "開発技術",
         children: [
           {
             id: child(4).id,
             title: "記事 4",
             url: "https://example.com/4",
-            category: "IT系",
+            category: "開発技術",
             hot: false,
           },
         ],

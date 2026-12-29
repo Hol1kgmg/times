@@ -35,7 +35,7 @@ const day = (n: number, entryDate: string) =>
       },
       {
         id: `00000000-0000-4000-8003-${String(n).padStart(12, "0")}`,
-        category: "UI系",
+        category: "UIデザイン",
         hot: false,
         repost: false,
         hidden: false,
@@ -47,7 +47,7 @@ const day = (n: number, entryDate: string) =>
       },
       {
         id: `00000000-0000-4000-8004-${String(n).padStart(12, "0")}`,
-        category: "AI系",
+        category: "AI",
         hot: false,
         repost: false,
         hidden: true,
@@ -57,7 +57,7 @@ const day = (n: number, entryDate: string) =>
         children: [
           {
             id: `00000000-0000-4000-8005-${String(n).padStart(12, "0")}`,
-            category: "AI系",
+            category: "AI",
             hot: false,
             repost: false,
             hidden: false,
@@ -69,7 +69,7 @@ const day = (n: number, entryDate: string) =>
       },
       {
         id: `00000000-0000-4000-8006-${String(n).padStart(12, "0")}`,
-        category: "UI系",
+        category: "UIデザイン",
         hot: false,
         repost: true,
         hidden: false,
@@ -81,7 +81,7 @@ const day = (n: number, entryDate: string) =>
         children: [
           {
             id: `00000000-0000-4000-8007-${String(n).padStart(12, "0")}`,
-            category: "UI系",
+            category: "UIデザイン",
             hot: false,
             repost: false,
             hidden: false,

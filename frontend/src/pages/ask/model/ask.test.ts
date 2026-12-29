@@ -10,7 +10,7 @@ const digests = [
     status: "published",
     articles: Array.from({ length: 7 }, (_, i) => ({
       id: `1b2a2f3e-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
-      category: "IT系",
+      category: "開発技術",
       hot: false,
       repost: false,
       hidden: false,

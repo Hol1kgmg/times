@@ -58,14 +58,14 @@ describe(digestMarkdown, () => {
   it("marks a visible repost and gathers a parent with a hot child into the hot topics", () => {
     const digest = make([
       {
-        category: "IT系",
+        category: "開発技術",
         repost: true,
         firstPublishedOn: "2026-10-03",
         title: "a",
         url: "https://x.example/a",
         children: [{ id: id(), hot: true, title: "a1", url: "https://x.example/a1" }],
       },
-      { category: "IT系", repost: true, title: "b", url: "https://x.example/b", children: [] },
+      { category: "開発技術", repost: true, title: "b", url: "https://x.example/b", children: [] },
     ]);
 
     expect(digestMarkdown(digest)).toBe(
@@ -74,7 +74,7 @@ describe(digestMarkdown, () => {
         "- 再掲載 [a](https://x.example/a)",
         "  - [a1](https://x.example/a1)",
         "",
-        "IT系",
+        "開発技術",
         "- [b](https://x.example/b)",
       ].join("\n"),
     );
@@ -83,7 +83,7 @@ describe(digestMarkdown, () => {
   it("writes a concealed parent without its content", () => {
     const digest = make([
       {
-        category: "IT系",
+        category: "開発技術",
         repost: true,
         concealed: true,
         children: [{ id: id(), hot: false, title: "a1", url: "https://x.example/a1" }],
@@ -91,7 +91,7 @@ describe(digestMarkdown, () => {
     ]);
 
     expect(digestMarkdown(digest)).toBe(
-      ["IT系", "- 非公開記事", "  - [a1](https://x.example/a1)"].join("\n"),
+      ["開発技術", "- 非公開記事", "  - [a1](https://x.example/a1)"].join("\n"),
     );
   });
 

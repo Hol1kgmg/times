@@ -8,7 +8,7 @@ Content-Type: application/json
   "status": "published",
   "articles": [
     {
-      "category": "IT系", "title": "Hello", "url": "https://example.com/hello",
+      "category": "開発技術", "title": "Hello", "url": "https://example.com/hello",
       "children": [{ "title": "Hello (関連)", "url": "https://example.com/hello/related" }]
     },
     { "category": "その他", "title": "World", "url": "https://example.com/world" }
@@ -34,7 +34,7 @@ Content-Type: application/json
 {
   "entryDate": "2026-10-18",
   "articles": [
-    { "category": "IT系", "title": "Hello (直した)", "url": "https://example.com/hello" }
+    { "category": "開発技術", "title": "Hello (直した)", "url": "https://example.com/hello" }
   ]
 }
 
@@ -47,6 +47,6 @@ Content-Type: application/json
   "entryDate": "2026-10-18",
   "status": "draft",
   "articles": [
-    { "category": "IT系", "title": "Hello", "url": "https://example.com/hello" }
+    { "category": "開発技術", "title": "Hello", "url": "https://example.com/hello" }
   ]
 }

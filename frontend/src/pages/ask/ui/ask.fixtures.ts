@@ -5,7 +5,7 @@ import { parseHistory } from "../model/history";
 
 const article = (n: number, title: string, url: string) => ({
   id: `00000000-0000-4000-8001-${String(n).padStart(12, "0")}`,
-  category: "UI系" as const,
+  category: "UIデザイン" as const,
   hot: false,
   repost: false,
   hidden: false,
