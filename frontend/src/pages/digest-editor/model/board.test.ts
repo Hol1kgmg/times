@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addDraft,
   addRepost,
+  applyAction,
   blockers,
   cancelMove,
   draftCount,
@@ -622,6 +623,26 @@ describe("再掲載の子", () => {
     expect(cards(unlisted)).toStrictEqual(cards(split));
     expect(cards(pinReposts(remove(listed, id)))).toStrictEqual(cards(split));
     expect(parentAfterListing(unlisted, listed, id, false)).toBe("p");
+  });
+
+  it("puts the dragged parent back even when a title arrives while it is over another card of the same parent", () => {
+    const over = applyAction(
+      { board: split, dragging: false },
+      { dragging: moveToBoxEnd(split, "p", "AI系") },
+    );
+    const arrived = applyAction(over, (b) => fillTitle(b, "x", loaded("届いた")));
+    const ended = applyAction(arrived, cancelMove(arrived.board, split, "p"));
+
+    expect(cards(ended.board)).toStrictEqual(cards(split));
+  });
+
+  it("blocks saving when listing the parent in its own category exceeds the maximum", () => {
+    const full = { ...split, その他: Array.from({ length: 98 }, (_, i) => draft(String(i))) };
+
+    expect(blockers(full)).toStrictEqual([]);
+    expect(blockers(pinReposts(setListed(full, "p", true)))).toStrictEqual([
+      { kind: "limit", count: 101 },
+    ]);
   });
 
   it("keeps the whole card in the category of its repost children when it has no new child", () => {

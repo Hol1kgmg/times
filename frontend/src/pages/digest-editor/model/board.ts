@@ -80,7 +80,8 @@ export type Rejected = "duplicate" | "limit";
 export type Blocker =
   | { kind: "empty" }
   | { kind: "unsorted"; count: number }
-  | { kind: "untitled"; ids: string[] };
+  | { kind: "untitled"; ids: string[] }
+  | { kind: "limit"; count: number };
 
 // キーを列挙して組むことで、カテゴリが増えたら型エラーで気づける
 const byBox = <T>(f: (box: BoxId) => T): Record<BoxId, T> => ({
@@ -714,6 +715,11 @@ export const blockers = (board: Board): Blocker[] => {
   if (untitled.length > 0) {
     out.push({ kind: "untitled", ids: untitled.map((l) => l.id) });
   }
+  // 再掲載の親は掲載の切り替えやドラッグでも枠ごとに分かれて増えるので、足すときの上限だけでは防げない
+  const count = draftCount(board);
+  if (count > MAX_DRAFTS) {
+    out.push({ kind: "limit", count });
+  }
   return out;
 };
 
@@ -869,6 +875,23 @@ export const pinReposts = (board: Board): Board => {
     next = mergeParents(listAtHome(next, url), url);
   }
   return next;
+};
+
+export interface BoardState {
+  board: Board;
+  dragging: boolean;
+}
+export type BoardAction = Board | ((board: Board) => Board) | { dragging: Board };
+
+export const applyAction = (state: BoardState, action: BoardAction): BoardState => {
+  if (typeof action === "function") {
+    const board = action(state.board);
+    // ドラッグ中にまとめると掴んでいるカードが消え、Esc で戻せなくなる
+    return { ...state, board: state.dragging ? board : pinReposts(board) };
+  }
+  return "dragging" in action
+    ? { board: action.dragging, dragging: true }
+    : { board: pinReposts(action), dragging: false };
 };
 
 // firstPublishedOn は公開の掲載のいちばん古い日なので、日付より前でなければ前の公開の掲載もない (specs/018 FR-005)

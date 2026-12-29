@@ -11,7 +11,6 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { SetStateAction } from "react";
 import { Button } from "react-aria-components";
 import { category } from "#/shared/api";
 import { toast } from "#/shared/ui/toast";
@@ -21,6 +20,7 @@ import type { Rejection } from "../api/rejection-of";
 import { updateDigest } from "../api/update-digest";
 import {
   addRepost,
+  applyAction,
   blockers,
   canLink,
   canMakeChild,
@@ -38,7 +38,6 @@ import {
   MAX_DRAFTS,
   moveChild,
   parentAfterListing,
-  pinReposts,
   remove,
   revert,
   swapTitle,
@@ -52,7 +51,7 @@ import {
   unmakeChild,
   UNSORTED,
 } from "../model/board";
-import type { Blocker, Board, BoxId, Rejected } from "../model/board";
+import type { Blocker, Board, BoardAction, BoardState, BoxId, Rejected } from "../model/board";
 import { useAddUrl } from "../model/add-url";
 import { useArticleTools } from "../model/article-tools";
 import { saveRejectionOf } from "../model/row-rejection";
@@ -113,6 +112,9 @@ const blockerText = (b: Blocker) => {
     case "untitled": {
       return `タイトルが空の記事が ${b.ids.length} 件あります`;
     }
+    case "limit": {
+      return `記事が ${b.count} 件あります。${MAX_DRAFTS} 件までに減らしてください`;
+    }
     default: {
       return b satisfies never;
     }
@@ -151,14 +153,10 @@ const DigestForm = <S extends DigestStatus>({
   // ドラッグの途中で戻すと dnd-kit の並びとずれるので、途中の並びだけはそのまま置き、終わりで戻す
   const [board, show] = useReducer((_: Board, next: Board) => next, initialBoard);
   // updater を描画まで遅らせると、当てた結果 (断られたか) を呼んだ側が知れないので、その場で当てる
-  const latest = useRef(initialBoard);
-  const setBoard = useCallback((action: SetStateAction<Board> | { dragging: Board }) => {
-    if (typeof action === "function") {
-      latest.current = pinReposts(action(latest.current));
-    } else {
-      latest.current = "dragging" in action ? action.dragging : pinReposts(action);
-    }
-    show(latest.current);
+  const latest = useRef<BoardState>({ board: initialBoard, dragging: false });
+  const setBoard = useCallback((action: BoardAction) => {
+    latest.current = applyAction(latest.current, action);
+    show(latest.current.board);
   }, []);
   // URL を続けて足すと推定が重なるので、件数で持つ
   const [suggesting, setSuggesting] = useState(0);
@@ -215,16 +213,16 @@ const DigestForm = <S extends DigestStatus>({
   const afterPick = useRef<() => void>(undefined);
 
   const update = (f: (b: Board) => Board | Rejected): Board | Rejected => {
-    const next = f(latest.current);
+    const next = f(latest.current.board);
     if (typeof next === "string") {
       return next;
     }
-    setBoard(next);
-    return latest.current;
+    setBoard(() => next);
+    return latest.current.board;
   };
 
   const updateLink = (id: string, f: (b: Board) => Board | Rejected) => {
-    const before = latest.current;
+    const before = latest.current.board;
     const next = update(f);
     const url = typeof next === "string" ? undefined : changedUrl(before, next, id);
     if (url !== undefined) {
