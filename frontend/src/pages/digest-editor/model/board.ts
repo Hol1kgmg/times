@@ -349,11 +349,24 @@ export const rejectUpdate = (
   return link.repostChild === true && title !== undefined ? "repost" : null;
 };
 
+// 訳のない結果が先に届いても、後から届いた訳と候補を捨てない
+const awaitsTranslation = (l: Link, source: TitleSource) =>
+  l.title === source.title &&
+  l.source.title === source.title &&
+  l.source.translation === null &&
+  l.alternate === undefined;
+
 // 取得を待つ間にエージェントや人が入れたタイトルを、後から届いた取得結果で消さない
-const fillTitle = <T extends Link>(l: T, { source, alternate }: Loaded): T =>
-  l.title === "" && l.source.title === ""
-    ? { ...showSource(l, source), alternate, swapped: undefined }
-    : l;
+const fillTitle = <T extends Link>(l: T, { source, alternate }: Loaded): T => {
+  // source は「変更を戻す」で元の URL と一緒に戻すので、直した URL のタイトルを入れない
+  if (!samePage(l.url, l.initialUrl)) {
+    return l.title === "" ? { ...l, title: source.title } : l;
+  }
+  if (awaitsTranslation(l, source) || (l.title === "" && l.source.title === "")) {
+    return { ...showSource(l, source), alternate, swapped: undefined };
+  }
+  return l.source.title === "" ? { ...l, source } : l;
+};
 
 // 取得を待つ間に URL を直されたら、古い URL の結果を当てない
 export const settleLink = (board: Board, id: string, url: string, loaded: Loaded): Board =>

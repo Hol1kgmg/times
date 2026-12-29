@@ -1062,6 +1062,42 @@ describe("タイトルの取得の状態", () => {
   it("does not fill the title with the result for a URL that has since changed", () => {
     expect(settleLink(added, "a", "https://example.com/old", loaded("古い"))).toStrictEqual(added);
   });
+
+  it("shows the translation even when an untranslated result for the same URL arrives first", () => {
+    const url = "https://example.com/a";
+    const alternate = { title: "alt", translation: "候補の訳" };
+    const raw = settleLink(added, "a", url, loaded("title a"));
+
+    expect(
+      settleLink(raw, "a", url, { ...loaded("title a", "訳"), alternate })[UNSORTED][0],
+    ).toMatchObject({ title: "訳", translated: true, alternate });
+  });
+
+  it("reverts to the fetched title after a title was entered during the fetch", () => {
+    const url = "https://example.com/a";
+    const typed = ok(editLink(added, "a", { url, title: "手入力" }));
+    const settled = settleLink(typed, "a", url, loaded("取得"));
+
+    expect(settled[UNSORTED][0]?.title).toBe("手入力");
+    expect(revert(settled, "a")[UNSORTED][0]?.title).toBe("取得");
+  });
+
+  it("does not bring the title of an edited URL back to the original URL", () => {
+    const url = "https://example.com/b";
+    const moved = settleLink(
+      ok(editLink(added, "a", { url, title: "" })),
+      "a",
+      url,
+      loaded("title b"),
+    );
+
+    expect(moved[UNSORTED][0]?.title).toBe("title b");
+    expect(revert(moved, "a")[UNSORTED][0]).toMatchObject({
+      url: "https://example.com/a",
+      title: "",
+      checking: true,
+    });
+  });
 });
 
 describe("タイトルの自動翻訳", () => {
