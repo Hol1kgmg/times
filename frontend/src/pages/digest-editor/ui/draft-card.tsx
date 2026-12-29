@@ -22,7 +22,7 @@ import { Translate } from "#/shared/ui/icons/translate";
 import { ModalDialog } from "#/shared/ui/modal";
 import { toast } from "#/shared/ui/toast";
 import { useLinkPreview } from "#/shared/ui/use-link-preview";
-import { canUnlink, isGhost, listedHome } from "../model/board";
+import { canUnlink, isFetchingTitle, isGhost, listedHome } from "../model/board";
 import type { BoxId, Draft, Link, LinkEdit, Rejected } from "../model/board";
 import { rethrowSessionExpired } from "../model/rethrow-session-expired";
 import { failureMessage } from "./failure-message";
@@ -341,15 +341,21 @@ const SlimText = ({ ghost, children }: { ghost: boolean; children: ReactNode }) 
   </span>
 );
 
-const titleOf = (link: Link, host: string) => {
+const titleOf = (link: Link) => {
   if (link.title.trim() !== "") {
     return link.title;
   }
-  return link.missing === true ? MISSING_PAGE : host;
+  if (link.missing === true) {
+    return MISSING_PAGE;
+  }
+  return isFetchingTitle(link) ? "タイトルを取得中" : "タイトルを取れませんでした";
 };
 
 const hostLabel = (link: Link, host: string) =>
-  link.checking === true ? "リンク先を確認中" : host;
+  link.checking === true && !isFetchingTitle(link) ? "リンク先を確認中" : host;
+
+const FetchingSpinner = ({ active }: { active: boolean }) =>
+  active && <span aria-hidden="true" className={styles.spinner} />;
 
 const LinkRow = ({
   link,
@@ -393,9 +399,10 @@ const LinkRow = ({
     load: loadAnyLinkPreview,
   });
   const untitled = link.title.trim() === "";
-  const shownTitle = titleOf(link, host);
+  const shownTitle = titleOf(link);
   const meta = {
     converted,
+    fetching: isFetchingTitle(link),
     hidden,
     missing: link.missing === true,
     registered,
@@ -408,13 +415,14 @@ const LinkRow = ({
     <AriaLink
       className={slim === undefined ? styles.title : styles.slimTitle}
       data-dismissed={dismissed ? "" : undefined}
-      data-missing={shownTitle === MISSING_PAGE ? "" : undefined}
+      data-placeholder={untitled ? "" : undefined}
       href={link.url}
       rel="noopener noreferrer"
       target="_blank"
       onFocus={show}
       onHoverStart={show}
     >
+      <FetchingSpinner active={meta.fetching} />
       {/* 手直しや並べ替えで動かさないよう、切り替えの type のときだけ滑らせる */}
       <ViewTransition
         default="none"

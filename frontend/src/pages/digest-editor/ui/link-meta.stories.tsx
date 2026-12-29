@@ -17,6 +17,24 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+export const Fetching: Story = { args: { untitled: true, fetching: true } };
+export const Untitled: Story = { args: { untitled: true } };
+const longHost = "a-very-long-subdomain.engineering-blog.example.com";
+const narrow: Story["decorators"] = [
+  (Story) => (
+    <div style={{ width: 240 }}>
+      <Story />
+    </div>
+  ),
+];
+export const UntitledLongHost: Story = {
+  args: { untitled: true, host: longHost },
+  decorators: narrow,
+};
+export const UntitledSuggested: Story = {
+  args: { untitled: true, suggested: true, host: longHost },
+  decorators: narrow,
+};
 export const MissingTitled: Story = { args: { missing: true } };
 export const Suggested: Story = { args: { suggested: true } };
 export const Manual: Story = {};

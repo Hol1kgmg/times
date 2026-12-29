@@ -15,14 +15,12 @@ import {
   draftTitle,
   editLink,
   emptyBoard,
-  fillTitle,
   fromDigest,
   fromIds,
   linkBlock,
   linkToParent,
   listedHome,
   makeChild,
-  markMissing,
   moveToBoxEnd,
   parentAfterListing,
   pinReposts,
@@ -32,7 +30,9 @@ import {
   repostBlock,
   restoreHidden,
   revert,
+  hasFetchingTitle,
   setListed,
+  settleLink,
   swapTitle,
   settleCategory,
   stripTracking,
@@ -166,7 +166,11 @@ describe("ドラッグの取り消し", () => {
       IT系: [draft("a", { suggested: true }), draft("b")],
     });
     const dragged = moveToBoxEnd(before, "a", "AI系");
-    const arrived = settleCategory(fillTitle(dragged, "new", loaded("届いた")), "new", "その他");
+    const arrived = settleCategory(
+      settleLink(dragged, "new", "https://example.com/new", loaded("届いた")),
+      "new",
+      "その他",
+    );
     const canceled = cancelMove(arrived, before, "a");
 
     expect(toIds(canceled)).toMatchObject({
@@ -210,11 +214,11 @@ describe("手直し", () => {
     const b = board({ その他: [draft("a", { missing: true })] });
     const url = "https://example.com/watch?v=2";
     const edited = ok(editLink(b, "a", { url, title: "title a" }));
-    const late = markMissing(edited, "a", "https://example.com/a", true);
+    const late = settleLink(edited, "a", "https://example.com/a", { ...loaded(""), missing: true });
 
     expect(changedUrl(b, edited, "a")).toBe(url);
     expect(late.その他[0]).toMatchObject({ missing: undefined, checking: true });
-    expect(markMissing(late, "a", url, true).その他[0]).toMatchObject({
+    expect(settleLink(late, "a", url, { ...loaded(""), missing: true }).その他[0]).toMatchObject({
       missing: true,
       checking: undefined,
     });
@@ -725,7 +729,9 @@ describe("再掲載の子", () => {
       { board: split, dragging: false },
       { dragging: moveToBoxEnd(split, "p", "AI系") },
     );
-    const arrived = applyAction(over, (b) => fillTitle(b, "x", loaded("届いた")));
+    const arrived = applyAction(over, (b) =>
+      settleLink(b, "x", "https://example.com/x", loaded("届いた")),
+    );
     const ended = applyAction(arrived, cancelMove(arrived.board, split, "p"));
 
     expect(cards(ended.board)).toStrictEqual(cards(split));
@@ -1034,15 +1040,69 @@ describe("エージェントの更新", () => {
 
   it("keeps a title entered while the fetch was in flight", () => {
     const empty = ok(addDraft(emptyBoard(), "https://example.com/a", "a"));
-    const b = fillTitle(updateDraft(empty, "a", { title: "手入力" }), "a", loaded("取得"));
+    const b = settleLink(
+      updateDraft(empty, "a", { title: "手入力" }),
+      "a",
+      "https://example.com/a",
+      loaded("取得"),
+    );
 
     expect(b[UNSORTED][0]?.title).toBe("手入力");
   });
 });
 
+describe("タイトルの取得の状態", () => {
+  it("fetches from the moment of adding until the title arrives", () => {
+    expect(hasFetchingTitle(added)).toBeTruthy();
+    expect(
+      hasFetchingTitle(settleLink(added, "a", "https://example.com/a", loaded("取得"))),
+    ).toBeFalsy();
+  });
+
+  it("does not fill the title with the result for a URL that has since changed", () => {
+    expect(settleLink(added, "a", "https://example.com/old", loaded("古い"))).toStrictEqual(added);
+  });
+
+  it("shows the translation even when an untranslated result for the same URL arrives first", () => {
+    const url = "https://example.com/a";
+    const alternate = { title: "alt", translation: "候補の訳" };
+    const raw = settleLink(added, "a", url, loaded("title a"));
+
+    expect(
+      settleLink(raw, "a", url, { ...loaded("title a", "訳"), alternate })[UNSORTED][0],
+    ).toMatchObject({ title: "訳", translated: true, alternate });
+  });
+
+  it("reverts to the fetched title after a title was entered during the fetch", () => {
+    const url = "https://example.com/a";
+    const typed = ok(editLink(added, "a", { url, title: "手入力" }));
+    const settled = settleLink(typed, "a", url, loaded("取得"));
+
+    expect(settled[UNSORTED][0]?.title).toBe("手入力");
+    expect(revert(settled, "a")[UNSORTED][0]?.title).toBe("取得");
+  });
+
+  it("does not bring the title of an edited URL back to the original URL", () => {
+    const url = "https://example.com/b";
+    const moved = settleLink(
+      ok(editLink(added, "a", { url, title: "" })),
+      "a",
+      url,
+      loaded("title b"),
+    );
+
+    expect(moved[UNSORTED][0]?.title).toBe("title b");
+    expect(revert(moved, "a")[UNSORTED][0]).toMatchObject({
+      url: "https://example.com/a",
+      title: "",
+      checking: true,
+    });
+  });
+});
+
 describe("タイトルの自動翻訳", () => {
   it("shows the translated title and keeps the fetched title for reverting", () => {
-    const b = fillTitle(added, "a", loaded("title a", "訳"));
+    const b = settleLink(added, "a", "https://example.com/a", loaded("title a", "訳"));
 
     expect(b[UNSORTED][0]).toMatchObject({
       title: "訳",
@@ -1050,10 +1110,21 @@ describe("タイトルの自動翻訳", () => {
       source: { title: "title a" },
     });
   });
+
+  it("can be translated again once an edited URL's untranslated title is filled in", () => {
+    const url = "https://example.com/b";
+    const b = settleLink(added, "a", "https://example.com/a", loaded("title a", "訳"));
+    const moved = ok(editLink(b, "a", { url, title: "" }));
+
+    expect(settleLink(moved, "a", url, loaded("title b"))[UNSORTED][0]).toMatchObject({
+      title: "title b",
+      translated: false,
+    });
+  });
 });
 
 describe("タイトルの候補の切り替え", () => {
-  const withAlternate = fillTitle(added, "a", {
+  const withAlternate = settleLink(added, "a", "https://example.com/a", {
     source: { title: "title", translation: "訳" },
     alternate: { title: "alt", translation: "候補の訳" },
   });

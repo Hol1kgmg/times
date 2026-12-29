@@ -8,6 +8,7 @@ interface LinkMetaProps {
   // 細い行は 1 行に収めるため、ドメインを出さない
   host?: string;
   untitled: boolean;
+  fetching?: boolean;
   missing?: boolean;
   suggested: boolean;
   registered: boolean;
@@ -22,6 +23,7 @@ interface LinkMetaProps {
 export const LinkMeta = ({
   host,
   untitled,
+  fetching = false,
   missing = false,
   suggested,
   registered,
@@ -33,7 +35,10 @@ export const LinkMeta = ({
   unpublished = false,
 }: LinkMetaProps) => (
   <span className={styles.meta}>
-    {host !== undefined && <span className={styles.host}>{host}</span>}
+    <span className={styles.lead}>
+      {host !== undefined && <span className={styles.host}>{host}</span>}
+      {untitled && !fetching && <span className={styles.warn}>タイトルを入れてください</span>}
+    </span>
     {repost && (
       <span className={styles.firstPublished}>
         {firstPublishedOn === undefined ? "再掲載" : formatFirstPublished(firstPublishedOn)}
@@ -41,7 +46,6 @@ export const LinkMeta = ({
     )}
     {/* タイトルが空なら、カードがタイトルの位置に出す */}
     {missing && !untitled && <span className={styles.warn}>{MISSING_PAGE}</span>}
-    {untitled && <span className={styles.warn}>タイトルを入れてください</span>}
     {hidden && <span className={styles.warn}>この記事は隠してます</span>}
     {unpublished && (
       <span className={styles.warn}>表示するには初回掲載の Digest を公開してください</span>
