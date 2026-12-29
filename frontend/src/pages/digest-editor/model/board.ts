@@ -360,7 +360,7 @@ const awaitsTranslation = (l: Link, source: TitleSource) =>
 const fillTitle = <T extends Link>(l: T, { source, alternate }: Loaded): T => {
   // source は「変更を戻す」で元の URL と一緒に戻すので、直した URL のタイトルを入れない
   if (!samePage(l.url, l.initialUrl)) {
-    return l.title === "" ? { ...l, title: source.title } : l;
+    return l.title === "" ? { ...l, title: source.title, translated: false } : l;
   }
   if (awaitsTranslation(l, source) || (l.title === "" && l.source.title === "")) {
     return { ...showSource(l, source), alternate, swapped: undefined };

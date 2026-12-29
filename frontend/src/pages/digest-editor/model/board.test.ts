@@ -1110,6 +1110,17 @@ describe("タイトルの自動翻訳", () => {
       source: { title: "title a" },
     });
   });
+
+  it("can be translated again once an edited URL's untranslated title is filled in", () => {
+    const url = "https://example.com/b";
+    const b = settleLink(added, "a", "https://example.com/a", loaded("title a", "訳"));
+    const moved = ok(editLink(b, "a", { url, title: "" }));
+
+    expect(settleLink(moved, "a", url, loaded("title b"))[UNSORTED][0]).toMatchObject({
+      title: "title b",
+      translated: false,
+    });
+  });
 });
 
 describe("タイトルの候補の切り替え", () => {
