@@ -1202,7 +1202,7 @@
         "id",
         "is_child"
       ],
-      "parent_cardinality": "exactly_one",
+      "parent_cardinality": "zero_or_one",
       "def": "FOREIGN KEY (parent_id, parent_is_child) REFERENCES articles(id, is_child)"
     },
     {
