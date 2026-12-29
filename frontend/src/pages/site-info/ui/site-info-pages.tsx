@@ -185,7 +185,7 @@ export const AboutPage = () => (
     </P>
     <Section title="何を載せてる？">
       <P>
-        記事のリンクを日付ごとにまとめて、{category.options.join("・")}の {category.options.length}{" "}
+        記事のリンクを日付ごとにまとめて、{category.options.join("、")}の {category.options.length}{" "}
         つのカテゴリに分けて並べてます。個人的にホットな話題の記事には炎を付けてます。載せてるのはタイトルとリンクだけで、記事の中身は写してません。続きは元のページで読んでください。
       </P>
     </Section>
