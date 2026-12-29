@@ -8,7 +8,12 @@ export const groupByCategory = <T extends { category: Category }>(items: readonl
     .map((name): [Category, T[]] => [name, items.filter((a) => a.category === name)])
     .filter(([, articles]) => articles.length > 0);
 
-// 非公開記事は読める記事ではないので数えない
+// 非公開記事は読める記事ではないので数えない。再掲載の親は子のカテゴリごとに出るので、1 件に数える (specs/018 Revision 6)
 export const countArticles = (
-  items: readonly { concealed?: boolean | undefined; children: readonly unknown[] }[],
-) => items.reduce((n, a) => n + (a.concealed === true ? 0 : 1) + a.children.length, 0);
+  items: readonly (
+    | { concealed: true; children: readonly unknown[] }
+    | { concealed?: false | undefined; url: string; children: readonly unknown[] }
+  )[],
+) =>
+  new Set(items.flatMap((a) => (a.concealed === true ? [] : [a.url]))).size +
+  items.reduce((n, a) => n + a.children.length, 0);

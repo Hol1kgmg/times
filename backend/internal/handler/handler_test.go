@@ -173,7 +173,7 @@ func TestToDigestRepost(t *testing.T) {
 	rows := []db.ListArticlesByDigestsRow{
 		summoned,
 		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "IT系", Title: "c", Url: "https://p.example/c", ParentID: &p, IsRepost: true}),
-		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "AI系", Title: "d", Url: "https://p.example/d", ParentID: &p}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "IT系", Title: "d", Url: "https://p.example/d", ParentID: &p}),
 		placed(db.ListArticlesByDigestsRow{ID: q, Category: "セキュリティ", Title: "q", Url: "https://q.example", IsRepost: true, IsHot: true}),
 		placed(db.ListArticlesByDigestsRow{ID: h, Category: "UI系", Title: "h", Url: "https://h.example", IsRepost: true, IsHot: true}),
 		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "UI系", Title: "h1", Url: "https://h.example/1", ParentID: &h, IsHot: true}),
@@ -219,6 +219,42 @@ func TestToDigestRepost(t *testing.T) {
 	}
 	if _, ok := got.Articles[0].Children[0]["firstPublishedOn"]; ok {
 		t.Errorf("child should not carry firstPublishedOn: got %s", body)
+	}
+}
+
+// 再掲載の親の子は自分のカテゴリの組に分かれ、親の掲載は、そのカテゴリの子がいなくても親のカテゴリの組だけが持つ (specs/018 Revision 7)
+func TestToDigestSplitsRepostChildrenByCategory(t *testing.T) {
+	p := uuid.New()
+	rows := []db.ListArticlesByDigestsRow{
+		placed(db.ListArticlesByDigestsRow{ID: p, Category: "セキュリティ", Title: "p", Position: 0, IsRepost: true}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "UI系", Title: "y", ParentID: &p, Position: 1, IsRepost: true}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "IT系", Title: "q", Position: 2}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "IT系", Title: "x", ParentID: &p, Position: 3}),
+	}
+	var got []string
+	for _, a := range toDigest(db.Digest{ID: uuid.New()}, rows, false).Articles {
+		line := fmt.Sprintf("%s %s %t", a.Category, *a.Title, a.Listed)
+		for _, c := range a.Children {
+			line += " " + c.Title
+		}
+		got = append(got, line)
+	}
+	want := []string{"セキュリティ p true", "UI系 p false y", "IT系 q true", "IT系 p false x"}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+// 公開ページでは、子のために呼び出しただけの親を、見せる子がいなければ出さない (specs/018 FR-021)
+func TestToDigestOmitsRecalledParentWithoutVisibleChildren(t *testing.T) {
+	private := "private"
+	p := uuid.New()
+	recalled := placed(db.ListArticlesByDigestsRow{ID: p, Category: "セキュリティ", Title: "p", IsRepost: true})
+	recalled.Placed = false
+	child := placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "UI系", Title: "y", ParentID: &p, IsRepost: true})
+	child.OriginalStatus = &private
+	if got := toDigest(db.Digest{ID: uuid.New()}, []db.ListArticlesByDigestsRow{recalled, child}, true).Articles; len(got) != 0 {
+		t.Errorf("got %+v", got)
 	}
 }
 
@@ -388,17 +424,19 @@ func TestRecentSinceIncludes30DaysBefore(t *testing.T) {
 	}
 }
 
-// 索引の記事数は親と子の合計で、中身を隠した親は数えない (specs/016 FR-008)
+// 索引の記事数は親と子の合計で、中身を隠した親は数えず、カテゴリごとに分かれた親は 1 件に数える (specs/016 FR-008)
 func TestCountArticlesSumsParentsAndChildren(t *testing.T) {
+	split := uuid.New()
 	concealed := true
 	articles := []api.Article{
-		{Children: []api.ChildArticle{{}, {}}},
-		{Children: []api.ChildArticle{}},
-		{Children: []api.ChildArticle{}},
+		{Id: uuid.New(), Children: []api.ChildArticle{{}, {}}},
+		{Id: uuid.New(), Children: []api.ChildArticle{}},
+		{Id: split, Children: []api.ChildArticle{{}}},
+		{Id: split, Children: []api.ChildArticle{{}}},
 		{Concealed: &concealed, Children: []api.ChildArticle{{}}},
 	}
-	if got := countArticles(articles); got != 6 {
-		t.Errorf("got %d, want 6", got)
+	if got := countArticles(articles); got != 8 {
+		t.Errorf("got %d, want 8", got)
 	}
 }
 

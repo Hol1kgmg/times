@@ -976,7 +976,7 @@ components:
     Article:
       type: object
       required: [id, category, hot, repost, hidden, listed, originalStatus, children]
-      description: 再掲載で子があれば、category は子のカテゴリ (specs/018 FR-014)。concealed でなければ title と url を持つ
+      description: 再掲載で子があれば、子のカテゴリごとに同じ id の要素に分かれ、category はその子のカテゴリ。掲載を持つ再掲載の親は、子がいなくても親の記事のカテゴリの要素を持つ (specs/018 FR-014)。concealed でなければ title と url を持つ
       properties:
         id:
           type: string
@@ -994,7 +994,7 @@ components:
           description: 子がほかの日にいて外せないので、外す代わりに隠した記事か
         listed:
           type: boolean
-          description: この Digest に掲載を持つか。子のために呼び出した親だけ false (specs/018 Revision 4)
+          description: この Digest に掲載を持つか。カテゴリごとに分かれた親では、親の記事のカテゴリの要素だけが true。子のために呼び出した親は false (specs/018 Revision 4・7)
         originalStatus:
           $ref: "#/components/schemas/DigestStatus"
         concealed:
@@ -1131,7 +1131,7 @@ components:
         listed:
           type: boolean
           default: false
-          description: 子付きのとき、親もこの Digest に載せるか。false なら子のために親を呼び出すだけにする。子がなければ常に載せる (specs/018 Revision 4)
+          description: 子付きのとき、親もこの Digest に載せるか。false なら子のために親を呼び出すだけにする。子がなければ常に載せる。同じ親を子のカテゴリごとに分けて送るときは、true は 1 つまで。どの要素に付けても、親の掲載は親の記事のカテゴリで返す (specs/018 Revision 4・6・7)
         children:
           type: array
           maxItems: 20

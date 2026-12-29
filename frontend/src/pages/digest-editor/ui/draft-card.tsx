@@ -22,7 +22,7 @@ import { Translate } from "#/shared/ui/icons/translate";
 import { ModalDialog } from "#/shared/ui/modal";
 import { toast } from "#/shared/ui/toast";
 import { useLinkPreview } from "#/shared/ui/use-link-preview";
-import { canUnlink, isCategory, isGhost, listedHome } from "../model/board";
+import { canUnlink, isGhost, listedHome } from "../model/board";
 import type { BoxId, Draft, Link, LinkEdit, Rejected } from "../model/board";
 import { rethrowSessionExpired } from "../model/rethrow-session-expired";
 import { failureMessage } from "./failure-message";
@@ -49,24 +49,15 @@ export interface CardActions {
   canLink: (id: string) => boolean;
   startLink: (id: string) => void;
   unlink: (id: string) => void;
+  canUnlist: (id: string) => boolean;
   setListed: (id: string, listed: boolean) => void;
 }
-
-// 記事のカテゴリは元の掲載の保存でだけ枠のカテゴリに変わり、再掲載では変わらない
-const categoryNote = (link: Link, box: BoxId, repost: boolean): string | null => {
-  if (link.category === undefined || link.category === box || !isCategory(box)) {
-    return null;
-  }
-  return repost
-    ? `記事のカテゴリは${link.category}のままです`
-    : `保存するとカテゴリが${box}に変わります`;
-};
 
 const listedNote = (draft: Draft, home: Category | null): string | null => {
   if (draft.unpublished === true) {
     return "初回掲載の Digest が公開されてないので載せられません";
   }
-  return home === null ? null : `子がないので、元のカテゴリ (${home}) へ移ります`;
+  return home === null ? null : `元のカテゴリ (${home}) に載ります`;
 };
 
 interface MenuItem {
@@ -370,7 +361,6 @@ const LinkRow = ({
   unavailable = false,
   hidden = false,
   slim,
-  note,
   handle,
   action,
   menu,
@@ -386,7 +376,6 @@ const LinkRow = ({
   unavailable?: boolean;
   hidden?: boolean;
   slim?: { ghost: boolean };
-  note?: string | null;
   handle?: ReactNode;
   action?: ReactNode;
   menu: MenuItem[];
@@ -406,7 +395,6 @@ const LinkRow = ({
   const untitled = link.title.trim() === "";
   const shownTitle = titleOf(link, host);
   const meta = {
-    categoryNote: note,
     converted,
     hidden,
     missing: link.missing === true,
@@ -582,17 +570,16 @@ export const DraftCard = ({
     }
     if (draft.repost.listed) {
       return [
-        // 子のない親は掲載をやめると保存されなくなるので、やめる代わりに削除させる
-        ...(draft.children.length === 0
-          ? []
-          : [
+        ...(actions.canUnlist(draft.id)
+          ? [
               {
                 label: "親の掲載をやめる",
                 onSelect: () => {
                   actions.setListed(draft.id, false);
                 },
               },
-            ]),
+            ]
+          : []),
         remove,
       ];
     }
@@ -678,7 +665,6 @@ export const DraftCard = ({
         hot={draft.hot}
         link={draft}
         menu={menuOf()}
-        note={categoryNote(draft, box, draft.repost !== undefined)}
         repost={draft.repost !== undefined}
         slim={draft.repost?.listed === false ? { ghost: isGhost(draft) } : undefined}
         suggested={draft.suggested}
@@ -725,7 +711,6 @@ export const DraftCard = ({
                       ]),
                   removeItem(actions, child.id, 0),
                 ]}
-                note={categoryNote(child, box, child.repostChild === true)}
                 repost={child.repostChild === true}
               />
             </li>

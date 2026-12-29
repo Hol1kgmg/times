@@ -2,9 +2,12 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { boardOf, fillDate, loggedInState } from "./admin";
 
-// 同じ DB を使い回し、1 日 1 Digest なので実行ごとに別の日付を使う。digest-edit.spec.ts (1900 年から) とぶつからないよう 1700 年から数え、1 回の実行で 13 日使うので 1900 年に届かない幅で回す
+// 同じ DB を使い回し、1 日 1 Digest なので実行ごとに別の日付を使う。digest-edit.spec.ts (1900 年から) とぶつからないよう 1700 年から数え、1 回の実行で 15 日使うので 1900 年に届かない幅で回す
 const dayFrom = (n: number) =>
   new Date(Date.UTC(1700, 0, 1) + n * 86_400_000).toISOString().slice(0, 10);
+
+const linksIn = (page: Page, box: string) =>
+  page.locator(`[data-box="${box}"] + *`).getByRole("link");
 
 test("公開済みの記事を親、新しい記事を子にして別の日に登録すると、断られてその行が再掲載に切り替わり、登録し直すと再掲載の親の下に子が並ぶ", async ({
   browser,
@@ -12,7 +15,7 @@ test("公開済みの記事を親、新しい記事を子にして別の日に�
   const context = await browser.newContext({ storageState: await loggedInState(browser) });
   const page = await context.newPage();
   const run = Date.now();
-  const base = (Math.floor(run / 1000) % 5600) * 13;
+  const base = (Math.floor(run / 1000) % 4850) * 15;
   const first = dayFrom(base);
   const repost = dayFrom(base + 1);
   const { dragFirstUnsortedTo, menuOf, collect: collectUrl } = boardOf(page);
@@ -71,7 +74,7 @@ test("公開済みの記事を親、新しい記事を子にして別の日に�
 // 親と子を公開した日のあと、子だけを別の日に入れ、断られて切り替わった再掲載のまま公開する
 const repostChildElsewhere = async (page: Page, offset: number) => {
   const run = Date.now();
-  const base = (Math.floor(run / 1000) % 5600) * 13 + offset;
+  const base = (Math.floor(run / 1000) % 4850) * 15 + offset;
   const first = dayFrom(base);
   const repost = dayFrom(base + 1);
   const { dragFirstUnsortedTo, menuOf, collect: collectUrl } = boardOf(page);
@@ -139,6 +142,39 @@ test("公開済みの子の記事だけを別の日に再掲載すると、そ�
   await context.close();
 });
 
+test("再掲載の子がいる日に、別のカテゴリの新しい記事を同じ親に紐付けて保存し、開き直しても、親の下の子はそれぞれのカテゴリに分かれたまま並ぶ", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ storageState: await loggedInState(browser) });
+  const page = await context.newPage();
+  const { repost, parent, child } = await repostChildElsewhere(page, 13);
+  const { dragFirstUnsortedTo, menuOf, collect } = boardOf(page);
+  const added = `別カテゴリの続報 ${repost}`;
+
+  await page.goto(`/admin/digests/${repost}/edit`);
+  await page.waitForLoadState("networkidle");
+  await collect(`https://e2e.example/repost/${Date.now()}/split`, added);
+  await dragFirstUnsortedTo("IT系");
+  await menuOf(added, "掲載済みの記事に紐付ける");
+  const picker = page.getByRole("dialog");
+  await picker.getByRole("searchbox", { name: "タイトルか URL" }).fill(parent);
+  await picker.getByRole("button", { name: "検索" }).click();
+  await picker.getByRole("option", { name: parent }).click();
+
+  await expect(picker).toBeHidden();
+
+  await page.getByRole("button", { name: "公開のまま保存" }).click();
+  await page.waitForURL((url) => url.pathname === "/admin/digests");
+
+  await page.goto(`/admin/digests/${repost}/edit`);
+  await page.waitForLoadState("networkidle");
+
+  await expect(linksIn(page, "セキュリティ")).toHaveText([parent, child]);
+  await expect(linksIn(page, "IT系")).toHaveText([parent, added]);
+
+  await context.close();
+});
+
 test("子がほかの日に載っている親を元の日から外して保存すると、断られて隠した行に戻り、保存し直すと子の日では親が非公開記事になる", async ({
   browser,
 }) => {
@@ -182,7 +218,7 @@ test("公開した記事を別の日の登録画面でタイトルから探し�
   const context = await browser.newContext({ storageState: await loggedInState(browser) });
   const page = await context.newPage();
   const run = Date.now();
-  const base = (Math.floor(run / 1000) % 5600) * 13 + 6;
+  const base = (Math.floor(run / 1000) % 4850) * 15 + 6;
   const first = dayFrom(base);
   const repost = dayFrom(base + 1);
   const { dragFirstUnsortedTo, collect } = boardOf(page);
@@ -228,13 +264,13 @@ test("公開した記事を別の日の登録画面でタイトルから探し�
   await context.close();
 });
 
-test("公開した記事を別の日に新しい記事の親として紐付けて公開すると、開き直したときに親はその日に載せない細い行で、その下に子が並ぶ", async ({
+test("公開した記事を別の日に新しい記事の親として紐付けて公開すると、開き直したときに親はその日に載せない細い行で、その下に子が並び、親も掲載すると、開き直しても親は元のカテゴリにも並ぶ", async ({
   browser,
 }) => {
   const context = await browser.newContext({ storageState: await loggedInState(browser) });
   const page = await context.newPage();
   const run = Date.now();
-  const base = (Math.floor(run / 1000) % 5600) * 13 + 8;
+  const base = (Math.floor(run / 1000) % 4850) * 15 + 8;
   const first = dayFrom(base);
   const linked = dayFrom(base + 1);
   const { dragFirstUnsortedTo, menuOf, collect } = boardOf(page);
@@ -287,7 +323,15 @@ test("公開した記事を別の日に新しい記事の親として紐付け�
   // 親を載せていないので、載せる操作が出る
   await row.getByRole("button", { name: "メニュー" }).first().click();
 
-  await expect(page.getByRole("menuitem", { name: "親も掲載する" })).toBeVisible();
+  await page.getByRole("menuitem", { name: "親も掲載する" }).click();
+  await page.getByRole("button", { name: "公開のまま保存" }).click();
+  await page.waitForURL((url) => url.pathname === "/admin/digests");
+
+  await page.goto(`/admin/digests/${linked}/edit`);
+  await page.waitForLoadState("networkidle");
+
+  await expect(linksIn(page, "UI系")).toHaveText([parent]);
+  await expect(linksIn(page, "IT系")).toHaveText([parent, child]);
 
   await context.close();
 });
@@ -298,7 +342,7 @@ test("HOT の親を載せた日より後の日に、その親を再掲載して 
   const context = await browser.newContext({ storageState: await loggedInState(browser) });
   const page = await context.newPage();
   const run = Date.now();
-  const base = (Math.floor(run / 1000) % 5600) * 13 + 10;
+  const base = (Math.floor(run / 1000) % 4850) * 15 + 10;
   const earlier = dayFrom(base);
   const original = dayFrom(base + 1);
   const later = dayFrom(base + 2);
@@ -340,6 +384,7 @@ test("HOT の親を載せた日より後の日に、その親を再掲載して 
     "再掲載にしました",
   );
 
+  await menuOf(parent, "親も掲載する");
   await publish.click();
   await page.waitForURL((url) => url.pathname === "/");
 

@@ -3,6 +3,7 @@
 package handler
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -164,13 +165,15 @@ func (s *Server) ListDigestIndex(ctx context.Context, _ api.ListDigestIndexReque
 // 非公開記事は読める記事ではないので数えない。frontend の countArticles と同じ数え方
 func countArticles(articles []api.Article) int {
 	n := 0
+	// 再掲載の親は子のカテゴリごとに出るので、1 件に数える (specs/018 Revision 6)
+	parents := make(map[uuid.UUID]struct{}, len(articles))
 	for _, a := range articles {
 		if a.Concealed == nil || !*a.Concealed {
-			n++
+			parents[a.Id] = struct{}{}
 		}
 		n += len(a.Children)
 	}
-	return n
+	return n + len(parents)
 }
 
 func (s *Server) digestsWithArticles(ctx context.Context, ds []db.Digest, public bool) ([]api.Digest, error) {
@@ -684,7 +687,7 @@ func originalStatus(r db.ListArticlesByDigestsRow) api.DigestStatus {
 
 // public は公開ページ向けで、表示しない記事を外すか「非公開記事」に置き換える
 func toDigest(d db.Digest, rows []db.ListArticlesByDigestsRow, public bool) api.Digest {
-	children := make(map[uuid.UUID][]api.ChildArticle)
+	children := make(map[uuid.UUID][]db.ListArticlesByDigestsRow)
 	var parents []db.ListArticlesByDigestsRow
 	for _, r := range rows {
 		if r.ParentID == nil {
@@ -694,42 +697,87 @@ func toDigest(d db.Digest, rows []db.ListArticlesByDigestsRow, public bool) api.
 		if public && !visible(r) {
 			continue
 		}
-		children[*r.ParentID] = append(children[*r.ParentID], api.ChildArticle{Id: r.ID, Category: api.Category(r.Category), Hot: r.IsHot, Repost: r.IsRepost, Hidden: r.Hidden,
-			OriginalStatus: originalStatus(r), Title: r.Title, Url: r.Url, Description: r.Description})
+		children[*r.ParentID] = append(children[*r.ParentID], r)
 	}
-	articles := make([]api.Article, 0, len(parents))
+	type post struct {
+		position int32
+		article  api.Article
+	}
+	posts := make([]post, 0, len(parents))
 	for _, p := range parents {
-		cs := children[p.ID]
-		if cs == nil {
-			cs = []api.ChildArticle{}
-		}
 		// 呼び出した親は、この Digest では子のための再掲載
 		repost := p.IsRepost || !p.Placed
-		a := api.Article{Id: p.ID, Category: api.Category(p.Category), Repost: repost, Hidden: p.Hidden, Listed: p.Placed, OriginalStatus: originalStatus(p), Children: cs}
-		if public && !visible(p) {
-			// 子のない再掲載はそれ自体を読ませる掲載なので、中身を隠しても場所は残す
-			if !(p.Placed && repost) && len(cs) == 0 {
+		groups := [][]db.ListArticlesByDigestsRow{children[p.ID]}
+		if repost {
+			groups = groupByCategory(children[p.ID])
+			// 親の掲載は親のカテゴリに出すので、その子がいなくても組を作る (specs/018 Revision 7)
+			if p.Placed && !slices.ContainsFunc(groups, func(g []db.ListArticlesByDigestsRow) bool { return g[0].Category == p.Category }) {
+				groups = append(groups, nil)
+			}
+		}
+		for _, g := range groups {
+			a, ok := toArticle(p, g, repost, public)
+			if !ok {
 				continue
 			}
-			concealed := true
-			a.Concealed = &concealed
-		} else {
-			// 日付の変更で再掲載になった掲載は、元の掲載だったときの HOT を持ったまま (specs/018 Edge Cases)
-			a.Hot = p.IsHot && !repost
-			a.Title, a.Url, a.Description = &p.Title, &p.Url, p.Description
-			if p.FirstPublishedOn != nil {
-				a.FirstPublishedOn = &openapi_types.Date{Time: *p.FirstPublishedOn}
+			a.Listed = p.Placed && string(a.Category) == p.Category
+			position := p.Position
+			if !a.Listed {
+				position = g[0].Position
 			}
+			posts = append(posts, post{position, a})
 		}
-		// 記事のカテゴリは元の日のもので、再掲載の日は最初の子のカテゴリで出す (specs/018 FR-014)
-		if repost {
-			original := a.Category
-			a.OriginalCategory = &original
-			if len(cs) > 0 {
-				a.Category = cs[0].Category
-			}
-		}
-		articles = append(articles, a)
+	}
+	slices.SortStableFunc(posts, func(a, b post) int { return cmp.Compare(a.position, b.position) })
+	articles := make([]api.Article, len(posts))
+	for i, p := range posts {
+		articles[i] = p.article
 	}
 	return api.Digest{Id: d.ID, EntryDate: openapi_types.Date{Time: d.EntryDate}, Status: api.DigestStatus(d.Status), Articles: articles}
+}
+
+func groupByCategory(rows []db.ListArticlesByDigestsRow) [][]db.ListArticlesByDigestsRow {
+	var groups [][]db.ListArticlesByDigestsRow
+	for _, r := range rows {
+		i := slices.IndexFunc(groups, func(g []db.ListArticlesByDigestsRow) bool { return g[0].Category == r.Category })
+		if i == -1 {
+			groups = append(groups, []db.ListArticlesByDigestsRow{r})
+			continue
+		}
+		groups[i] = append(groups[i], r)
+	}
+	return groups
+}
+
+func toArticle(p db.ListArticlesByDigestsRow, children []db.ListArticlesByDigestsRow, repost, public bool) (api.Article, bool) {
+	cs := make([]api.ChildArticle, len(children))
+	for i, r := range children {
+		cs[i] = api.ChildArticle{Id: r.ID, Category: api.Category(r.Category), Hot: r.IsHot, Repost: r.IsRepost, Hidden: r.Hidden,
+			OriginalStatus: originalStatus(r), Title: r.Title, Url: r.Url, Description: r.Description}
+	}
+	a := api.Article{Id: p.ID, Category: api.Category(p.Category), Repost: repost, Hidden: p.Hidden, OriginalStatus: originalStatus(p), Children: cs}
+	if public && !visible(p) {
+		// 子のない再掲載はそれ自体を読ませる掲載なので、中身を隠しても場所は残す
+		if !(p.Placed && repost) && len(cs) == 0 {
+			return api.Article{}, false
+		}
+		concealed := true
+		a.Concealed = &concealed
+	} else {
+		// 日付の変更で再掲載になった掲載は、元の掲載だったときの HOT を持ったまま (specs/018 Edge Cases)
+		a.Hot = p.IsHot && !repost
+		a.Title, a.Url, a.Description = &p.Title, &p.Url, p.Description
+		if p.FirstPublishedOn != nil {
+			a.FirstPublishedOn = &openapi_types.Date{Time: *p.FirstPublishedOn}
+		}
+	}
+	// 記事のカテゴリは元の日のもので、再掲載の日は子のカテゴリで出す (specs/018 FR-014)
+	if repost {
+		original := a.Category
+		a.OriginalCategory = &original
+		if len(cs) > 0 {
+			a.Category = cs[0].Category
+		}
+	}
+	return a, true
 }

@@ -95,6 +95,14 @@ describe(findByTitle, () => {
     ]);
   });
 
+  it("lists a parent split across categories once", () => {
+    const digests = [
+      posted(1, [parent(1, "React", [child(2, "a")]), parent(1, "React", [child(3, "b")])]),
+    ];
+
+    expect(findByTitle(digests, "react")).toHaveLength(1);
+  });
+
   it("finds nothing for a blank query", () => {
     expect(findByTitle([posted(1, [parent(1, "a b")])], "  ")).toStrictEqual([]);
   });
