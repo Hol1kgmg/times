@@ -535,10 +535,45 @@ export const unlinkParent = (board: Board, id: string): Board | Rejected => {
 export const listedHome = (d: Draft, box: BoxId): Category | null =>
   d.repost !== undefined && d.repost.category !== box ? d.repost.category : null;
 
-export const setListed = (board: Board, id: string, listed: boolean): Board =>
+const markListed = (board: Board, id: string, listed: boolean): Board =>
   mapDrafts(board, (d) =>
     d.repost !== undefined && d.id === id ? { ...d, repost: { ...d.repost, listed } } : d,
   );
+
+const parentsOf = (board: Board, url: string) =>
+  drafts(board).filter((d) => d.repost !== undefined && d.url === url);
+
+// 親の掲載は親の記事のカテゴリの枠だけが持つ (specs/018 Revision 7)
+const listAtHome = (board: Board, url: string): Board => {
+  const listed = parentsOf(board, url).find((d) => d.repost?.listed === true);
+  if (listed?.repost === undefined) {
+    return board;
+  }
+  const { repost } = listed;
+  const home = repost.category;
+  const own = board[home].find((d) => d.repost !== undefined && d.url === url);
+  if (own === undefined && listed.children.length === 0) {
+    return moveToBoxEnd(board, listed.id, home);
+  }
+  const target = own ?? {
+    ...listed,
+    id: freshId(board, listed.id),
+    suggested: false,
+    children: [],
+  };
+  const placed = own === undefined ? replaceBox(board, home, [...board[home], target]) : board;
+  return mapDrafts(placed, (d) =>
+    d.repost !== undefined && d.url === url
+      ? { ...d, repost: { ...d.repost, listed: d.id === target.id } }
+      : d,
+  );
+};
+
+export const setListed = (board: Board, id: string, listed: boolean): Board => {
+  const next = markListed(board, id, listed);
+  const url = linkById(next, id)?.url;
+  return listed && url !== undefined ? listAtHome(next, url) : next;
+};
 
 // 子がどこにもいない親は掲載をやめると保存されなくなるので、やめる代わりに削除させる
 export const canUnlist = (board: Board, id: string) => {
@@ -809,37 +844,21 @@ const splitStrays = (board: Board): Board => {
   return next;
 };
 
-const parentsOf = (board: Board, url: string) =>
-  drafts(board).filter((d) => d.repost !== undefined && d.url === url);
-
-// 親の掲載は親の記事のカテゴリの枠だけが持つ (specs/018 Revision 7)
-const listAtHome = (board: Board, url: string): Board => {
+// 子と一緒に別の枠へ動かした親は、元のカテゴリに掲載だけを残さない (specs/018 Revision 8)
+const settleListing = (board: Board, url: string): Board => {
   const listed = parentsOf(board, url).find((d) => d.repost?.listed === true);
-  if (listed?.repost === undefined) {
+  const home = listed?.repost?.category;
+  if (listed === undefined || home === undefined) {
     return board;
   }
-  const { repost } = listed;
-  const home = repost.category;
-  const own = board[home].find((d) => d.repost !== undefined && d.url === url);
-  if (own === undefined && listed.children.length === 0) {
-    return moveToBoxEnd(board, listed.id, home);
-  }
-  const target = own ?? {
-    ...listed,
-    id: freshId(board, listed.id),
-    suggested: false,
-    children: [],
-  };
-  const placed = own === undefined ? replaceBox(board, home, [...board[home], target]) : board;
-  return mapDrafts(placed, (d) =>
-    d.repost !== undefined && d.url === url
-      ? { ...d, repost: { ...d.repost, listed: d.id === target.id } }
-      : d,
-  );
+  const leftHome = !board[home].some((d) => d.repost !== undefined && d.url === url);
+  return leftHome && listed.children.length > 0
+    ? markListed(board, listed.id, false)
+    : listAtHome(board, url);
 };
 
 // 同じ親のカードは枠ごとに 1 枚にし、子も掲載もないカードは残さない
-const mergeParents = (board: Board, url: string): Board => {
+const mergeParents = (board: Board, url: string, moved: ReadonlySet<string>): Board => {
   const cards = boxIds.flatMap((box) =>
     board[box].filter((d) => d.url === url && d.repost !== undefined).map((d) => ({ box, d })),
   );
@@ -847,8 +866,13 @@ const mergeParents = (board: Board, url: string): Board => {
     return board;
   }
   const listed = cards.filter(({ d }) => d.repost?.listed === true);
-  // 同じ枠なら、ドラッグで来たカードを残すよう子のあるカードを先に見る
-  const candidates = [...cards.filter(({ d }) => d.children.length > 0), ...listed];
+  const withChildren = cards.filter(({ d }) => d.children.length > 0);
+  // 動かしたカードを消すと、置いた位置と、エージェントが次に使う id が失われる
+  const candidates = [
+    ...withChildren.filter(({ d }) => moved.has(d.id)),
+    ...withChildren.filter(({ d }) => !moved.has(d.id)),
+    ...listed,
+  ];
   const kept = (candidates.length > 0 ? candidates : cards.slice(0, 1)).filter(
     ({ box }, i, all) => all.findIndex((k) => k.box === box) === i,
   );
@@ -861,6 +885,8 @@ const mergeParents = (board: Board, url: string): Board => {
         d.repost !== undefined && keptIds.has(d.id)
           ? {
               ...d,
+              // 消すカードの推定の印も引き継がないと、人が確かめないまま保存される
+              suggested: cards.some((k) => k.box === box && k.d.suggested),
               children: cards.filter((k) => k.box === box).flatMap((k) => k.d.children),
               repost: { ...d.repost, listed: listed.some((k) => k.box === box) },
             }
@@ -869,10 +895,18 @@ const mergeParents = (board: Board, url: string): Board => {
   );
 };
 
-export const pinReposts = (board: Board): Board => {
+const movedIds = (board: Board, before: Board): ReadonlySet<string> =>
+  new Set(
+    boxIds.flatMap((box) =>
+      board[box].filter((d) => (locate(before, d.id)?.box ?? box) !== box).map((d) => d.id),
+    ),
+  );
+
+export const pinReposts = (board: Board, before: Board = board): Board => {
+  const moved = movedIds(board, before);
   let next = splitStrays(board);
   for (const url of new Set(drafts(next).flatMap((d) => (d.repost === undefined ? [] : [d.url])))) {
-    next = mergeParents(listAtHome(next, url), url);
+    next = mergeParents(settleListing(next, url), url, moved);
   }
   return next;
 };
@@ -880,18 +914,21 @@ export const pinReposts = (board: Board): Board => {
 export interface BoardState {
   board: Board;
   dragging: boolean;
+  // ドラッグ中は board が組み替わっていくので、始める前の盤面と比べる
+  before?: Board;
 }
 export type BoardAction = Board | ((board: Board) => Board) | { dragging: Board };
 
 export const applyAction = (state: BoardState, action: BoardAction): BoardState => {
+  const before = state.before ?? state.board;
   if (typeof action === "function") {
     const board = action(state.board);
     // ドラッグ中にまとめると掴んでいるカードが消え、Esc で戻せなくなる
-    return { ...state, board: state.dragging ? board : pinReposts(board) };
+    return { ...state, board: state.dragging ? board : pinReposts(board, before) };
   }
   return "dragging" in action
-    ? { board: action.dragging, dragging: true }
-    : { board: pinReposts(action), dragging: false };
+    ? { board: action.dragging, dragging: true, before }
+    : { board: pinReposts(action, before), dragging: false };
 };
 
 // firstPublishedOn は公開の掲載のいちばん古い日なので、日付より前でなければ前の公開の掲載もない (specs/018 FR-005)

@@ -567,6 +567,9 @@ const cards = (b: Board) =>
     b[c].map((d) => [c, d.url.at(-1), d.repost?.listed, d.children.map((x) => x.id).join(",")]),
   );
 
+const rows = (b: Board) =>
+  b.AI系.map((d) => [d.id, d.suggested, d.children.map((c) => c.id).join(",")]);
+
 describe("再掲載の子", () => {
   const repostChild = (id: string): Link => ({ ...link(id), category: "AI系", repostChild: true });
   const group = board({
@@ -605,14 +608,28 @@ describe("再掲載の子", () => {
     expect(parentAfterListing(listed, split, "p", true)).toBe(listed.セキュリティ[0]?.id);
   });
 
-  it("keeps the listing in the parent's category when its new children move away and come back", () => {
+  it("moves a listed parent along with its new children as an unlisted one, unless a child stays in its category", () => {
     const home = pinReposts(moveToBoxEnd(listed, "p", "セキュリティ"));
 
     expect(cards(home)).toStrictEqual([
       ["セキュリティ", "p", true, "n"],
       ["AI系", "p", false, "c"],
     ]);
-    expect(cards(pinReposts(moveToBoxEnd(home, "p", "IT系")))).toStrictEqual(cards(listed));
+    expect(cards(pinReposts(moveToBoxEnd(home, "p", "IT系")))).toStrictEqual(cards(split));
+
+    const withStay = board({
+      IT系: [
+        draft("p", {
+          repost: { category: "AI系", listed: true },
+          children: [repostChild("c"), link("n")],
+        }),
+      ],
+    });
+
+    expect(cards(pinReposts(withStay))).toStrictEqual([
+      ["IT系", "p", false, "n"],
+      ["AI系", "p", true, "c"],
+    ]);
   });
 
   it("does not hand the listing to another category when the listed card is removed or unlisted", () => {
@@ -623,6 +640,39 @@ describe("再掲載の子", () => {
     expect(cards(unlisted)).toStrictEqual(cards(split));
     expect(cards(pinReposts(remove(listed, id)))).toStrictEqual(cards(split));
     expect(parentAfterListing(unlisted, listed, id, false)).toBe("p");
+  });
+
+  it("keeps the moved parent and the mark of the AI's choice when it joins another card of the same parent", () => {
+    const b = board({
+      IT系: [
+        draft("p", { repost: { category: "セキュリティ", listed: false }, children: [link("n")] }),
+      ],
+      AI系: [
+        {
+          ...draft("p", {
+            repost: { category: "セキュリティ", listed: false },
+            children: [repostChild("c")],
+          }),
+          id: "p-2",
+        },
+        draft("z"),
+      ],
+    });
+    const still = { board: b, dragging: false };
+
+    expect(
+      rows(applyAction(still, (x) => updateDraft(x, "p", { category: "AI系" })).board),
+    ).toStrictEqual([
+      ["z", false, ""],
+      ["p", true, "c,n"],
+    ]);
+
+    const over = applyAction(still, { dragging: moveToBoxEnd(b, "p", "AI系") });
+
+    expect(rows(applyAction(over, over.board).board)).toStrictEqual([
+      ["z", false, ""],
+      ["p", false, "c,n"],
+    ]);
   });
 
   it("puts the dragged parent back even when a title arrives while it is over another card of the same parent", () => {

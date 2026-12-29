@@ -168,7 +168,7 @@ export const useArticleTools = ({ board, setBoard, setSuggesting, setAdding }: P
               rejected === null ? [] : [`- ${a.id}: ${updateRejectedText[rejected]}`],
             ),
             "",
-            describeBoard(pinReposts(apply(latest.current.board))),
+            describeBoard(pinReposts(apply(latest.current.board), latest.current.board)),
           ].join("\n");
         },
       }),
