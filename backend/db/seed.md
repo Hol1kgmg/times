@@ -13,7 +13,7 @@ UI系
 AI系
 
 - [Agent Skills | pnpm](https://pnpm.io/agent-skills)
-- [Youtube Tech World.ch - 「自分で構築するコーディングエージェント」開発が一段と楽しくなる新しい盆栽「Pi Coding Agent」【開発環境教えてください。】](https://youtu.be/P7sK966R3eI?si=35_xQnszWfQSmuRL)
+- [Youtube Tech World.ch - 「自分で構築するコーディングエージェント」開発が一段と楽しくなる新しい盆栽「Pi Coding Agent」【開発環境教えてください。】](https://www.youtube.com/watch?v=P7sK966R3eI)
 面白そうなツール・サービス
 
 - [ブラウザブックマークをCLIで管理するbukuが良さげかも | kawarimidoll.com](https://kawarimidoll.com/posts/202610102/)
@@ -44,7 +44,7 @@ UI系
 AI系
 
 - [仕組みを動く図で説明するエージェントスキルAnatomy公開 | gihyo.jp](https://gihyo.jp/article/2026/10/anatomy)
-- [YouTube クロノITチャンネル - Claude Codeで開発するエンジニアのソフトウェアツアー。言語からMacアプリまで一式紹介](https://youtu.be/sodTFSuV4zY?si=lcyfK_JumGzStOm6)
+- [YouTube クロノITチャンネル - Claude Codeで開発するエンジニアのソフトウェアツアー。言語からMacアプリまで一式紹介](https://www.youtube.com/watch?v=sodTFSuV4zY)
 面白そうなツール・サービス
 
 - [Nixの切り替えコマンドを1つにまとめたnhが良さげかも | kawarimidoll.com](https://kawarimidoll.com/posts/202610151/)
