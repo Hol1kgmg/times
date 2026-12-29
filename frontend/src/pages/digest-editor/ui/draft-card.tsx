@@ -49,6 +49,7 @@ export interface CardActions {
   canLink: (id: string) => boolean;
   startLink: (id: string) => void;
   unlink: (id: string) => void;
+  canUnlist: (id: string) => boolean;
   setListed: (id: string, listed: boolean) => void;
 }
 
@@ -56,7 +57,7 @@ const listedNote = (draft: Draft, home: Category | null): string | null => {
   if (draft.unpublished === true) {
     return "初回掲載の Digest が公開されてないので載せられません";
   }
-  return home === null ? null : `子がないので、元のカテゴリ (${home}) へ移ります`;
+  return home === null ? null : `元のカテゴリ (${home}) に載ります`;
 };
 
 interface MenuItem {
@@ -569,17 +570,16 @@ export const DraftCard = ({
     }
     if (draft.repost.listed) {
       return [
-        // 子のない親は掲載をやめると保存されなくなるので、やめる代わりに削除させる
-        ...(draft.children.length === 0
-          ? []
-          : [
+        ...(actions.canUnlist(draft.id)
+          ? [
               {
                 label: "親の掲載をやめる",
                 onSelect: () => {
                   actions.setListed(draft.id, false);
                 },
               },
-            ]),
+            ]
+          : []),
         remove,
       ];
     }

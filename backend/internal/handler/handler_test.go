@@ -222,7 +222,7 @@ func TestToDigestRepost(t *testing.T) {
 	}
 }
 
-// 再掲載の親の子は自分のカテゴリの組に分かれ、親の掲載は初回掲載の子の組だけが持ち、組は子の並び順で出る (specs/018 Revision 6)
+// 再掲載の親の子は自分のカテゴリの組に分かれ、親の掲載は、そのカテゴリの子がいなくても親のカテゴリの組だけが持つ (specs/018 Revision 7)
 func TestToDigestSplitsRepostChildrenByCategory(t *testing.T) {
 	p := uuid.New()
 	rows := []db.ListArticlesByDigestsRow{
@@ -239,9 +239,22 @@ func TestToDigestSplitsRepostChildrenByCategory(t *testing.T) {
 		}
 		got = append(got, line)
 	}
-	want := []string{"UI系 p false y", "IT系 q true", "IT系 p true x"}
+	want := []string{"セキュリティ p true", "UI系 p false y", "IT系 q true", "IT系 p false x"}
 	if !slices.Equal(got, want) {
 		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+// 公開ページでは、子のために呼び出しただけの親を、見せる子がいなければ出さない (specs/018 FR-021)
+func TestToDigestOmitsRecalledParentWithoutVisibleChildren(t *testing.T) {
+	private := "private"
+	p := uuid.New()
+	recalled := placed(db.ListArticlesByDigestsRow{ID: p, Category: "セキュリティ", Title: "p", IsRepost: true})
+	recalled.Placed = false
+	child := placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "UI系", Title: "y", ParentID: &p, IsRepost: true})
+	child.OriginalStatus = &private
+	if got := toDigest(db.Digest{ID: uuid.New()}, []db.ListArticlesByDigestsRow{recalled, child}, true).Articles; len(got) != 0 {
+		t.Errorf("got %+v", got)
 	}
 }
 

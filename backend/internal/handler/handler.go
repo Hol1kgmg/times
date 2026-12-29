@@ -710,17 +710,19 @@ func toDigest(d db.Digest, rows []db.ListArticlesByDigestsRow, public bool) api.
 		groups := [][]db.ListArticlesByDigestsRow{children[p.ID]}
 		if repost {
 			groups = groupByCategory(children[p.ID])
+			// 親の掲載は親のカテゴリに出すので、その子がいなくても組を作る (specs/018 Revision 7)
+			if p.Placed && !slices.ContainsFunc(groups, func(g []db.ListArticlesByDigestsRow) bool { return g[0].Category == p.Category }) {
+				groups = append(groups, nil)
+			}
 		}
-		// 記事の掲載は Digest に 1 つなので、親の掲載は 1 組にだけ持たせる (specs/018 Revision 6)
-		listed := max(0, slices.IndexFunc(groups, hasOriginal))
-		for i, g := range groups {
+		for _, g := range groups {
 			a, ok := toArticle(p, g, repost, public)
 			if !ok {
 				continue
 			}
-			a.Listed = p.Placed && i == listed
+			a.Listed = p.Placed && string(a.Category) == p.Category
 			position := p.Position
-			if len(groups) > 1 {
+			if !a.Listed {
 				position = g[0].Position
 			}
 			posts = append(posts, post{position, a})
@@ -734,13 +736,8 @@ func toDigest(d db.Digest, rows []db.ListArticlesByDigestsRow, public bool) api.
 	return api.Digest{Id: d.ID, EntryDate: openapi_types.Date{Time: d.EntryDate}, Status: api.DigestStatus(d.Status), Articles: articles}
 }
 
-func hasOriginal(rows []db.ListArticlesByDigestsRow) bool {
-	return slices.ContainsFunc(rows, func(r db.ListArticlesByDigestsRow) bool { return !r.IsRepost })
-}
-
-// 子がなくても親は出すので、空の 1 組を返す
 func groupByCategory(rows []db.ListArticlesByDigestsRow) [][]db.ListArticlesByDigestsRow {
-	groups := make([][]db.ListArticlesByDigestsRow, 0, 1)
+	var groups [][]db.ListArticlesByDigestsRow
 	for _, r := range rows {
 		i := slices.IndexFunc(groups, func(g []db.ListArticlesByDigestsRow) bool { return g[0].Category == r.Category })
 		if i == -1 {
@@ -748,9 +745,6 @@ func groupByCategory(rows []db.ListArticlesByDigestsRow) [][]db.ListArticlesByDi
 			continue
 		}
 		groups[i] = append(groups[i], r)
-	}
-	if len(groups) == 0 {
-		return append(groups, nil)
 	}
 	return groups
 }

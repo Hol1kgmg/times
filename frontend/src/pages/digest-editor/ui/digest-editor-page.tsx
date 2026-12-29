@@ -24,6 +24,7 @@ import {
   blockers,
   canLink,
   canMakeChild,
+  canUnlist,
   changedUrl,
   boxOf,
   draftCount,
@@ -36,6 +37,7 @@ import {
   makeChild,
   MAX_DRAFTS,
   moveChild,
+  parentAfterListing,
   pinReposts,
   remove,
   revert,
@@ -287,10 +289,12 @@ const DigestForm = <S extends DigestStatus>({
         focusOn(successorOf(board, next, id));
       }
     },
+    canUnlist: (id) => canUnlist(board, id),
     setListed: (id, listed) => {
       const next = update((b) => setListed(b, id, listed));
       if (typeof next !== "string") {
-        follow(next, id);
+        const to = parentAfterListing(next, board, id, listed);
+        focusOn({ draft: to }, boxOf(next, to) !== boxOf(board, id));
       }
     },
   };

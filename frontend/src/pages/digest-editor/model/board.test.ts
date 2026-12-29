@@ -7,6 +7,7 @@ import {
   draftCount,
   canLink,
   canMakeChild,
+  canUnlist,
   changedUrl,
   convertToReposts,
   describeBoard,
@@ -22,6 +23,7 @@ import {
   makeChild,
   markMissing,
   moveToBoxEnd,
+  parentAfterListing,
   pinReposts,
   rejectUpdate,
   remove,
@@ -512,7 +514,9 @@ describe("断られた行を再掲載にする", () => {
     expect(converted.AI系).toMatchObject([
       { id: "a", title: "元のタイトル", hot: false, repost: { firstPublishedOn: "2026-10-03" } },
     ]);
-    expect(pinReposts(remove(converted, "c")).AI系.map((d) => d.id)).toStrictEqual(["a", "b"]);
+    // 続報を載せるだけで親が 2 か所に出ないよう、子のある親は掲載しない
+    expect(converted.IT系[0]?.repost?.listed).toBeFalsy();
+    expect(converted.AI系[0]?.repost?.listed).toBeTruthy();
   });
 });
 
@@ -567,7 +571,7 @@ describe("再掲載の子", () => {
   const group = board({
     IT系: [
       draft("p", {
-        repost: { category: "IT系", listed: false },
+        repost: { category: "セキュリティ", listed: false },
         children: [repostChild("c"), { ...link("n"), category: "UI系" }],
       }),
     ],
@@ -581,49 +585,71 @@ describe("再掲載の子", () => {
     expect(unmakeChild(group, "p", "c")).toBe(group);
   });
 
-  const listed = setListed(group, "p", true);
+  const split = pinReposts(group);
+  const listed = pinReposts(setListed(split, "p", true));
 
   it("splits a repost child off to its own category, leaving the new child where it is", () => {
-    expect(cards(pinReposts(listed))).toStrictEqual([
-      ["IT系", "p", true, "n"],
+    expect(cards(split)).toStrictEqual([
+      ["IT系", "p", false, "n"],
       ["AI系", "p", false, "c"],
     ]);
   });
 
-  it("leaves the repost child behind when its group is moved, and joins them in the same box", () => {
-    const joined = pinReposts(moveToBoxEnd(pinReposts(listed), "p", "AI系"));
-
-    expect(cards(joined)).toStrictEqual([["AI系", "p", true, "c,n"]]);
-    expect(
-      cards(pinReposts(moveToBoxEnd(joined, joined.AI系[0]?.id ?? "", "その他"))),
-    ).toStrictEqual([
+  it("lists the parent in its own category, even with no child there", () => {
+    expect(cards(listed)).toStrictEqual([
+      ["セキュリティ", "p", true, ""],
+      ["IT系", "p", false, "n"],
       ["AI系", "p", false, "c"],
-      ["その他", "p", true, "n"],
     ]);
+    expect(parentAfterListing(listed, split, "p", true)).toBe(listed.セキュリティ[0]?.id);
+  });
+
+  it("keeps the listing in the parent's category when its new children move away and come back", () => {
+    const home = pinReposts(moveToBoxEnd(listed, "p", "セキュリティ"));
+
+    expect(cards(home)).toStrictEqual([
+      ["セキュリティ", "p", true, "n"],
+      ["AI系", "p", false, "c"],
+    ]);
+    expect(cards(pinReposts(moveToBoxEnd(home, "p", "IT系")))).toStrictEqual(cards(listed));
+  });
+
+  it("does not hand the listing to another category when the listed card is removed or unlisted", () => {
+    const id = listed.セキュリティ[0]?.id ?? "";
+    const unlisted = pinReposts(setListed(listed, id, false));
+
+    expect(canUnlist(listed, id)).toBeTruthy();
+    expect(cards(unlisted)).toStrictEqual(cards(split));
+    expect(cards(pinReposts(remove(listed, id)))).toStrictEqual(cards(split));
+    expect(parentAfterListing(unlisted, listed, id, false)).toBe("p");
   });
 
   it("keeps the whole card in the category of its repost children when it has no new child", () => {
-    const b = pinReposts(remove(listed, "n"));
+    const b = pinReposts(remove(group, "n"));
 
-    expect(cards(b)).toStrictEqual([["AI系", "p", true, "c"]]);
+    expect(cards(b)).toStrictEqual([["AI系", "p", false, "c"]]);
     expect(rejectUpdate(b, { id: "p", category: "その他" })).toBe("repost");
   });
 
-  it("hands the listing to the remaining card, and moves focus there, when a card loses its children", () => {
-    const split = pinReposts(listed);
+  it("moves focus to the remaining card of the parent when a card loses its children", () => {
     const after = pinReposts(remove(split, "n"));
 
-    expect(cards(after)).toStrictEqual([["AI系", "p", true, "c"]]);
+    expect(cards(after)).toStrictEqual([["AI系", "p", false, "c"]]);
     expect(successorOf(split, after, "n")).toStrictEqual({ draft: after.AI系[0]?.id });
   });
 
-  it("lists the parent on one card at a time", () => {
-    const split = pinReposts(listed);
-    const other = split.AI系[0]?.id ?? "";
+  it("previews a parent without visible children only where it is listed", () => {
+    const b = {
+      ...listed,
+      AI系: listed.AI系.map((d) => ({
+        ...d,
+        children: d.children.map((c) => ({ ...c, unpublished: true as const })),
+      })),
+    };
 
-    expect(cards(pinReposts(setListed(split, other, true))).map((x) => x[2])).toStrictEqual([
-      false,
-      true,
+    expect(toPreview(b, "2026-10-20").articles.map((a) => a.category)).toStrictEqual([
+      "セキュリティ",
+      "IT系",
     ]);
   });
 
@@ -695,6 +721,18 @@ describe("掲載済みの記事に紐付ける", () => {
       ["q", published.url, ["u"]],
     ]);
     expect(b.IT系[1]?.children.map((c) => c.id)).toStrictEqual(["c"]);
+  });
+
+  it("leaves the listing in its category when an article of another category is linked", () => {
+    const b = board({
+      AI系: [{ ...draft("p"), url: published.url, repost: { category: "AI系", listed: true } }],
+      IT系: [draft("a")],
+    });
+
+    expect(cards(pinReposts(linkToParent(b, "a", published, "q")))).toStrictEqual([
+      ["IT系", "d", false, "a"],
+      ["AI系", "d", true, ""],
+    ]);
   });
 
   it("cannot pick an article that has a parent, nor link an article that has children", () => {

@@ -489,10 +489,10 @@ export const linkToParent = (
   const child = asChild(draft);
   const without = replaceBox(board, at.box, board[at.box].toSpliced(at.index, 1));
   const parents = drafts(without).filter((d) => d.url === candidate.url && d.repost !== undefined);
-  // 紐付けた記事のカテゴリを変えないよう、ほかの枠の親には入れない。未分類の記事はまだカテゴリを持たない
+  // 紐付けた記事のカテゴリも親の掲載も動かさないよう、ほかの枠の親には入れない。未分類の記事はまだカテゴリを持たない
   const existing =
     parents.find((d) => boxOf(without, d.id) === at.box) ??
-    parents.find((d) => d.children.length === 0 || !isCategory(at.box));
+    parents.find((d) => isGhost(d) || !isCategory(at.box));
   if (existing === undefined) {
     const { url, title, category: c, firstPublishedOn } = candidate;
     const parent: Draft = {
@@ -530,19 +530,26 @@ export const unlinkParent = (board: Board, id: string): Board | Rejected => {
   return replaceBox(board, at.box, board[at.box].toSpliced(at.index, 1, ...freed));
 };
 
-// 子のない再掲載は元のカテゴリに留まるので、載せると枠を移ることがある。移る先を押す前に示すために返す
+// 親の掲載は親の記事のカテゴリに出るので、載せると別の枠に出ることがある。その枠を押す前に示すために返す
 export const listedHome = (d: Draft, box: BoxId): Category | null =>
-  d.repost !== undefined && d.children.length === 0 && d.repost.category !== box
-    ? d.repost.category
-    : null;
+  d.repost !== undefined && d.repost.category !== box ? d.repost.category : null;
 
-export const setListed = (board: Board, id: string, listed: boolean): Board => {
-  const url = linkById(board, id)?.url;
-  return mapDrafts(board, (d) =>
-    d.repost !== undefined && (d.id === id || (listed && d.url === url))
-      ? { ...d, repost: { ...d.repost, listed: listed && d.id === id } }
-      : d,
+export const setListed = (board: Board, id: string, listed: boolean): Board =>
+  mapDrafts(board, (d) =>
+    d.repost !== undefined && d.id === id ? { ...d, repost: { ...d.repost, listed } } : d,
   );
+
+// 子がどこにもいない親は掲載をやめると保存されなくなるので、やめる代わりに削除させる
+export const canUnlist = (board: Board, id: string) => {
+  const d = drafts(board).find((x) => x.id === id);
+  return d?.repost?.listed === true && childCount(board, d.url) > 0;
+};
+
+// 掲載を切り替えると同じ親の別のカードに移ることがあるので、続きを操作するカードを探す
+export const parentAfterListing = (after: Board, before: Board, id: string, listed: boolean) => {
+  const same = drafts(after).filter((d) => d.url === linkById(before, id)?.url);
+  const next = same.find((d) => (listed ? d.repost?.listed === true : d.id === id)) ?? same[0];
+  return next?.id ?? id;
 };
 
 export const unmakeChild = (board: Board, parentId: string, childId: string): Board | Rejected => {
@@ -796,7 +803,36 @@ const splitStrays = (board: Board): Board => {
   return next;
 };
 
-// 同じ親のカードは枠ごとに 1 枚、親の掲載は Digest に 1 つにする
+const parentsOf = (board: Board, url: string) =>
+  drafts(board).filter((d) => d.repost !== undefined && d.url === url);
+
+// 親の掲載は親の記事のカテゴリの枠だけが持つ (specs/018 Revision 7)
+const listAtHome = (board: Board, url: string): Board => {
+  const listed = parentsOf(board, url).find((d) => d.repost?.listed === true);
+  if (listed?.repost === undefined) {
+    return board;
+  }
+  const { repost } = listed;
+  const home = repost.category;
+  const own = board[home].find((d) => d.repost !== undefined && d.url === url);
+  if (own === undefined && listed.children.length === 0) {
+    return moveToBoxEnd(board, listed.id, home);
+  }
+  const target = own ?? {
+    ...listed,
+    id: freshId(board, listed.id),
+    suggested: false,
+    children: [],
+  };
+  const placed = own === undefined ? replaceBox(board, home, [...board[home], target]) : board;
+  return mapDrafts(placed, (d) =>
+    d.repost !== undefined && d.url === url
+      ? { ...d, repost: { ...d.repost, listed: d.id === target.id } }
+      : d,
+  );
+};
+
+// 同じ親のカードは枠ごとに 1 枚にし、子も掲載もないカードは残さない
 const mergeParents = (board: Board, url: string): Board => {
   const cards = boxIds.flatMap((box) =>
     board[box].filter((d) => d.url === url && d.repost !== undefined).map((d) => ({ box, d })),
@@ -804,15 +840,12 @@ const mergeParents = (board: Board, url: string): Board => {
   if (cards.length < 2) {
     return board;
   }
-  const holding = cards.filter(({ d }) => d.children.length > 0);
-  const kept = (holding.length > 0 ? holding : cards.slice(0, 1)).filter(
+  const listed = cards.filter(({ d }) => d.repost?.listed === true);
+  // 同じ枠なら、ドラッグで来たカードを残すよう子のあるカードを先に見る
+  const candidates = [...cards.filter(({ d }) => d.children.length > 0), ...listed];
+  const kept = (candidates.length > 0 ? candidates : cards.slice(0, 1)).filter(
     ({ box }, i, all) => all.findIndex((k) => k.box === box) === i,
   );
-  const listed = cards.some(({ d }) => d.repost?.listed === true)
-    ? (kept.find(({ d }) => d.repost?.listed === true) ??
-      kept.find(({ d }) => d.children.some((c) => c.repostChild !== true)) ??
-      kept[0])
-    : undefined;
   const keptIds = new Set(kept.map(({ d }) => d.id));
   const dropped = new Set(cards.map(({ d }) => d.id).filter((id) => !keptIds.has(id)));
   return byBox((box) =>
@@ -823,28 +856,17 @@ const mergeParents = (board: Board, url: string): Board => {
           ? {
               ...d,
               children: cards.filter((k) => k.box === box).flatMap((k) => k.d.children),
-              repost: { ...d.repost, listed: d.id === listed?.d.id },
+              repost: { ...d.repost, listed: listed.some((k) => k.box === box) },
             }
           : d,
       ),
   );
 };
 
-// 外れた箱から戻す
 export const pinReposts = (board: Board): Board => {
   let next = splitStrays(board);
   for (const url of new Set(drafts(next).flatMap((d) => (d.repost === undefined ? [] : [d.url])))) {
-    next = mergeParents(next, url);
-  }
-  for (const box of boxIds) {
-    for (const d of next[box]) {
-      // 幽霊の親は送らないので、カテゴリに留めなくてよい
-      const home =
-        d.children.length === 0 && d.repost?.listed === true ? d.repost.category : undefined;
-      if (home !== undefined && home !== box) {
-        next = moveToBoxEnd(next, d.id, home);
-      }
-    }
+    next = mergeParents(listAtHome(next, url), url);
   }
   return next;
 };
@@ -897,7 +919,12 @@ export const convertToReposts = (board: Board, repostable: readonly Repostable[]
             ...dropAlternate(showSource(d, { title: r.title, translation: null })),
             hot: false,
             category: r.category,
-            repost: { category: r.category, firstPublishedOn: r.firstPublishedOn, listed: true },
+            // 子が主役の日に、親を親のカテゴリにも並べない (specs/018 FR-007)
+            repost: {
+              category: r.category,
+              firstPublishedOn: r.firstPublishedOn,
+              listed: d.children.length === 0,
+            },
           };
     }),
   );
@@ -970,12 +997,12 @@ export const toPreview = (board: Board, entryDate: string): DraftDigest => ({
   entryDate,
   articles: category.options.flatMap((c) =>
     board[c].flatMap((d): DraftDigest["articles"] => {
-      if (isGhost(d)) {
-        return [];
-      }
       const children = d.children
         .filter((ch) => ch.unpublished !== true && ch.hidden !== true)
         .map(({ title, url, hot }) => ({ title, url, hot }));
+      if (d.repost?.listed === false && children.length === 0) {
+        return [];
+      }
       if (d.hidden === true || d.unpublished === true) {
         return children.length > 0 || d.repost !== undefined
           ? [{ concealed: true, category: c, children }]

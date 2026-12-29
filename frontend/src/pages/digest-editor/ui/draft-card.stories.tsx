@@ -59,6 +59,7 @@ const meta = {
       canLink: () => true,
       startLink: fn<CardActions["startLink"]>(),
       unlink: fn<CardActions["unlink"]>(),
+      canUnlist: () => true,
       setListed: fn<CardActions["setListed"]>(),
     },
   },

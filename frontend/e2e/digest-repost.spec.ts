@@ -375,6 +375,7 @@ test("HOT の親を載せた日より後の日に、その親を再掲載して 
     "再掲載にしました",
   );
 
+  await menuOf(parent, "親も掲載する");
   await publish.click();
   await page.waitForURL((url) => url.pathname === "/");
 
