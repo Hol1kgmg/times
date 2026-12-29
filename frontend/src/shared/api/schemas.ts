@@ -21,14 +21,6 @@ export const category = z.enum([
   "その他",
 ]) satisfies z.ZodType<Schemas["Category"]>;
 
-const renamed = new Map<unknown, string>([
-  ["IT系", "開発技術"],
-  ["UI系", "UIデザイン"],
-  ["AI系", "AI"],
-]);
-// ponytail: 本番の 000018 が済むまで旧名が届く。済んだら storedCategory ごと消す (specs/035)
-const storedCategory = z.preprocess((v) => renamed.get(v) ?? v, category);
-
 export const digestStatus = z.enum(["draft", "published", "private"]) satisfies z.ZodType<
   Schemas["DigestStatus"]
 >;
@@ -36,7 +28,7 @@ export const digestStatus = z.enum(["draft", "published", "private"]) satisfies 
 // children を持たない型にすることで孫が作れない (親子 2 階層まで)
 export const childArticle = z.object({
   id: articleId,
-  category: storedCategory,
+  category,
   hot: z.boolean(),
   repost: z.boolean(),
   hidden: z.boolean(),
@@ -48,13 +40,13 @@ export const childArticle = z.object({
 
 const articleBase = z.object({
   id: articleId,
-  category: storedCategory,
+  category,
   hot: z.boolean(),
   repost: z.boolean(),
   hidden: z.boolean(),
   listed: z.boolean(),
   originalStatus: digestStatus,
-  originalCategory: storedCategory.optional(),
+  originalCategory: category.optional(),
   children: childArticle.array(),
 });
 
@@ -119,7 +111,7 @@ export const articleSearchHit = z.object({
   id: articleId,
   url: z.url(),
   title: z.string(),
-  category: storedCategory,
+  category,
   parent: z.object({ url: z.url(), title: z.string() }).optional(),
   firstPublishedOn: z.iso.date(),
   repostedOn: z.iso.date().array(),
@@ -266,15 +258,12 @@ export const problem = z.object({
     .object({
       url: z.string(),
       title: z.string(),
-      category: storedCategory,
+      category,
       firstPublishedOn: z.iso.date(),
     })
     .array()
     .optional(),
-  hideable: z
-    .object({ url: z.string(), title: z.string(), category: storedCategory })
-    .array()
-    .optional(),
+  hideable: z.object({ url: z.string(), title: z.string(), category }).array().optional(),
 }) satisfies z.ZodType<Schemas["Problem"]>;
 
 export type DigestId = z.infer<typeof digestId>;
