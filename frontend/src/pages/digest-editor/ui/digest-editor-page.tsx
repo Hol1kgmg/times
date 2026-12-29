@@ -32,6 +32,7 @@ import {
   emptyBoard,
   fromDigest,
   hasDrafts,
+  hasFetchingTitle,
   linkBlock,
   linkToParent,
   makeChild,
@@ -347,6 +348,8 @@ const DigestForm = <S extends DigestStatus>({
             onChange={setEditedDate}
           />
           <AiSortingStatus active={suggesting > 0} />
+          {/* カードごと出し入れすると読み上げが届かないので、場所を常に置く */}
+          <output className="sr-only">{hasFetchingTitle(board) && "タイトルを取得中"}</output>
         </div>
         <div className={styles.submit}>
           <div className={styles.messages}>

@@ -126,6 +126,12 @@ export const Missing: Story = {
     }),
   },
 };
+const untitled = { title: "", source: { title: "", translation: null }, category: undefined };
+export const Fetching: Story = { args: { draft: draft({ ...untitled, checking: true }) } };
+export const FetchingChild: Story = {
+  args: { draft: draft({ children: [{ ...child, ...untitled, checking: true }] }) },
+};
+export const FetchFailed: Story = { args: { draft: draft(untitled) } };
 export const MissingTitled: Story = { args: { draft: draft({ missing: true }) } };
 export const Checking: Story = { args: { draft: draft({ checking: true }) } };
 export const MissingChild: Story = {

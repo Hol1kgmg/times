@@ -3,7 +3,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { autoTranslateTitle, fetchAnyLinkPreview, suggestCategory } from "#/shared/api";
 import type { Category } from "#/shared/api";
 import type { LinkResult } from "#/shared/lib/parse-link-preview";
-import { draftTitle, fillTitle, markMissing, MAX_DRAFTS, settleCategory } from "./board";
+import { draftTitle, emptyTitle, MAX_DRAFTS, settleCategory, settleLink } from "./board";
 import type { Board, Loaded, Rejected } from "./board";
 import { rethrowSessionExpired } from "./rethrow-session-expired";
 import { translateTitles } from "./translate-titles";
@@ -41,6 +41,23 @@ export const loadLink = async (
     preview?.altTitle ?? null,
     translate,
   );
+};
+
+export const fillLink = async (
+  id: string,
+  link: string,
+  load: () => Promise<Loaded>,
+  setBoard: (f: (b: Board) => Board) => void,
+): Promise<Loaded> => {
+  try {
+    const loaded = await load();
+    setBoard((b) => settleLink(b, id, link, loaded));
+    return loaded;
+  } catch (error) {
+    // ログイン切れで抜けても、取得中の表示を残さない
+    setBoard((b) => settleLink(b, id, link, emptyTitle));
+    throw error;
+  }
 };
 
 export const suggestFor = async (
@@ -86,15 +103,18 @@ export const useAddUrl = (
     }
   };
 
-  const fill = async (id: string, link: string): Promise<Loaded> => {
-    const loaded = await loadLink(
+  const fill = async (id: string, link: string): Promise<Loaded> =>
+    await fillLink(
+      id,
       link,
-      async (l) => await getPreview({ data: l }),
-      async (t) => await autoTranslate({ data: { title: t } }),
+      async () =>
+        await loadLink(
+          link,
+          async (l) => await getPreview({ data: l }),
+          async (t) => await autoTranslate({ data: { title: t } }),
+        ),
+      setBoard,
     );
-    setBoard((b) => markMissing(fillTitle(b, id, loaded), id, link, loaded.missing === true));
-    return loaded;
-  };
 
   // 直した URL で見つかっても AI の処理は始めない。編集ではタイトルを人が入れているため
   const recheck = async (id: string, link: string) => {
@@ -104,7 +124,13 @@ export const useAddUrl = (
     } catch {
       // ログイン切れも含め、分からないときは印を外す。見つからないと言い切れず、切れたことは保存で知らせるため
     }
-    setBoard((b) => markMissing(b, id, link, result.missing));
+    const { preview, missing } = result;
+    setBoard((b) =>
+      settleLink(b, id, link, {
+        source: { title: draftTitle(link, preview) ?? "", translation: null },
+        ...(missing && { missing }),
+      }),
+    );
   };
 
   return { fill, settle, recheck };

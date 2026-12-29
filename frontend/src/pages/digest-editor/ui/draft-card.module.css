@@ -138,8 +138,13 @@
   white-space: nowrap;
 }
 
-.title[data-missing] {
+.title[data-placeholder] {
   color: var(--color-text-muted);
+}
+
+.spinner {
+  composes: spinner from global;
+  margin-right: var(--space-1);
 }
 
 .title:focus-visible {

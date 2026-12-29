@@ -8,6 +8,16 @@
   font-family: var(--font-dynamic);
 }
 
+/* 取得中から失敗に変わったとき、折り返して下のカードがずれるのを防ぐ */
+.meta[data-single-line] {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.meta[data-single-line] .warn {
+  flex-shrink: 0;
+}
+
 .host {
   overflow: hidden;
   text-overflow: ellipsis;

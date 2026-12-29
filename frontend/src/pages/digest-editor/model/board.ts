@@ -56,7 +56,7 @@ export interface Link {
   swapped?: true;
   // リンク先が 404 / 410 を返した。ページがあっても返ることがあるので、保存は止めない
   missing?: true;
-  // URL を直した後、リンク先を確かめ直している間の印
+  // リンク先の情報を待っている間の印。追加した直後と、URL を直した後に付く
   checking?: true;
 }
 
@@ -224,7 +224,7 @@ const dropAlternate = <T extends Link>(l: T): T => ({
   swapped: undefined,
 });
 
-// タイトルは取得を待たずに空で出し、fillTitle で埋める
+// タイトルは取得を待たずに空で出し、settleLink で埋める
 export const addDraft = (board: Board, url: string, id: string): Board | Rejected => {
   const rejected = rejectAdd(board, url);
   if (rejected !== null) {
@@ -232,6 +232,7 @@ export const addDraft = (board: Board, url: string, id: string): Board | Rejecte
   }
   const draft: Draft = {
     ...savedLink({ id, url, title: "", hot: false }),
+    checking: true,
     suggested: false,
     children: [],
   };
@@ -349,18 +350,21 @@ export const rejectUpdate = (
 };
 
 // 取得を待つ間にエージェントや人が入れたタイトルを、後から届いた取得結果で消さない
-export const fillTitle = (board: Board, id: string, { source, alternate }: Loaded): Board =>
+const fillTitle = <T extends Link>(l: T, { source, alternate }: Loaded): T =>
+  l.title === "" && l.source.title === ""
+    ? { ...showSource(l, source), alternate, swapped: undefined }
+    : l;
+
+// 取得を待つ間に URL を直されたら、古い URL の結果を当てない
+export const settleLink = (board: Board, id: string, url: string, loaded: Loaded): Board =>
   mapLink(board, id, (l) =>
-    l.title === "" && l.source.title === ""
-      ? { ...showSource(l, source), alternate, swapped: undefined }
+    samePage(l.url, url)
+      ? { ...fillTitle(l, loaded), missing: loaded.missing, checking: undefined }
       : l,
   );
 
-// 取得を待つ間に URL を直されたら、古い URL の結果で印を付け外ししない
-export const markMissing = (board: Board, id: string, url: string, missing: boolean): Board =>
-  mapLink(board, id, (l) =>
-    samePage(l.url, url) ? { ...l, missing: missing ? true : undefined, checking: undefined } : l,
-  );
+export const isFetchingTitle = (l: Link) => l.checking === true && l.title.trim() === "";
+export const hasFetchingTitle = (board: Board) => links(board).some(isFetchingTitle);
 
 export const emptyTitle: Loaded = { source: { title: "", translation: null } };
 
