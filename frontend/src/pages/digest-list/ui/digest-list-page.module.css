@@ -16,6 +16,32 @@
   color: var(--color-text-muted);
 }
 
+.legend {
+  composes: t-meta from global;
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-muted);
+  list-style: none;
+}
+
+.legendItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-half);
+}
+
+.swatch {
+  display: grid;
+  place-items: center;
+  width: var(--space-4);
+  height: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface);
+}
+
 .years {
   border-top: 1px solid var(--color-border);
 }
@@ -102,7 +128,10 @@
 
 .day {
   composes: t-body from global;
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-half);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
@@ -112,10 +141,15 @@
   transition: transform 0.1s ease-out;
 }
 
-.status {
-  composes: t-meta from global;
-  margin-left: var(--space-1);
-  color: var(--color-text-faint);
+.icon {
+  flex-shrink: 0;
+  color: var(--color-brand);
+}
+
+.swatch[data-status="private"],
+.day[data-status="private"] {
+  background-color: var(--color-private);
+  color: var(--color-private-text);
 }
 
 .day:focus-visible {
