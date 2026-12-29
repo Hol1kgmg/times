@@ -4,7 +4,7 @@
 
 | Name | Type | Default | Nullable | Extra Definition | Children | Parents | Comment |
 | ---- | ---- | ------- | -------- | ---------------- | -------- | ------- | ------- |
-| id | uuid | gen_random_uuid() | false |  | [public.articles](public.articles.md) [public.digest_articles](public.digest_articles.md) |  |  |
+| id | uuid | gen_random_uuid() | false |  | [public.articles](public.articles.md) [public.digest_articles](public.digest_articles.md) [public.category_proposals](public.category_proposals.md) |  |  |
 | category | text |  | false |  |  |  |  |
 | title | text |  | false |  |  |  |  |
 | url | text |  | false |  |  |  |  |

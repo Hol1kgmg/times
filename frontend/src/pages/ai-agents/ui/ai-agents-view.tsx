@@ -48,12 +48,14 @@ const roleLabels: Record<AiRole, string> = {
   operator: "運用",
   collector: "収集",
   analyst: "解析",
+  editor: "編集",
 };
 
 const roleScopes: Record<AiRole, string> = {
   operator: "運用データを読む",
   collector: "記事の候補を入れる",
   analyst: "記事と候補を読み、サポートデータを管理",
+  editor: "記事を読み、カテゴリの変更候補を出す",
 };
 
 const stateLabels: Record<AgentState, string> = {

@@ -41,6 +41,24 @@ type Article struct {
 	Hidden        bool
 }
 
+type CategoryFollower struct {
+	ArticleID uuid.UUID
+	ParentID  *uuid.UUID
+	EntryDate time.Time
+}
+
+type CategoryProposal struct {
+	ArticleID    uuid.UUID
+	FromCategory string
+	ToCategory   string
+	Reason       string
+	AgentID      uuid.UUID
+	AgentName    string
+	Status       string
+	ProposedAt   time.Time
+	DecidedAt    *time.Time
+}
+
 type Digest struct {
 	ID          uuid.UUID
 	EntryDate   time.Time

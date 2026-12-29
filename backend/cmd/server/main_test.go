@@ -363,7 +363,7 @@ func TestAiSessionAuth(t *testing.T) {
 		return db.GetSessionByTokenHashRow{UserID: 1, Login: "octocat"}, nil
 	}
 	r, _ := newRouter(newStub(nil), "", admin, agentsByRole)
-	for token, want := range map[string]int{"operator": 200, "collector": 200, "analyst": 200, "admin": 401, "db-down": 500} {
+	for token, want := range map[string]int{"operator": 200, "collector": 200, "analyst": 200, "editor": 200, "admin": 401, "db-down": 500} {
 		w := doAs(r, token, "GET", "/auth/ai-sessions/current")
 		if w.Code != want {
 			t.Errorf("%s: got %d, want %d (%s)", token, w.Code, want, w.Body)
@@ -394,6 +394,46 @@ func TestDigestsInRangeRequiresAnalyst(t *testing.T) {
 	}
 	if w := doAs(r, "admin", "GET", "/digests/range?after=2026-01-01&before=2026-01-10"); w.Code != http.StatusUnauthorized {
 		t.Errorf("admin: got %d (%s)", w.Code, w.Body)
+	}
+}
+
+// 候補の読み取りと保存は編集のロールだけ、一覧と決定は管理者だけができ、形の合わない入力は 400 になる
+func TestCategoryProposalRoutes(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	session := func(_ context.Context, hash []byte) (db.GetSessionByTokenHashRow, error) {
+		if string(hash) != string(auth.Hash("admin")) {
+			return db.GetSessionByTokenHashRow{}, pgx.ErrNoRows
+		}
+		return db.GetSessionByTokenHashRow{UserID: 1, Login: "octocat"}, nil
+	}
+	r, _ := newRouter(newStub(nil), "", session, agentsByRole)
+	const id = "00000000-0000-0000-0000-000000000000"
+	everyone := []string{"", "admin", "operator", "collector", "analyst", "editor"}
+	for _, tt := range []struct{ allowed, method, path, invalid string }{
+		{"editor", "GET", "/articles/category-review?after=2026-01-10&before=2026-01-10", ""},
+		{"editor", "POST", "/category-proposals", `{"items":[{"articleId":"` + id + `","category":"AI","reason":"` + strings.Repeat("あ", 201) + `"}]}`},
+		{"editor", "POST", "/category-proposals", `{"items":[{"articleId":"` + id + `","category":"AI","reason":"a"},{"articleId":"` + id + `","category":"その他","reason":"b"}]}`},
+		{"admin", "GET", "/category-proposals?state=pending", ""},
+		{"admin", "POST", "/category-proposals/apply", `{"items":[{"articleId":"` + id + `"}]}`},
+		{"admin", "POST", "/category-proposals/dismiss", `{"items":[]}`},
+		{"admin", "POST", "/category-proposals/not-a-uuid/reopen", ""},
+	} {
+		for _, token := range everyone {
+			req := httptest.NewRequest(tt.method, tt.path, strings.NewReader(tt.invalid))
+			req.Header.Set("Content-Type", "application/json")
+			if token != "" {
+				req.Header.Set("Authorization", "Bearer "+token)
+			}
+			w := httptest.NewRecorder()
+			r.ServeHTTP(w, req)
+			want, wantType := http.StatusUnauthorized, api.Problemsunauthorized
+			if token == tt.allowed {
+				want, wantType = http.StatusBadRequest, api.ProblemsvalidationFailed
+			}
+			if w.Code != want || problem(t, w).Type != wantType {
+				t.Errorf("%s %s as %q: got %d, want %d (%s)", tt.method, tt.path, token, w.Code, want, w.Body)
+			}
+		}
 	}
 }
 

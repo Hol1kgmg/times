@@ -1,0 +1,49 @@
+### 編集のロールの AI を登録してログインする（auth.http の createSession の token を使う）
+# @name createEditor
+POST {{host}}/ai-agents
+Content-Type: application/json
+Authorization: Bearer {{createSession.response.body.token}}
+
+{"name": "カテゴリの見直し", "role": "editor", "sessionHours": 1}
+
+###
+# @name editorSession
+POST {{host}}/auth/ai-sessions
+Content-Type: application/json
+
+{"token": "{{createEditor.response.body.token}}"}
+
+### listArticlesForCategoryReview → 200 CategoryReviewPage（続きは &cursor={{review.response.body.next}}）
+# @name review
+GET {{host}}/articles/category-review?after=2026-01-01&before=2027-01-01
+Authorization: Bearer {{editorSession.response.body.token}}
+
+### saveCategoryProposals → 200 SavedCategoryProposals（管理者の token では 401）
+POST {{host}}/category-proposals
+Content-Type: application/json
+Authorization: Bearer {{editorSession.response.body.token}}
+
+{"items": [{"articleId": "{{review.response.body.items[0].id}}", "category": "チーム・キャリア", "reason": "開発の進め方が中心のため"}]}
+
+### listCategoryProposals → 200 CategoryProposalList（編集のロールの token では 401）
+# @name proposals
+GET {{host}}/category-proposals?state=ready&state=blocked
+Authorization: Bearer {{createSession.response.body.token}}
+
+### applyCategoryProposals → 200 AppliedCategoryProposals
+POST {{host}}/category-proposals/apply
+Content-Type: application/json
+Authorization: Bearer {{createSession.response.body.token}}
+
+{"items": [{"articleId": "{{proposals.response.body.items[0].articleId}}", "category": "{{proposals.response.body.items[0].to}}"}]}
+
+### dismissCategoryProposals → 200 DismissedCategoryProposals
+POST {{host}}/category-proposals/dismiss
+Content-Type: application/json
+Authorization: Bearer {{createSession.response.body.token}}
+
+{"items": [{"articleId": "{{proposals.response.body.items[0].articleId}}", "category": "{{proposals.response.body.items[0].to}}"}]}
+
+### reopenCategoryProposal → 204（見送った候補がなければ 404）
+POST {{host}}/category-proposals/{{proposals.response.body.items[0].articleId}}/reopen
+Authorization: Bearer {{createSession.response.body.token}}

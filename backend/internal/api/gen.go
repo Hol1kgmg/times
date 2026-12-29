@@ -28,6 +28,7 @@ import (
 const (
 	AiRoleAnalyst   AiRole = "analyst"
 	AiRoleCollector AiRole = "collector"
+	AiRoleEditor    AiRole = "editor"
 	AiRoleOperator  AiRole = "operator"
 )
 
@@ -37,6 +38,8 @@ func (e AiRole) Valid() bool {
 	case AiRoleAnalyst:
 		return true
 	case AiRoleCollector:
+		return true
+	case AiRoleEditor:
 		return true
 	case AiRoleOperator:
 		return true
@@ -99,6 +102,48 @@ func (e Category) Valid() bool {
 	}
 }
 
+// Defines values for CategoryProposalBlockReason.
+const (
+	BlockCategoryChanged CategoryProposalBlockReason = "category-changed"
+	BlockFollowsParent   CategoryProposalBlockReason = "follows-parent"
+)
+
+// Valid indicates whether the value is a known member of the CategoryProposalBlockReason enum.
+func (e CategoryProposalBlockReason) Valid() bool {
+	switch e {
+	case BlockCategoryChanged:
+		return true
+	case BlockFollowsParent:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CategoryProposalState.
+const (
+	ProposalApplied   CategoryProposalState = "applied"
+	ProposalBlocked   CategoryProposalState = "blocked"
+	ProposalDismissed CategoryProposalState = "dismissed"
+	ProposalReady     CategoryProposalState = "ready"
+)
+
+// Valid indicates whether the value is a known member of the CategoryProposalState enum.
+func (e CategoryProposalState) Valid() bool {
+	switch e {
+	case ProposalApplied:
+		return true
+	case ProposalBlocked:
+		return true
+	case ProposalDismissed:
+		return true
+	case ProposalReady:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DigestStatus.
 const (
 	DigestStatusDraft     DigestStatus = "draft"
@@ -132,6 +177,30 @@ func (e DigestUpdateStatus) Valid() bool {
 	case DigestUpdateStatusPrivate:
 		return true
 	case DigestUpdateStatusPublished:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FailedCategoryProposalReason.
+const (
+	FailCategoryChanged FailedCategoryProposalReason = "category-changed"
+	FailFollowsParent   FailedCategoryProposalReason = "follows-parent"
+	FailProposalChanged FailedCategoryProposalReason = "proposal-changed"
+	FailUnexpected      FailedCategoryProposalReason = "unexpected"
+)
+
+// Valid indicates whether the value is a known member of the FailedCategoryProposalReason enum.
+func (e FailedCategoryProposalReason) Valid() bool {
+	switch e {
+	case FailCategoryChanged:
+		return true
+	case FailFollowsParent:
+		return true
+	case FailProposalChanged:
+		return true
+	case FailUnexpected:
 		return true
 	default:
 		return false
@@ -207,6 +276,27 @@ func (e ProblemType) Valid() bool {
 	}
 }
 
+// Defines values for SkippedCategoryProposalReason.
+const (
+	SkipDismissed     SkippedCategoryProposalReason = "dismissed"
+	SkipNotReviewable SkippedCategoryProposalReason = "not-reviewable"
+	SkipSameCategory  SkippedCategoryProposalReason = "same-category"
+)
+
+// Valid indicates whether the value is a known member of the SkippedCategoryProposalReason enum.
+func (e SkippedCategoryProposalReason) Valid() bool {
+	switch e {
+	case SkipDismissed:
+		return true
+	case SkipNotReviewable:
+		return true
+	case SkipSameCategory:
+		return true
+	default:
+		return false
+	}
+}
+
 // AdminUser defines model for AdminUser.
 type AdminUser struct {
 	// Id GitHub 固定 ID。サービス内で管理者を指す識別子
@@ -231,7 +321,7 @@ type AiAgent struct {
 	// Revoked 無効にした。再発行で false に戻る
 	Revoked bool `json:"revoked"`
 
-	// Role 運用 (operator)・収集 (collector)・解析 (analyst)
+	// Role 運用 (operator)・収集 (collector)・解析 (analyst)・編集 (editor)
 	Role AiRole `json:"role"`
 
 	// SessionHours ログインの有効時間
@@ -249,7 +339,7 @@ type AiAgentTokenReissue struct {
 	SessionHours AiSessionHours `json:"sessionHours"`
 }
 
-// AiRole 運用 (operator)・収集 (collector)・解析 (analyst)
+// AiRole 運用 (operator)・収集 (collector)・解析 (analyst)・編集 (editor)
 type AiRole string
 
 // AiSession defines model for AiSession.
@@ -257,12 +347,19 @@ type AiSession struct {
 	ExpiresAt time.Time `json:"expiresAt"`
 	Name      string    `json:"name"`
 
-	// Role 運用 (operator)・収集 (collector)・解析 (analyst)
+	// Role 運用 (operator)・収集 (collector)・解析 (analyst)・編集 (editor)
 	Role AiRole `json:"role"`
 }
 
 // AiSessionHours ログインの有効時間
 type AiSessionHours int
+
+// AppliedCategoryProposals defines model for AppliedCategoryProposals.
+type AppliedCategoryProposals struct {
+	// EntryDates 表示が変わった Digest の日付。重複なしで古い順
+	EntryDates []openapi_types.Date     `json:"entryDates"`
+	Failed     []FailedCategoryProposal `json:"failed"`
+}
 
 // Article 再掲載で子があれば、子のカテゴリごとに同じ id の要素に分かれ、category はその子のカテゴリ。掲載を持つ再掲載の親は、子がいなくても親の記事のカテゴリの要素を持つ (specs/018 FR-014)。concealed でなければ title と url を持つ
 type Article struct {
@@ -331,6 +428,99 @@ type ArticleSearchResult struct {
 
 // Category defines model for Category.
 type Category string
+
+// CategoryProposal defines model for CategoryProposal.
+type CategoryProposal struct {
+	// AgentName 候補を保存した AI の、保存したときの登録の名前
+	AgentName string             `json:"agentName"`
+	ArticleId openapi_types.UUID `json:"articleId"`
+
+	// Blocked blocked のときだけ入る
+	Blocked         *CategoryProposalBlock `json:"blocked,omitempty"`
+	CurrentCategory Category               `json:"currentCategory"`
+
+	// DecidedAt applied と dismissed のときだけ入る
+	DecidedAt *time.Time `json:"decidedAt,omitempty"`
+
+	// Followers ready のときだけ入る。親のカテゴリに従うので、一緒に変わる子のタイトル
+	Followers *[]string `json:"followers,omitempty"`
+	From      Category  `json:"from"`
+
+	// Placements ready のときだけ入る。反映すると表示が変わる掲載。古い順
+	Placements *[]CategoryProposalPlacement `json:"placements,omitempty"`
+	ProposedAt time.Time                    `json:"proposedAt"`
+
+	// Reason AI が書いた文。リンクや書式として扱わない
+	Reason string `json:"reason"`
+
+	// State 変更待ち (ready)・変更不可 (blocked)・対応済み (applied)・対応しない (dismissed)。ready と blocked はどちらも未決で、読むたびに判定する
+	State CategoryProposalState `json:"state"`
+	Title string                `json:"title"`
+	To    Category              `json:"to"`
+	Url   string                `json:"url"`
+}
+
+// CategoryProposalBlock blocked のときだけ入る
+type CategoryProposalBlock struct {
+	// Parent follows-parent のときだけ入る
+	Parent *struct {
+		// EntryDate 親の元の掲載の日付。編集画面で親子を直せる日
+		EntryDate openapi_types.Date `json:"entryDate"`
+		Title     string             `json:"title"`
+	} `json:"parent,omitempty"`
+
+	// Reason follows-parent は親のカテゴリに従う子になった、category-changed は候補が出た後に記事のカテゴリが変わった
+	Reason CategoryProposalBlockReason `json:"reason"`
+}
+
+// CategoryProposalBlockReason follows-parent は親のカテゴリに従う子になった、category-changed は候補が出た後に記事のカテゴリが変わった
+type CategoryProposalBlockReason string
+
+// CategoryProposalDecision defines model for CategoryProposalDecision.
+type CategoryProposalDecision struct {
+	ArticleId openapi_types.UUID `json:"articleId"`
+	Category  Category           `json:"category"`
+}
+
+// CategoryProposalDecisions defines model for CategoryProposalDecisions.
+type CategoryProposalDecisions struct {
+	Items []CategoryProposalDecision `json:"items"`
+}
+
+// CategoryProposalList defines model for CategoryProposalList.
+type CategoryProposalList struct {
+	Counts struct {
+		Applied   int `json:"applied"`
+		Blocked   int `json:"blocked"`
+		Dismissed int `json:"dismissed"`
+		Ready     int `json:"ready"`
+	} `json:"counts"`
+	Items []CategoryProposal `json:"items"`
+}
+
+// CategoryProposalPlacement defines model for CategoryProposalPlacement.
+type CategoryProposalPlacement struct {
+	EntryDate openapi_types.Date `json:"entryDate"`
+	Repost    bool               `json:"repost"`
+}
+
+// CategoryProposalState 変更待ち (ready)・変更不可 (blocked)・対応済み (applied)・対応しない (dismissed)。ready と blocked はどちらも未決で、読むたびに判定する
+type CategoryProposalState string
+
+// CategoryReviewArticle defines model for CategoryReviewArticle.
+type CategoryReviewArticle struct {
+	Id    openapi_types.UUID `json:"id"`
+	Title string             `json:"title"`
+	Url   string             `json:"url"`
+}
+
+// CategoryReviewPage defines model for CategoryReviewPage.
+type CategoryReviewPage struct {
+	Items []CategoryReviewArticle `json:"items"`
+
+	// Next 続きがあるときだけ入る。cursor に渡す
+	Next *openapi_types.UUID `json:"next,omitempty"`
+}
 
 // ChildArticle defines model for ChildArticle.
 type ChildArticle struct {
@@ -438,6 +628,11 @@ type DigestUpdate struct {
 // DigestUpdateStatus 省略すると今のステータスのまま
 type DigestUpdateStatus string
 
+// DismissedCategoryProposals defines model for DismissedCategoryProposals.
+type DismissedCategoryProposals struct {
+	Failed []FailedCategoryProposal `json:"failed"`
+}
+
 // DomainCount defines model for DomainCount.
 type DomainCount struct {
 	Count int    `json:"count"`
@@ -448,6 +643,17 @@ type DomainCount struct {
 type DomainList struct {
 	Domains []DomainCount `json:"domains"`
 }
+
+// FailedCategoryProposal defines model for FailedCategoryProposal.
+type FailedCategoryProposal struct {
+	ArticleId openapi_types.UUID `json:"articleId"`
+
+	// Reason proposal-changed は画面で見た候補がもう未決にない (決めた・置き換わった・消えた)、unexpected は想定外の失敗で候補は未決のまま。ほかは CategoryProposalBlockReason と同じ
+	Reason FailedCategoryProposalReason `json:"reason"`
+}
+
+// FailedCategoryProposalReason proposal-changed は画面で見た候補がもう未決にない (決めた・置き換わった・消えた)、unexpected は想定外の失敗で候補は未決のまま。ほかは CategoryProposalBlockReason と同じ
+type FailedCategoryProposalReason string
 
 // Hideable defines model for Hideable.
 type Hideable struct {
@@ -468,7 +674,7 @@ type IssuedAiAgent struct {
 type NewAiAgent struct {
 	Name string `json:"name"`
 
-	// Role 運用 (operator)・収集 (collector)・解析 (analyst)
+	// Role 運用 (operator)・収集 (collector)・解析 (analyst)・編集 (editor)
 	Role AiRole `json:"role"`
 
 	// SessionHours ログインの有効時間
@@ -490,6 +696,19 @@ type NewArticle struct {
 	Hot    *bool  `json:"hot,omitempty"`
 	Title  string `json:"title"`
 	Url    string `json:"url"`
+}
+
+// NewCategoryProposal defines model for NewCategoryProposal.
+type NewCategoryProposal struct {
+	ArticleId openapi_types.UUID `json:"articleId"`
+	Category  Category           `json:"category"`
+	Reason    string             `json:"reason"`
+}
+
+// NewCategoryProposals defines model for NewCategoryProposals.
+type NewCategoryProposals struct {
+	// Items 同じ記事は 1 回だけ
+	Items []NewCategoryProposal `json:"items"`
 }
 
 // NewChildArticle defines model for NewChildArticle.
@@ -593,11 +812,27 @@ type Repostable struct {
 	Url              string             `json:"url"`
 }
 
+// SavedCategoryProposals defines model for SavedCategoryProposals.
+type SavedCategoryProposals struct {
+	Skipped []SkippedCategoryProposal `json:"skipped"`
+}
+
 // Session defines model for Session.
 type Session struct {
 	ExpiresAt time.Time `json:"expiresAt"`
 	User      AdminUser `json:"user"`
 }
+
+// SkippedCategoryProposal defines model for SkippedCategoryProposal.
+type SkippedCategoryProposal struct {
+	ArticleId openapi_types.UUID `json:"articleId"`
+
+	// Reason not-reviewable は記事がないか見直しの対象外、same-category は今のカテゴリと同じ、dismissed は同じ変更を管理者が見送った
+	Reason SkippedCategoryProposalReason `json:"reason"`
+}
+
+// SkippedCategoryProposalReason not-reviewable は記事がないか見直しの対象外、same-category は今のカテゴリと同じ、dismissed は同じ変更を管理者が見送った
+type SkippedCategoryProposalReason string
 
 // ArticleSearchQuery defines model for ArticleSearchQuery.
 type ArticleSearchQuery = string
@@ -613,6 +848,15 @@ type BadRequest = Problem
 
 // Unauthorized defines model for Unauthorized.
 type Unauthorized = Problem
+
+// ListArticlesForCategoryReviewParams defines parameters for ListArticlesForCategoryReview.
+type ListArticlesForCategoryReviewParams struct {
+	After  openapi_types.Date `form:"after" json:"after"`
+	Before openapi_types.Date `form:"before" json:"before"`
+
+	// Cursor 前の応答の next。続きを読む
+	Cursor *openapi_types.UUID `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
 
 // ListArticleDomainsParams defines parameters for ListArticleDomains.
 type ListArticleDomainsParams struct {
@@ -640,6 +884,11 @@ type SearchArticlesParams struct {
 	Q ArticleSearchQuery `form:"q" json:"q"`
 }
 
+// ListCategoryProposalsParams defines parameters for ListCategoryProposals.
+type ListCategoryProposalsParams struct {
+	State []CategoryProposalState `form:"state" json:"state"`
+}
+
 // ListPublishedDigestsParams defines parameters for ListPublishedDigests.
 type ListPublishedDigestsParams struct {
 	Before *openapi_types.Date `form:"before,omitempty" json:"before,omitempty"`
@@ -664,6 +913,15 @@ type CreateAiSessionJSONRequestBody = NewAiSession
 
 // CreateSessionJSONRequestBody defines body for CreateSession for application/json ContentType.
 type CreateSessionJSONRequestBody = NewSession
+
+// SaveCategoryProposalsJSONRequestBody defines body for SaveCategoryProposals for application/json ContentType.
+type SaveCategoryProposalsJSONRequestBody = NewCategoryProposals
+
+// ApplyCategoryProposalsJSONRequestBody defines body for ApplyCategoryProposals for application/json ContentType.
+type ApplyCategoryProposalsJSONRequestBody = CategoryProposalDecisions
+
+// DismissCategoryProposalsJSONRequestBody defines body for DismissCategoryProposals for application/json ContentType.
+type DismissCategoryProposalsJSONRequestBody = CategoryProposalDecisions
 
 // CreateDigestJSONRequestBody defines body for CreateDigest for application/json ContentType.
 type CreateDigestJSONRequestBody = NewDigest
@@ -813,6 +1071,9 @@ type ServerInterface interface {
 	// (POST /ai-agents/{id}/token)
 	ReissueAiAgentToken(c *gin.Context, id openapi_types.UUID)
 
+	// (GET /articles/category-review)
+	ListArticlesForCategoryReview(c *gin.Context, params ListArticlesForCategoryReviewParams)
+
 	// (GET /articles/domains)
 	ListArticleDomains(c *gin.Context, params ListArticleDomainsParams)
 
@@ -842,6 +1103,21 @@ type ServerInterface interface {
 
 	// (GET /auth/sessions/current)
 	GetCurrentSession(c *gin.Context)
+
+	// (GET /category-proposals)
+	ListCategoryProposals(c *gin.Context, params ListCategoryProposalsParams)
+
+	// (POST /category-proposals)
+	SaveCategoryProposals(c *gin.Context)
+
+	// (POST /category-proposals/apply)
+	ApplyCategoryProposals(c *gin.Context)
+
+	// (POST /category-proposals/dismiss)
+	DismissCategoryProposals(c *gin.Context)
+
+	// (POST /category-proposals/{id}/reopen)
+	ReopenCategoryProposal(c *gin.Context, id openapi_types.UUID)
 
 	// (GET /digests)
 	ListDigests(c *gin.Context)
@@ -988,6 +1264,49 @@ func (siw *ServerInterfaceWrapper) ReissueAiAgentToken(c *gin.Context) {
 	}
 
 	siw.Handler.ReissueAiAgentToken(c, id)
+}
+
+// ListArticlesForCategoryReview operation middleware
+func (siw *ServerInterfaceWrapper) ListArticlesForCategoryReview(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListArticlesForCategoryReviewParams
+
+	// ------------- Required query parameter "after" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "after", c.Request.URL.Query(), &params.After, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter after: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Required query parameter "before" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "before", c.Request.URL.Query(), &params.Before, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter before: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", c.Request.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter cursor: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListArticlesForCategoryReview(c, params)
 }
 
 // ListArticleDomains operation middleware
@@ -1190,6 +1509,97 @@ func (siw *ServerInterfaceWrapper) GetCurrentSession(c *gin.Context) {
 	}
 
 	siw.Handler.GetCurrentSession(c)
+}
+
+// ListCategoryProposals operation middleware
+func (siw *ServerInterfaceWrapper) ListCategoryProposals(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListCategoryProposalsParams
+
+	// ------------- Required query parameter "state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "state", c.Request.URL.Query(), &params.State, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter state: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ListCategoryProposals(c, params)
+}
+
+// SaveCategoryProposals operation middleware
+func (siw *ServerInterfaceWrapper) SaveCategoryProposals(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.SaveCategoryProposals(c)
+}
+
+// ApplyCategoryProposals operation middleware
+func (siw *ServerInterfaceWrapper) ApplyCategoryProposals(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ApplyCategoryProposals(c)
+}
+
+// DismissCategoryProposals operation middleware
+func (siw *ServerInterfaceWrapper) DismissCategoryProposals(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DismissCategoryProposals(c)
+}
+
+// ReopenCategoryProposal operation middleware
+func (siw *ServerInterfaceWrapper) ReopenCategoryProposal(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ReopenCategoryProposal(c, id)
 }
 
 // ListDigests operation middleware
@@ -1477,6 +1887,12 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/articles/domains/all", wrapper.ListAllArticleDomains)
 	router.GET(options.BaseURL+"/articles/search", wrapper.SearchArticles)
 	router.GET(options.BaseURL+"/articles/repost-candidates", wrapper.ListRepostCandidates)
+	router.GET(options.BaseURL+"/articles/category-review", wrapper.ListArticlesForCategoryReview)
+	router.GET(options.BaseURL+"/category-proposals", wrapper.ListCategoryProposals)
+	router.POST(options.BaseURL+"/category-proposals", wrapper.SaveCategoryProposals)
+	router.POST(options.BaseURL+"/category-proposals/apply", wrapper.ApplyCategoryProposals)
+	router.POST(options.BaseURL+"/category-proposals/dismiss", wrapper.DismissCategoryProposals)
+	router.POST(options.BaseURL+"/category-proposals/:id/reopen", wrapper.ReopenCategoryProposal)
 	router.GET(options.BaseURL+"/feed", wrapper.GetFeed)
 	router.GET(options.BaseURL+"/feed/images/:entryDate", wrapper.GetFeedImage)
 	router.POST(options.BaseURL+"/auth/sessions", wrapper.CreateSession)
@@ -1774,6 +2190,60 @@ func (response ReissueAiAgentToken404ApplicationProblemPlusJSONResponse) VisitRe
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListArticlesForCategoryReviewRequestObject struct {
+	Params ListArticlesForCategoryReviewParams
+}
+
+type ListArticlesForCategoryReviewResponseObject interface {
+	VisitListArticlesForCategoryReviewResponse(w http.ResponseWriter) error
+}
+
+type ListArticlesForCategoryReview200JSONResponse CategoryReviewPage
+
+func (response ListArticlesForCategoryReview200JSONResponse) VisitListArticlesForCategoryReviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListArticlesForCategoryReview400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListArticlesForCategoryReview400ApplicationProblemPlusJSONResponse) VisitListArticlesForCategoryReviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListArticlesForCategoryReview401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListArticlesForCategoryReview401ApplicationProblemPlusJSONResponse) VisitListArticlesForCategoryReviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -2236,6 +2706,284 @@ func (response GetCurrentSession401ApplicationProblemPlusJSONResponse) VisitGetC
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCategoryProposalsRequestObject struct {
+	Params ListCategoryProposalsParams
+}
+
+type ListCategoryProposalsResponseObject interface {
+	VisitListCategoryProposalsResponse(w http.ResponseWriter) error
+}
+
+type ListCategoryProposals200JSONResponse CategoryProposalList
+
+func (response ListCategoryProposals200JSONResponse) VisitListCategoryProposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCategoryProposals400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ListCategoryProposals400ApplicationProblemPlusJSONResponse) VisitListCategoryProposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCategoryProposals401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListCategoryProposals401ApplicationProblemPlusJSONResponse) VisitListCategoryProposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveCategoryProposalsRequestObject struct {
+	Body *SaveCategoryProposalsJSONRequestBody
+}
+
+type SaveCategoryProposalsResponseObject interface {
+	VisitSaveCategoryProposalsResponse(w http.ResponseWriter) error
+}
+
+type SaveCategoryProposals200JSONResponse SavedCategoryProposals
+
+func (response SaveCategoryProposals200JSONResponse) VisitSaveCategoryProposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveCategoryProposals400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response SaveCategoryProposals400ApplicationProblemPlusJSONResponse) VisitSaveCategoryProposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveCategoryProposals401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response SaveCategoryProposals401ApplicationProblemPlusJSONResponse) VisitSaveCategoryProposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyCategoryProposalsRequestObject struct {
+	Body *ApplyCategoryProposalsJSONRequestBody
+}
+
+type ApplyCategoryProposalsResponseObject interface {
+	VisitApplyCategoryProposalsResponse(w http.ResponseWriter) error
+}
+
+type ApplyCategoryProposals200JSONResponse AppliedCategoryProposals
+
+func (response ApplyCategoryProposals200JSONResponse) VisitApplyCategoryProposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyCategoryProposals400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyCategoryProposals400ApplicationProblemPlusJSONResponse) VisitApplyCategoryProposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyCategoryProposals401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ApplyCategoryProposals401ApplicationProblemPlusJSONResponse) VisitApplyCategoryProposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DismissCategoryProposalsRequestObject struct {
+	Body *DismissCategoryProposalsJSONRequestBody
+}
+
+type DismissCategoryProposalsResponseObject interface {
+	VisitDismissCategoryProposalsResponse(w http.ResponseWriter) error
+}
+
+type DismissCategoryProposals200JSONResponse DismissedCategoryProposals
+
+func (response DismissCategoryProposals200JSONResponse) VisitDismissCategoryProposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DismissCategoryProposals400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response DismissCategoryProposals400ApplicationProblemPlusJSONResponse) VisitDismissCategoryProposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DismissCategoryProposals401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response DismissCategoryProposals401ApplicationProblemPlusJSONResponse) VisitDismissCategoryProposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenCategoryProposalRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type ReopenCategoryProposalResponseObject interface {
+	VisitReopenCategoryProposalResponse(w http.ResponseWriter) error
+}
+
+type ReopenCategoryProposal204Response struct {
+}
+
+func (response ReopenCategoryProposal204Response) VisitReopenCategoryProposalResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ReopenCategoryProposal400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ReopenCategoryProposal400ApplicationProblemPlusJSONResponse) VisitReopenCategoryProposalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenCategoryProposal401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ReopenCategoryProposal401ApplicationProblemPlusJSONResponse) VisitReopenCategoryProposalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenCategoryProposal404ApplicationProblemPlusJSONResponse Problem
+
+func (response ReopenCategoryProposal404ApplicationProblemPlusJSONResponse) VisitReopenCategoryProposalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -2775,6 +3523,9 @@ type StrictServerInterface interface {
 	// (POST /ai-agents/{id}/token)
 	ReissueAiAgentToken(ctx context.Context, request ReissueAiAgentTokenRequestObject) (ReissueAiAgentTokenResponseObject, error)
 
+	// (GET /articles/category-review)
+	ListArticlesForCategoryReview(ctx context.Context, request ListArticlesForCategoryReviewRequestObject) (ListArticlesForCategoryReviewResponseObject, error)
+
 	// (GET /articles/domains)
 	ListArticleDomains(ctx context.Context, request ListArticleDomainsRequestObject) (ListArticleDomainsResponseObject, error)
 
@@ -2804,6 +3555,21 @@ type StrictServerInterface interface {
 
 	// (GET /auth/sessions/current)
 	GetCurrentSession(ctx context.Context, request GetCurrentSessionRequestObject) (GetCurrentSessionResponseObject, error)
+
+	// (GET /category-proposals)
+	ListCategoryProposals(ctx context.Context, request ListCategoryProposalsRequestObject) (ListCategoryProposalsResponseObject, error)
+
+	// (POST /category-proposals)
+	SaveCategoryProposals(ctx context.Context, request SaveCategoryProposalsRequestObject) (SaveCategoryProposalsResponseObject, error)
+
+	// (POST /category-proposals/apply)
+	ApplyCategoryProposals(ctx context.Context, request ApplyCategoryProposalsRequestObject) (ApplyCategoryProposalsResponseObject, error)
+
+	// (POST /category-proposals/dismiss)
+	DismissCategoryProposals(ctx context.Context, request DismissCategoryProposalsRequestObject) (DismissCategoryProposalsResponseObject, error)
+
+	// (POST /category-proposals/{id}/reopen)
+	ReopenCategoryProposal(ctx context.Context, request ReopenCategoryProposalRequestObject) (ReopenCategoryProposalResponseObject, error)
 
 	// (GET /digests)
 	ListDigests(ctx context.Context, request ListDigestsRequestObject) (ListDigestsResponseObject, error)
@@ -3057,6 +3823,32 @@ func (sh *strictHandler) ReissueAiAgentToken(ctx *gin.Context, id openapi_types.
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(ReissueAiAgentTokenResponseObject); ok {
 		if err := validResponse.VisitReissueAiAgentTokenResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListArticlesForCategoryReview operation middleware
+func (sh *strictHandler) ListArticlesForCategoryReview(ctx *gin.Context, params ListArticlesForCategoryReviewParams) {
+	var request ListArticlesForCategoryReviewRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.ListArticlesForCategoryReview(ctx, request.(ListArticlesForCategoryReviewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListArticlesForCategoryReview")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ListArticlesForCategoryReviewResponseObject); ok {
+		if err := validResponse.VisitListArticlesForCategoryReviewResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
@@ -3341,6 +4133,184 @@ func (sh *strictHandler) GetCurrentSession(ctx *gin.Context) {
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(GetCurrentSessionResponseObject); ok {
 		if err := validResponse.VisitGetCurrentSessionResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListCategoryProposals operation middleware
+func (sh *strictHandler) ListCategoryProposals(ctx *gin.Context, params ListCategoryProposalsParams) {
+	var request ListCategoryProposalsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.ListCategoryProposals(ctx, request.(ListCategoryProposalsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListCategoryProposals")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ListCategoryProposalsResponseObject); ok {
+		if err := validResponse.VisitListCategoryProposalsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SaveCategoryProposals operation middleware
+func (sh *strictHandler) SaveCategoryProposals(ctx *gin.Context) {
+	var request SaveCategoryProposalsRequestObject
+
+	var body SaveCategoryProposalsJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.SaveCategoryProposals(ctx, request.(SaveCategoryProposalsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SaveCategoryProposals")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(SaveCategoryProposalsResponseObject); ok {
+		if err := validResponse.VisitSaveCategoryProposalsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApplyCategoryProposals operation middleware
+func (sh *strictHandler) ApplyCategoryProposals(ctx *gin.Context) {
+	var request ApplyCategoryProposalsRequestObject
+
+	var body ApplyCategoryProposalsJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.ApplyCategoryProposals(ctx, request.(ApplyCategoryProposalsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApplyCategoryProposals")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ApplyCategoryProposalsResponseObject); ok {
+		if err := validResponse.VisitApplyCategoryProposalsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DismissCategoryProposals operation middleware
+func (sh *strictHandler) DismissCategoryProposals(ctx *gin.Context) {
+	var request DismissCategoryProposalsRequestObject
+
+	var body DismissCategoryProposalsJSONRequestBody
+	var err error
+	// A request validator built on kin-openapi's openapi3filter with
+	// KeepValidatedValue leaves the value it validated on the body. Bind
+	// that value, matching member names exactly, so the handler receives
+	// what was validated instead of a second, case-insensitive decode.
+	if vb, ok := ctx.Request.Body.(interface{ ValidatedValue() any }); !ok || runtime.BindJSONValue(vb.ValidatedValue(), &body) != nil {
+		err = ctx.ShouldBindJSON(&body)
+	} else if binding.Validator != nil {
+		// ShouldBindJSON runs the struct validator after decoding; keep that.
+		err = binding.Validator.ValidateStruct(&body)
+	}
+	if err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.DismissCategoryProposals(ctx, request.(DismissCategoryProposalsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DismissCategoryProposals")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(DismissCategoryProposalsResponseObject); ok {
+		if err := validResponse.VisitDismissCategoryProposalsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReopenCategoryProposal operation middleware
+func (sh *strictHandler) ReopenCategoryProposal(ctx *gin.Context, id openapi_types.UUID) {
+	var request ReopenCategoryProposalRequestObject
+
+	request.Id = id
+
+	handler := func(ctx *gin.Context, request any) (any, error) {
+		return sh.ssi.ReopenCategoryProposal(ctx, request.(ReopenCategoryProposalRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReopenCategoryProposal")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(ReopenCategoryProposalResponseObject); ok {
+		if err := validResponse.VisitReopenCategoryProposalResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
@@ -3687,117 +4657,146 @@ func (sh *strictHandler) GetHealth(ctx *gin.Context) {
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"WqRYTU397wA=",
+	"7H1rd9NWu+Bf0dLMh2Qdp0mAcrr4MovC6VtmugqTlE89nVnCVhKdOrZfWaYwXVnLkiEkOGnSAAnhUm4h",
+	"SZM3Nm0Z3oC5fJifsiPH+Rez9rMv2pK2ZDk34LRfWESW9uW57ee+f1TT+dFCPqfnrKJ64ke1oJnaqG7p",
+	"Jvx10rSMdFYf1DUzPfI/S7p5GT/N6MW0aRQsI59TT6jIeYecJVSZQJV1ZFeV8wNfKched2fXkf0WOVPI",
+	"qTbnr7kbC+7EAio77tIK/fPZDPkPcubcqVfuxFNk30X2HVS2yRB1VPkZVV4jp4Eqf+DxnVX8H+cP/LAy",
+	"iewFZD9w3zxG9ipynO2rK8iZRPaimlINvK6/w3JTak4b1fGfako19b+XDFPPqCcss6Sn1GJ6RB/V8JZG",
+	"tUtf6blha0Q90d/Xl1JHjRz/O6UWNMvSTTzov//7oJpSrcsFPGTRMo3csDo2llJP50c1I/eVMWpYeDjZ",
+	"ArLwozhpRh/SSllLPXEEz6hdMkZLo+qJT8n05I9+PpmRs/Rh3RRmi8JHZRJVHgFK/tgtHhaQvYbsKzGg",
+	"jAZdEDhjGO7FQj5X1IGmPtcyA/rfS3oRIJXO5yw9B//VCoWskdbwNnoLZv5CVh/9l/8o4j39KEz3X019",
+	"SD2h/pdej257ya/F3nPkKzKpHyqfaxmFTTuWUs/ntJI1kjeN/6NnDnMZvnnxz/QbYLbMqJE7X9RN/EfB",
+	"zBd00zIIzIxMGM9/M6wvSxcU9+4rt3ZHOXMalR3k/F/gjRvIeemOX0X2ynbt0fbseKt8FTlzzalryF5s",
+	"bdx2J566G7NqSh3Km6OaRYjr+DE1TGspNZsfNmDrYZr3uOlbvED27nd8mPyF/9DTAO6TxslhCl7/xtKm",
+	"rll65nMJHW8vNnamfidc7m3Dril048iuocoyCIgXqPLanZ0Oc2aKQo5vtFQyMtLXisWSnjlp+V7OaJbe",
+	"YxmjuuyLbH54WM+cyZ20wkvfalyH1U3A6urAiCuosoGcZ4wv8a6aC0+biw7mxfHp7cVXrUdTyF5pvphA",
+	"9gQq29tXHrnXXyJ7HV5eRo7TrFWRU1VTHa3wbGn3C3TfTuH56fPHyFnGn8BPqOz4F/iA4WsF2XVlSMsW",
+	"hUVdyOezupZTx5gM+TG8XFO/mP9elxB6YJ4AvMhU+MRpTjQIeMKTmvms3o5rTxoD+C3Mk3qxaORzX+ZL",
+	"ZrH9V4Pi21K+gC3TRXj7FBEUmFOgx5TAIjGc9ZVRlHCXYemj/v/EbwWGUsf4NJppapfDe4LBYhbzTf57",
+	"PTegwx7Ci9pH6PqGki9ogGLeT1I7dnX75qrShdelWXmzG1Ua7sxPO3fHla50PpvV0/Rha+VJ85dZpUvL",
+	"adnLRQs/2v7nKrynZwz8kppS9Rw+qr9V2WgYaWwQNaXSb/GL8ImwUkr9KfVSDx6k56JmYmIp4tHI2s96",
+	"Y5IHp4SRyZOTfHzy97/RWWD/FH5hNOiXCoapFzsRedGs2wF7BVDo5w1vUXJsDgZoJ6j5iAKs1rw36V5/",
+	"2Vx0duZveFjqT32WOnLsu9BZF4EDccZ+NbiGz0JPjhwjgMdKhJ45pVn6cN68fM7MF/JFLVuU4CFnmZdP",
+	"a5Yu2VDr0er20itkT7lLk8iZQfYTZD9QThvDetHC519z4elW4zYqOzvXpltL10BpW0D2ijuzhOwrOw/H",
+	"1ZTH+j4cy9DrZ/qUOqQZWSKPE4mPL+D14I7bShNh/3xKKfKJKRIGkjs+3fzp99brSbzxjVlkTyHbwfqu",
+	"/QyVbXhSQ846qowj5zmqrCH7JrYYsGY8hezbipHBoGwt29vPH+KnE+PIruLvy3aabgaMEfs+smuS4coO",
+	"nR5rWDayl4QF1VrLa/hbuo4pZF8BJM2QAx1+rbVWb2+9qoZWyZbEhlW6igU9Xezt6/9M+WKgp6//WDcq",
+	"O+l8Lq1rWR1vYgXG/pnsXbEMK4vPxVWlZGYVPoyaCqpgdJPt8Mswi5GRHjGyGVPPJSaOU/gDhkIJrfFt",
+	"SPB79R8781VUuQO6yiZs8yGyf3avPkVOFZUdxiXUaCHgVLp27jwkCgODbxWj4WoF8w1Dj8dLU2Sa5uYE",
+	"st8xUF7pxqThPnzenCwjZw6Vp3bu/0JepIOWp4GWsIKGtTN7EZUdADyqNEpmFlUawmZQpTFkmEXrXOlC",
+	"1iiO6JmzOY6XB9ziCmsvPniEhR4HTK219o/m7Z+a89ewjjQz775dgJ1MC0DAkOOEEBIBweXFclsNtj4d",
+	"wAaybwg0PQVvPsHkbl9BTlWEsiDIkD2O7EeobJOv+S/OBHKuu5PTsI0r+BX7GXJuEPlGpF9QHZZta8TI",
+	"ZHTZZihTNjBxgDgFLfMKspfdpXlwR6zBnzW8gLINDxe3Gk+wMHauI3s9TGRSDI7kLRnm7qJKBZTwCVS5",
+	"if/v1GElvwI8qkTTZeBeQ86ku7mJ7PUY7TqhuZM1ipaM1wLgt9cDoo0sSi5Nudy0H4BcWyGCL5GMAxJC",
+	"9pSC/TJ420TM2g+QY+Oxf36N7D/ca68orEGoUsVfkIoD+kUDH8TKMVRp/Gu3FEB50xg2clr2VKdSL9Up",
+	"I8i3XHaEM6qKpbN4yMhOq3VAfdUjwo1Z7KlZmifAYHPXwPy57l6dQPb61pt3yB4X9ztoaVaprZgmiKfv",
+	"wkFdyBctmUyueEh15twZcL/Zi5jDBbiw/1TbojTM+va6T3QQ0b68hhwHiCR4GvYdk+MbhLFUaS2ZWT+v",
+	"mIbUtRcy59IeSWC+5lDicobzVwj8wskZo+MQd+uXhsxfsovDOoFQJ0escDBSgbwXmZu3OplK+fLsNwpw",
+	"0BPiGSGK7f5osgmlYkEzqZMq1pARkXSOfMJZRQ5frDs6U1uNp8C1tTAM9nm/B0D0+EM2sI8FQtTlAwWj",
+	"g7bUfo7DXnJERwhYLA3m2AlMFAys+cILk1yf8jPQ/oJGhErbLQ7oxVJWwtMaeakDR01QTLSzsfgMsjWK",
+	"JyHzZOCYi7OBKk/xCYSPoidqSt2Zr24vvmpeL7ceYXv6/BlUuYZ9r2BvY0P4jJpSUcUGF/RDVCFDPMFD",
+	"OI/x9/cfby++ATtqHGOncgXeXIc3Pcc1HgRsra3GfEJXCdvCoJ4umYaFyZI9Oq1fFP46f0b446T4xze6",
+	"Nir+mc9ni8LfZ60RnbhUQgZuGJ/YB/Y19ZUEqLm82HpyDzlzW+/uuxu3ydmnnDwDOnDZFp/yc535VWvu",
+	"7LQ7KXVyU/yeSSbmLmTzaepoTXKEsI1+jj8DW61kYl49tYujKKOnjQzzs/tBoxGPCRisGaM4ahSL8JeE",
+	"9xN7wIfy2Wz+B13mKzJ1LXNZiRMtIT3MfXsDKJfqYVub5e1/zuHnxDnjVJn25sVDRSne3t9i5kc7AWYh",
+	"q6X1URa47WR77sx08/ZDoq8hezXoZnKq9GCKOI86oZpzbJGyHRfgpc7iLqauFWV2MDDRVPPuJigtD4gR",
+	"DOLrD2xWOVeadzfd1zOeuT75G95rwOr25ilamqV3uttB+Cj2BLbyneB4N4eSJw28A5scVGRPlNJgKWFu",
+	"5hBOCYLMh6q4Q8QvLEJIoqInkq39grQQoRMQti72kN8TDsb9jBI3K3B7wDXEVTLi79++2di5/xjZK63l",
+	"NWKBbd99jj0ETrW58DSJQhxFEgHsMYx565XB2+OCjkX4APk0OC8dMTFyByL4MISceowwBYkJBi6o/YLL",
+	"tSc9ouWGgVTq9NS0p8BcpFHJCI+Cz1UuxGb8yxJUWDZRQlUD9v4FGewcGwseMiidYuNJIHdaTxvycExn",
+	"R3h6r94LgZyrGKRLk827zwGwQXcFkavbb2rInm7O3MWxafsB12PAwVNlbrK3yH7b/O0VWPjkCbb2YwUU",
+	"30kSwmPgK+411BmJlzFIxDlDxmCZQOzPXcdFg9PJo7XpfIklYfmeU81IEB1CfoagzIV/5HqU/GdQEmQ/",
+	"hUVD5rLqzZXiSxKnkG18b1hJGIlOMcglAb2nj0RH4hLZ3J5rLOh0igpweZ6iJAsdtKRnFePUq9hn0gWY",
+	"geA1PN7anHZn6koXRRT8UH/rvrtHHe5dFG/eDzxqonRxTOKwEtMfVxXvyK6DY/oRtq0dp3lvDXM6aMKt",
+	"tQ3klMFmgYyziSW3dodol4IE7pSK4qQwA9IAHdN3MukZ4clJPgfndW8uAezYd6z/IAQZZQlYbeXyAThe",
+	"RA0ujm7IBs5pw/p+CUc/SCTqe06/JNHOtl/cAV3Mc3GHDZB0ySzmTQgwbD4iOZttYJtc1oqRxn3xnwbC",
+	"b4mjSzwGBi6qW+CcomGwjuJEoD9NUQepEAWSucH7j3fvJS50QNGCyWlPoeYxJUYgoAMKARNnDow4rmz4",
+	"InABZRwrh9Vb+HN7kQWR1rnk+VCiAaEgQFuexjT8b/jcwGvK5/SzQ+qJb+OR8bX+QyDIHv/+ACzT/wkI",
+	"RJJuFpM5VPR+SJS7Raze7/UEaaTkNZ4NJwcOWaCwPC2bTQAgbzXBDfHFBZIkN6d3yjPN2z/58iTLzql8",
+	"/nsDMg5BnmGuVj7XNVPHAm2l1Xi8U7aDNBi73/AuMSIId+2fu1gmwTtTeRIKkeIuhIeMs0TFqchYJ9aV",
+	"TcbsnHE64xkfu5Apz+Qy+qUwqjLwY3JMCYORTUhQVjRyaYle2Ly3Fkh/Y37Ih6jyK3+4Xb/i3gVn8koV",
+	"ygKuc8msdOFSAaeM1T8eoRISZJR+ZavxAjmOmGXUencTH23Mi9aGhAJYZuCJRqUAiig+OIV1/wRZQ+vM",
+	"y4kZs7W8xk7nVXdjlv2/5s5OtFYnVKEAo0+WFH8AbNOOAXy7jQaY3LLcHR0OlkZHNRkRdoxGuVa6u1Xt",
+	"w3I87cZPMxlTGwKP1dZm2X2FE/QYHyyIWQiobBdM46Jm6aRIaQKyeBbweXDtFecGZK8yV8gDpcudmUfO",
+	"9a3NKrLnsP+EjFu2/V/cIKk0JAC0tVklipCYYgxLVFNqgQVc8f/JYsKmk7dhisk9mrzvX/5H4/R8IUO3",
+	"scfTUjxDOvIGdSoWihFUuH3P3r71lAdnaKmG8xI75bAse4f/b9eIt00gjWQkEeOcaHO0Uqs5QUrz4SQO",
+	"x+QKk/o4fjJI3Gz4P3FFdliZL7K3hErAeGiOEMU/HS2kaZmgVEjDbx0QqrDJtjKRji1bUwT49+ihjgrT",
+	"Fej4on8/6Ixm7n7QNcaZp2mdOaq4WMXFGNwvzXz+qNKgJVT2g25Utks5/VJBT1tkqmblD7d2h6bhLP3W",
+	"vAXp8nTCOpuKMhdks5Lc0LoSEwTBfjKSTC6yY2CjaipBDCKlestN6ArD6GNrOsWHwU+DUQr8LBikIE/P",
+	"C5PGOetjYkRfGhldu7BfLpe2dnrytJw2IYYzpNAqqj5RG06SESYUTslNSVE137656i+8q7kv/yDhalbU",
+	"VkXOpNLfp+Cc2rLdr7h3fyHeDcjrnEhiWZKFpyItzJSK7Z6obbNKH6G299NOq6LfY9Wdv6iobZUYQCLS",
+	"3cFRKgDjSLhGfHeGPpl8P72VuyvNkOg7R/rCGo7o6qS165CFHUqOlifKLxJHH8/un2P6NdV1EtVych+p",
+	"fwExzj4BcUfbIi7KFejHfp9I/v9rxLIKxf92ore3LVsK3sJ2TkDs0NvnQ3k39OQd5PH0375HQtsQcOwB",
+	"IwFHXBg4QI9wOjMzv64IIjVpYpMMHQcTLQ56ckOb/Kg5IAHZ75vn873YchQp3FSPNt33zzr7Wv8h8vxK",
+	"5zN6ZPcI3o1CIVoHlrukyhQ+S3V26OHVZwxTT1vnTSM8pzgZCfxB+iv75n+XTAOXz+GjUtl6tQQBoBWv",
+	"3cPU1ma5de05DhAt3WutvuY+9o6CNnRf4kJlEGU9PMJmmm5pRlaqm2ZKpHOIft7MSoRQycz2aFkIg/eY",
+	"+rBRtHSTJrySmFFPKadd1Iws1qMjczcjR6kTISe0ypiCXi6CD3eF5BKzIsca7tWDyrZ09rpYVwvLAOuL",
+	"vHt2SOmCKAeQCiNN2ArTP7yyvtavv7tvbtBDHpt0Nfx/+yWyl7s7SpAdEWyMgFUJNk7PiFbs8c8vS34V",
+	"KvtwaLXsMPuzTmsXH00JdQUP8J88aXSiQaLVicQPt4kkeyFwlO8mEsXyDfnIzldNKaBwnWIRfN8U9WC3",
+	"CpVcSfc14K1dsjNPFoadKjFpsZcLEkhAy6dfUeX19moNEzOuPazTeIbzmLaFInjD4YgVd2Lc/X2WklrZ",
+	"Eaz9uqJdyJesExeyWu57QSr7n7KGP8Xei1rWyEAToB7qaBJ/zeWtnqF8Ked/WhKb+4g/GDkYrueClv5e",
+	"z2V6WJjTe2Mob15g4WJhwELRMnVtVLYEOZH4XiGecP6WfskoWkX/tCWrZOo99Ejy/RQWCr6fJRzn+10z",
+	"esAE7cG2WI+l+c2fKN0A/+ppxjFO3wE9reesw4guREbcPppQmj9q+eEbmWJxcqyRuTELCSXTnmAk5caO",
+	"I68lvUsyb1DZYXYmZNP4C1NJVZlQnhpMLBFKeD3kkZQcb5ayQ00OMlpMEwpcNv0zspfxceplS+HKacjv",
+	"IdYKlF6/hRQYB7LwvH4VAIKfST8JXm7NpH49tvp6BUhuMbKE+nh0GTVTA2IbBECklU2ND5ywrrY/NgVf",
+	"TRtnH8150XIZQx4t+njKaw+jpPW9lpEmwJ88jtKxlRgYdW/VlJK0qt3b7yKXHSzjRG9l/5z6MkbZddXM",
+	"3iIBCeltULuYKOBZ/N4oFDqIeA6S9zsOebJ5pGvdx0ZfJdqEMlZm8G6VIZjjh+16eUWB4IDCjlhhNyGf",
+	"mZm3PDuXJV9UW8tVqOlawDpd/W3rt0fYcijbRazBil06WEhePEtpABCVbbF4ldrkJDsf14wJxnlrucpN",
+	"aMEg8a9UTam+6XeRK48h/XXeGhDHxM8GtVFdqA/Cj8TU+N2EASGKQ0qwBzGZUAyS/nQnS9YI76EKgg5y",
+	"Jj0sYrEFJS3wPPHrvNVe4i9IG77Er7O2fgk/wFAwckN5oduAihmtqJw8hyvOL+omYVS175P+T/roDDmt",
+	"YKgn1KOf9H1yVAVpPgLA44YU/DWsWxGVr6xMHEqymvfKpEiOBRSxH2Pn4ThWUUHlU9mujHwOc5aKj1Ia",
+	"DSyqgYa9R/r6YlrkdtYaV2xXKWmPe/Z/YHAc6+uPGocvrDfcSZdSHiR8ijT07XeQqSnPTcfAc+ZIaT1W",
+	"visbtCkBc5Zh4JXtuACuM8fATP2RftCSfGW6cdqEWi9an+czl/cNrEIsd8zPudiIGAshtH/fZvbHzyUo",
+	"JdvPcMcud7O57+5tb9wEswrbV9sztEk1oYC+w+zK7L557L6e2bFvuTPTSlfI9YPTSKggp3TCuI3VMChd",
+	"En9H90HR8lhKEAu9PxqZMULXWV1WMcYFA6TFLIIFeT/U/XfVR+HXXzSvYl9t8x+PiK3Z/M0hAQKagcC8",
+	"FH5SPw1LEEndR3XHwov7Oq+cokj20B4PLKF/+O7giz86dpjk9XXeUr7A3kKli4BeoB7oMphMfgmd+b+l",
+	"LebxMeH1ZTcysT3u22Ugfxemq14hn0VOXc17a1tv3mGRmIii5gT6meH+FHj4xOuIbdd5M0X8L/Zcr7Mu",
+	"0Cu4AximpSDxDUBfZbEF8V8U+LFRYNQpnez4XQD1HVMNEdLt6dGu++lxDXtxy3aIHlcZ9dVpbqHknKcN",
+	"r0MEuP+nvazN9n+mY/8v7os486njqZfnjRJDMdIy0IYsKEpbVS7oQ3kTgso78zeULrGSm14QwvvdrrsT",
+	"98EVvswaMD7glZlYExbNXmeOGc2L3IGufNoH0Q37DrKXiLmBO1TP32AFc1VWCVpXjh4/rsBfT/F1FWWH",
+	"1zywKoiqpAkkK9zh3u7o1iJ1cXN4fInlDt2Zacn6lPv6Fsx+B2BD8YPb0NrceLrFRyPFqCBoqNXgPnOg",
+	"rzx1qB893h0SE2BpUUR+kTf9xdaqXMgG7l8BtCYTtFHBI/nAhEr2OrKs+JdxfU3BReMYdqRK3JkjzQMi",
+	"bpohdeJqh2fIgVmvklr7GCP2MGRZUG6Iro2w3BBKDKTyQhKrrPkCOOTSFeF+IdIBhr2y1XjRvPUMUuvv",
+	"kLZh3OMAzbi881e8uYWE4Vprz4hyx3OclS7MruJHLIUBr8KuC840fJLEstppuvMQf8mA7b3SK960NJZK",
+	"+Dq5BupAKVEoJGlHgR+KEX2g1nCAwnu1bDaSygNJUAkI3OOGYB2WM+femoHakzsJuYBTLTkr5ESbzf5F",
+	"t38quqXZNmkWhIyR0UJ/bd6GSylC6PakkIhHHFbN+49AF1tp/vSYeDLdifvke+h2X2vOP8PPKZmuYM/x",
+	"0gpV4TjNinMy5W2VNiSpub89bW48xxEVv3a0Y2/iJD+SciEUeTFda4E3PAUTa12eBLmC5xbSPcMcxLWt",
+	"I/3yIyAQ3+2cmSS3IB4ok8jC3H9xi8AthNo7UWPWI2wZ2dWVtZ3KqjsxTrON7RX36mrz3gMwYCBFmnES",
+	"E/g8k6dzxgpdH1H3FYTH0HpfmNYHfTLgg6dyWW/sv6hc7cUfYDcsLVsDuO/GKyYWudAW0wodE6x8sHRp",
+	"k6WYsBXLKzjAwBWb4pB9WKFOR+/fjXVY9C1GcQLdjYg3n2rHlQaWfIuz7sQ1vL1Kg/pBKw1347Z7b5W3",
+	"D5TcHTs2JiXnXtpwOC6oEKRWFrtSugJ3UXZHhKBOkTn81NtpJGDP7O1PHPj2O6yIB7IVyENfhgR5FDLk",
+	"U3HBfxFU21dX3NkJckQFesfjTvs8wM1wi30w8qSAv+lWe0DuZ25ADCPuW2bAviKFE3h7Ye3dWgulVYpQ",
+	"xgSYEm+4FbHZPrXgwCX0+5XPH4R0PnqY0rm1+ps7U/e1jCTFV4yGsPhbBwkIBTA4i+wttF+tK7TERBEu",
+	"St4pP2nO4vb+zXtrrdUNt3YH7+nTviOHuSdO/jhQvFO+s/XuET5FmFuYscI6acqhdBEesadY4G3Nffgc",
+	"izUSr3DK3b7zpZPDhbfq8/GZO3l9Z3GJ8Fn4mIGcf/HAoxc4SgPRviPovR5Akhiu9BCRg8R3kAj3iLc9",
+	"LQ7hrDiMk0KqnfPQW0FMB5ZCNXDVHe3cLHROxx4S5wayH7JodA2qQUBhh5ItVGnQbsn4IkmWnIkqDe+y",
+	"lFrAvUiLQNmAW5sbJMIlXi3DotpV3kmHPfFbrWUn6lKWOrnRCtm/IGdK6e+jET9aoULacePX2A5XuAzj",
+	"qUXu1VX8jTMHvlLi728TNgtnYicKl7FbL6KDWrvqTs7v+oir+T+MaJSvq/wHFo9KnIfZhlkwaa2SqDSj",
+	"5EVfnRXv4Mh6OfluLPBdyFjHV0Rw66fsCKyxBr7KJ6JDRqFJ9wqvl9pt5BdXE8hI+IC0tvBUifS3fZTR",
+	"8uqJjyFiGpbyvRgOl6PVe946jNNs0D1I71wSPYdJUhhqgYQLSry+e5x4fX6IeIm/itMunhyn1uFa1bp4",
+	"C1Qs4eIe+pcPi3Kj7/w4ZPKNvML9QxexEQRMz++OSJiUqNC2Cd4NE8I7Dntnqh0V0eKSPx0dxXTO/Egp",
+	"CTKDTT1fIKnBARVMfglCTYFsnUPMGRXrqzhF82aSpJNHLMEOwA6DWPsrqTgyrZHhel0Cel5n551aC8Kv",
+	"dcDH3c7yIYUWD0kSPYSkJhrEpkHAyJQOfwzPM7I8TVJIL5SaLKfpEg9UvvDG3x9ERVU/yei8DbasB3S/",
+	"QsQc01SJFzoI1bY2l+EeoSlCVKQVK2neTtBA7kOPcIaS6Q5Oq6bjH7IrVJxV6gL9MIumCAZZxojYAUVk",
+	"TXz1lKRRDR6AJI/GN7ACT/oi9ilCqdIaBKdmecsm4i5UuuT9cnC9rq99Eu0o4st5CfROqite8yYcSQVn",
+	"Bs5r7va3XKIL4JIwWHFcafgvxqH3glOgxN2Dr3SRFYi5MhE7wWvaalxvLjxVuv774DfdCk5mdq6Tq/7Y",
+	"zCten3ua6rxKe7N1+TsEYUeolwAEwMdt2R41518i+wV0KamKXUwUKWYPUl2hZ0KvwW7kSJgh4sxRh5SY",
+	"zrq50Xq1jn/CNGTjHL+N2+7EU0xelQaFQ6VB3gc3FjSKceY4RqMOkNBtHevQ+vquqEP3H4cbnfo+w0CH",
+	"HkTQDIbv0IQWSMRpS3+lSV9ueSnmMCJ3lRz4gUSmiTiRxny4ymoW7feYOCuZNFBhcJ5q3isDqGu0v5wz",
+	"lwTUMhf2V7AW4RQ5UCDFndjvS5dr37DqSncQg15Py0hdTOh8sPXmXnNiliqAEk4M5Fa15aYszlsF5vAI",
+	"hCXhrlD3ctkmW/C01DokNUxytZSVyDhz5E46EGLC+UXk5uS00uV/PBcooBFoj9bfxI/4dqr9iLQ70PxL",
+	"koKmkB1vNV6Qe0V4fTKyZwJ5ZxFrEW+Yryve1r3LXN9Tvj5vyeJpzglc/LxwZc8lMKy2Zs8DAYp8A/F+",
+	"P/8K7XvI3RNH+1OxF1EcbDa21z/vY3BF8JMP312wv0VvAfGTIM0/kWRid04t+ErXHIdqFjBIhyVyrZUn",
+	"zV9m40IPx7rjTNEzuQEA30dfafbnZIxgVlKAM0AnjGQNribJVCpGcnDAHO3DRAf2CQR17ZpyFAx7YtXv",
+	"x6md7Ma6dThexkNa8ZGOemtu//oK9Plya3klokbA6yd6oN6aUOPSRBryj7wT+FgkcqOM7bYCLTKdg4zw",
+	"uXd59XvThf8c/lOZo2R/+zP47yLfg+QtlDqgQO/ZKpEQ+H691zM4xSgUpPd0YB7n9NTUPNxJXlP4NqCR",
+	"PJMv3qfkWlaJgUduiTtQH6HvOrpDDzUlYqQPqa0SyfO4OiFeEB1sW5/UW7jVmP+IvIXQ3OaGvEqJXhPO",
+	"TdXtx6/gYLah1wItD/pg3Y2QT0M8jCwRbaqtD5LrFNS/L3E92uRaIdjqrwA7DE28XmrGkw4uBO7r4H8m",
+	"t7fVoCQrCF3WxfkKzCZpaI7KNrtywNuec1juzvd5HrWurQXCN/Z6QLqzmxw67GEypMc4ibg+t1O+s/3g",
+	"KS5iGhgcVI580ufLvqKEu+i4E42wgqkcIdmIZWfIBMiRZGiY+ZNLo1nist7YfrEYkVX/N936QtcznWk8",
+	"ZrH4L5dGs35EBA/OGE0Pr67XGNWG9YTaXuUWcp6AAThJSdupyiKc7I7yB9s3G25lRunqP9LX9/8Wjh/t",
+	"6wYfT3gY6hLzTNBjfceigHRmVIu0JQ9I9WiDFIBhbyE37EcFH/iCkdPMy5Kh91P5fG96ZDxVTPl5eD3g",
+	"zR3RtawlltWGUP4leWOPKkygeXLwvpCIVs6Rt0FEstXY2P8fAA==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,
