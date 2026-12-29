@@ -75,7 +75,15 @@ const ArticleLink = ({
       <span className={thin ? `${styles.text} ${styles.thin}` : styles.text}>
         {repost && <span className={styles.repostMark}>再掲載</span>}
         {/* リンクとアイコンを 1 つのインラインに入れ、間の隙間と折り返しの先もホバーに含める */}
-        <span className={styles.zone} {...hoverProps} data-hovered={isHovered ? "" : undefined}>
+        <span
+          className={styles.zone}
+          {...hoverProps}
+          data-hovered={isHovered ? "" : undefined}
+          // カードは portal なので、カードから戻ると React は onPointerEnter を呼ばない
+          onPointerOver={(e) => {
+            hoverProps.onPointerEnter?.(e);
+          }}
+        >
           <Link
             className={styles.title}
             data-dismissed={dismissed ? "" : undefined}
