@@ -519,6 +519,16 @@ describe("断られた行を再掲載にする", () => {
     expect(converted.IT系[0]?.repost?.listed).toBeFalsy();
     expect(converted.AI系[0]?.repost?.listed).toBeTruthy();
   });
+
+  it("does not send the original once the only child of the converted row is removed", () => {
+    const b = board({ IT系: [draft("a", { children: [link("c")] }), draft("z")] });
+    const left = pinReposts(remove(convertToReposts(b, [original]), "c"));
+
+    expect(left.IT系.map((d) => d.id)).toStrictEqual(["a", "z"]);
+    expect(toNewDigest(left, "2026-10-20").articles).toMatchObject([
+      { url: "https://example.com/z" },
+    ]);
+  });
 });
 
 describe("過去の記事から再掲載を足す", () => {
@@ -569,6 +579,13 @@ const cards = (b: Board) =>
 
 const rows = (b: Board) =>
   b.AI系.map((d) => [d.id, d.suggested, d.children.map((c) => c.id).join(",")]);
+
+const cardOfP = (id: string, listed: boolean, child: string): Draft => ({
+  ...draft("p", { repost: { category: "セキュリティ", listed }, children: [link(child)] }),
+  id,
+});
+
+const backHome = (b: Board, id: string) => pinReposts(moveToBoxEnd(b, id, "セキュリティ"), b);
 
 describe("再掲載の子", () => {
   const repostChild = (id: string): Link => ({ ...link(id), category: "AI系", repostChild: true });
@@ -630,6 +647,21 @@ describe("再掲載の子", () => {
       ["IT系", "p", false, "n"],
       ["AI系", "p", true, "c"],
     ]);
+  });
+
+  it("joins the cards of the same parent moved back to its own category, listed only if one still is", () => {
+    const home = board({ セキュリティ: [cardOfP("p", true, "a")] });
+    const away = pinReposts(moveToBoxEnd(home, "p", "IT系"), home);
+
+    expect(cards(backHome(away, "p"))).toStrictEqual([["セキュリティ", "p", false, "a"]]);
+
+    const apart = (isListed: boolean) =>
+      board({ セキュリティ: [cardOfP("p", isListed, "a")], IT系: [cardOfP("p-2", false, "n")] });
+
+    expect(cards(backHome(apart(false), "p-2"))).toStrictEqual([
+      ["セキュリティ", "p", false, "a,n"],
+    ]);
+    expect(cards(backHome(apart(true), "p-2"))).toStrictEqual([["セキュリティ", "p", true, "a,n"]]);
   });
 
   it("does not hand the listing to another category when the listed card is removed or unlisted", () => {
