@@ -17,6 +17,9 @@ Setup instructions and basic usage are documented in [README.md](./README.md).
 # Official Docs
 Google 製品の API・設定と、Web 仕様・ブラウザー互換性は記憶で判断せず、公式ドキュメント (Google Developer Knowledge MCP・MDN MCP) で確かめる ([official-docs.instructions.md](./packages/project/.apm/instructions/official-docs.instructions.md)、MCP の設定は [docs/agent-mcp.md](./docs/agent-mcp.md))。
 
+# UI Design
+`frontend/src` の見た目・動き・UI の文言を変える前と、それをレビューする前に、`frontend-ui-design` skill を読む。画面ごとの決まりは、skill の案内に従って該当するファイルだけを読む。
+
 # Comment Policy
 - Code: How
 - Test code: What
@@ -37,6 +40,8 @@ Code comment rules:
 - `sed`, `awk` → `Edit` tool
 - File writing → `Write` tool
 - `curl` → `WebFetch` tool
+
+調査では先に検索で位置を特定し、必要な行だけ読む。数百行を超えるファイルや大きな出力を全文で読まない (コンテキストを使い切り、実装に残らなくなるため)。
 
 # Language Settings
 - Responses: Japanese
