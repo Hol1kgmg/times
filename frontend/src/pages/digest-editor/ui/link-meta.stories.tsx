@@ -17,6 +17,18 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+export const Fetching: Story = { args: { untitled: true, fetching: true } };
+export const Untitled: Story = { args: { untitled: true } };
+export const UntitledLongHost: Story = {
+  args: { untitled: true, host: "a-very-long-subdomain.engineering-blog.example.com" },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 240 }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
 export const MissingTitled: Story = { args: { missing: true } };
 export const Suggested: Story = { args: { suggested: true } };
 export const Manual: Story = {};
