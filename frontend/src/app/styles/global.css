@@ -52,6 +52,8 @@
   --color-surface-raised: var(--color-surface);
   /* faint の文字は 4.5:1 を切るが、押せない部品は WCAG のコントラストの対象外 */
   --color-field-disabled: var(--color-fill-subtle);
+  --color-private: var(--color-fill-subtle);
+  --color-private-text: var(--color-text);
   --color-shadow: rgb(0 0 0 / 0.12);
   --color-shadow-soft: rgb(0 0 0 / 0.2);
   --shadow-raised: 0 4px 6px var(--color-shadow);
@@ -129,6 +131,9 @@
     --color-surface-raised: var(--color-fill-subtle);
     /* --color-fill-subtle は --color-surface より明るく、押せない欄が浮いて見える */
     --color-field-disabled: var(--color-fill-faint);
+    /* --color-fill-subtle は枠の地より明るく、ホバー中の地とも同じ色になる */
+    --color-private: var(--color-bg);
+    --color-private-text: #fff;
     --color-skeleton-base: #35373c;
     --color-skeleton-highlight: #3f4147;
     --color-shadow: rgb(0 0 0 / 0.4);

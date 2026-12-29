@@ -93,6 +93,7 @@ description: このリポジトリの frontend の見た目と動きの決まり
 | セカンダリ操作の背景 (ログアウト等) | `--color-fill-subtle` |
 | 帯・薄い面 (注記ボックス等) | `--color-fill-faint` |
 | 押せない入力欄の枠・押せないボタンの地 | `--color-field-disabled` |
+| 非公開の Digest の枠の地 / 文字 (Digest の一覧) | `--color-private` / `--color-private-text` |
 | ロゴ・bot アバター・`.dev`・アイコン | `--color-brand` |
 | 橙の地に載せる文字 (HOT の吹き出し) | `--color-on-brand` |
 | 強調面の地 | `--color-brand-faint` |
