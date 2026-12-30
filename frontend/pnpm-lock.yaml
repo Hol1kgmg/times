@@ -78,6 +78,9 @@ importers:
       '@playwright/test':
         specifier: ^1.66.1
         version: 1.66.1
+      '@storybook/addon-themes':
+        specifier: ^11.1.0
+        version: 11.1.0(storybook@11.1.0(@types/react@19.3.4)(prettier@3.9.8)(react@19.3.1))
       '@storybook/react-vite':
         specifier: ^11.1.0
         version: 11.1.0(@joshwooding/vite-plugin-react-docgen-typescript@0.7.0(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-docgen-typescript@2.4.0(typescript@6.0.3))(react-docgen@8.0.4(supports-color@10.2.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.1.0(@types/react@19.3.4)(prettier@3.9.8)(react@19.3.1))(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -1820,6 +1823,11 @@ packages:
 
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
+
+  '@storybook/addon-themes@11.1.0':
+    resolution: {integrity: sha512-tccNq5JVYHDyfuTt7f7Rt9622nQAd40hGbLIpg32LXPPeasozy49V8JpcXNydigJ23Akjwa+U97HHY3M6kTOWA==}
+    peerDependencies:
+      storybook: ^11.1.0
 
   '@storybook/builder-vite@11.1.0':
     resolution: {integrity: sha512-uOc9uAMGIs6B6l5Lq9EKE5VaLHIG5hqoTXthwhChS3u/xqvNKBgNm1Vl+tJh5azPEGKYfHPJ9mBOElHY6WIgGw==}
@@ -6322,6 +6330,10 @@ snapshots:
   '@speed-highlight/core@1.2.24': {}
 
   '@standard-schema/spec@1.1.0': {}
+
+  '@storybook/addon-themes@11.1.0(storybook@11.1.0(@types/react@19.3.4)(prettier@3.9.8)(react@19.3.1))':
+    dependencies:
+      storybook: 11.1.0(@types/react@19.3.4)(prettier@3.9.8)(react@19.3.1)
 
   '@storybook/builder-vite@11.1.0(storybook@11.1.0(@types/react@19.3.4)(prettier@3.9.8)(react@19.3.1))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))':
     dependencies:
