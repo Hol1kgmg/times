@@ -266,6 +266,11 @@ export const problem = z.object({
   hideable: z.object({ url: z.string(), title: z.string(), category }).array().optional(),
 }) satisfies z.ZodType<Schemas["Problem"]>;
 
+export const categoryReviewPage = z.object({
+  items: z.object({ id: articleId, title: z.string(), url: z.url() }).array(),
+  next: articleId.optional(),
+}) satisfies z.ZodType<Schemas["CategoryReviewPage"]>;
+
 export const categoryProposalState = z.enum([
   "ready",
   "blocked",

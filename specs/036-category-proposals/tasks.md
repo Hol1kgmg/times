@@ -41,3 +41,8 @@
 - [X] T016 [US2] `frontend/src/pages/category-proposals/model/search.ts` に URL の絞り込みの読み方とそのテストを書く
 - [X] T017 [US2] `/admin/articles/categories` の route とサイドバーのタブを足す
 - [X] T018 [US2] `frontend/e2e/category-proposals.spec.ts` に、反映と見送りが公開画面と開き直した一覧に出る e2e を 1 本書く
+
+## Phase 7: AI が見直す記事を読むツール (#437)
+
+- [X] T019 [US1] `frontend/src/shared/api/category-criteria.server.ts` に判定の基準を切り出し、登録時の推定と共有する (FR-007)
+- [X] T020 [US1] `frontend/src/shared/auth/ai-session.server.ts` に AI のセッションで backend を呼ぶ `aiBackendFetch` を置き、`/ai/articles` に編集のロールだけの `list_articles_to_review` を足す

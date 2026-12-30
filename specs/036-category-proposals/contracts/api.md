@@ -28,3 +28,11 @@
 | `unexpected` | 想定外の失敗。候補は未決のまま | 反映 |
 
 `entryDates` は、反映で表示が変わった Digest の日付 (重複なし、古い順)。`purgeDigestCaches` に渡す。
+
+## WebMCP のツール (#422)
+
+編集のロールのときだけ登録する。認可は backend の `editorAuth` が行う。セッションが切れているかロールが違えば、ログインし直すように `isError` で返す。
+
+| ツール | ページ | 入力 | 返り値 |
+|---|---|---|---|
+| `list_articles_to_review` | `/ai/articles` | `after`・`before`・`cursor` (`GET /articles/category-review` と同じ) | `{instructions, criteria, items, next?}`。`instructions` は迷ったときの順番、`criteria` はカテゴリごとの基準 |

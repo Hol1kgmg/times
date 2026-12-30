@@ -40,6 +40,7 @@ WebMCP ツールで分かることは WebMCP ツールで調べ、画面の表�
 | `/timeline` | `search_articles` | 読み込まれている記事をタイトルで探す。未ログインで見られるのは最新から 1 か月分 |
 | `/ai/login` | `login_with_token`・`get_ai_session`・`logout` | AI のログイン状態 (名前・ロール・期限) |
 | `/ai/articles` | `find_registered_articles` | 解析のロールのときだけ出る。期間 (366 日以内) の登録した記事を、下書き・非公開・隠した記事も含めて印付きで返す。検索語と条件で絞れる |
+| `/ai/articles` | `list_articles_to_review` | 編集のロールのときだけ出る。期間 (366 日以内) に初めて載った記事を、カテゴリの判定の基準とともに 50 件ずつ返す |
 | その他 | なし | `take_snapshot` で見る |
 
 1. `list_webmcp_tools` で今の画面のツールを見る。表と違えば、一覧のほうを正とする
