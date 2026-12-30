@@ -69,3 +69,35 @@ func TestLastPerArticle(t *testing.T) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }
+
+// 未決の候補だけを反映できるかで分け、決めた候補は後でカテゴリが変わっても決めた状態のまま返す。候補のない ID も分かる
+func TestToLookup(t *testing.T) {
+	ready, blocked, applied, missing := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	row := func(id uuid.UUID, status, current string) db.LookupCategoryProposalsRow {
+		return db.LookupCategoryProposalsRow{ArticleID: id, Status: status, FromCategory: "その他", ToCategory: "AI", CurrentCategory: current}
+	}
+	got := toLookup([]uuid.UUID{missing, applied, blocked, ready, applied}, []db.LookupCategoryProposalsRow{
+		row(ready, "pending", "その他"), row(blocked, "pending", "開発技術"), row(applied, "applied", "AI"),
+	})
+	if !slices.Equal(got.Missing, []uuid.UUID{missing}) {
+		t.Errorf("missing: got %v", got.Missing)
+	}
+	want := []struct {
+		id     uuid.UUID
+		state  api.CategoryProposalState
+		reason api.CategoryProposalBlockReason
+	}{{applied, api.ProposalApplied, ""}, {blocked, api.ProposalBlocked, api.BlockCategoryChanged}, {ready, api.ProposalReady, ""}}
+	if len(got.Items) != len(want) {
+		t.Fatalf("got %d items, want %d", len(got.Items), len(want))
+	}
+	for i, w := range want {
+		item := got.Items[i]
+		var reason api.CategoryProposalBlockReason
+		if item.BlockReason != nil {
+			reason = *item.BlockReason
+		}
+		if item.ArticleId != w.id || item.State != w.state || reason != w.reason {
+			t.Errorf("item %d: got %+v, want %+v", i, item, w)
+		}
+	}
+}

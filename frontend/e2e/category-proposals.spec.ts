@@ -30,10 +30,21 @@ const review = z.object({
   items: z.strictObject({ id: z.string(), title: z.string(), url: z.string() }).array(),
 });
 
-test("編集のロールの AI が記事を読んで保存した候補を反映すると Digest のカテゴリが変わり、見送ると変わらず、AI が取り下げた候補は出ず、開き直すと反映した候補は Done、見送った候補は Skip に出る", async ({
+const lookup = z.object({
+  criteria: z.record(z.string(), z.string()),
+  items: z
+    .object({ articleId: z.string(), title: z.string(), state: z.string(), to: z.string() })
+    .array(),
+  missing: z.string().array(),
+});
+
+test("編集のロールの AI が、管理者のコピーした ID で候補を確かめて直すと画面の候補が変わり、反映すると Digest のカテゴリが変わり、見送ると変わらず、AI が取り下げた候補は出ず、開き直すと反映した候補は Done、見送った候補は Skip に出る", async ({
   browser,
 }) => {
-  const context = await browser.newContext({ storageState: await loggedInState(browser) });
+  const context = await browser.newContext({
+    storageState: await loggedInState(browser),
+    permissions: ["clipboard-read", "clipboard-write"],
+  });
   const page = await context.newPage();
   // 同じ DB を使い回すので、実行ごとに URL と日付を変える。日付はほかの spec が使っていない 1100 年台の帯
   const run = Date.now();
@@ -109,8 +120,6 @@ test("編集のロールの AI が記事を読んで保存した候補を反映�
 
   expect(kept).toStrictEqual({ skipped: [{ articleId, reason: "same-category" }] });
 
-  await aiContext.close();
-
   await page.goto("/");
   await page.waitForLoadState("networkidle");
   const link = page.getByRole("link", { name: "カテゴリの見直し" });
@@ -120,6 +129,42 @@ test("編集のロールの AI が記事を読んで保存した候補を反映�
 
   await expect(rowOf(applied)).toBeVisible();
   await expect(rowOf(withdrawn)).toHaveCount(0);
+
+  await page.getByRole("button", { name: `「${applied}」の ID をコピー` }).click();
+
+  await expect(rowOf(applied).getByText("コピーしました")).toBeVisible();
+
+  const copied = await page.evaluate(async () => await navigator.clipboard.readText());
+  await ai.goto("/ai/articles");
+
+  await expect.poll(async () => await hasTool(ai, "get_category_proposals")).toBe(true);
+
+  const found = lookup.parse(
+    await call(ai, "get_category_proposals", { ids: [copied, articleId] }),
+  );
+
+  expect(found).toMatchObject({
+    items: [{ articleId: copied, title: applied, state: "ready", to: "AI" }],
+    missing: [articleId],
+  });
+
+  await ai.goto("/ai/category-proposals");
+
+  await expect.poll(async () => await hasTool(ai, "save_category_proposals")).toBe(true);
+
+  const fixed = "セキュリティの話が中心のため";
+
+  await expect(
+    call(ai, "save_category_proposals", {
+      items: [{ articleId: copied, category: "セキュリティ", reason: fixed }],
+    }),
+  ).resolves.toStrictEqual({ skipped: [] });
+
+  await aiContext.close();
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+
+  await expect(rowOf(applied).getByText(fixed)).toBeVisible();
 
   await page.getByRole("button", { name: `「${applied}」を反映` }).click();
 
@@ -131,8 +176,8 @@ test("編集のロールの AI が記事を読んで保存した候補を反映�
 
   // 絞り込みでは決めた行が残り、同じページへのリンクで開き直すと移る (specs/036 FR-023)
   await page.getByRole("button", { name: /^変更後のカテゴリで絞り込む/u }).click();
-  await page.getByRole("menuitemcheckbox", { name: /^AI/u }).click();
-  await page.waitForURL((url) => url.searchParams.get("to") === "AI");
+  await page.getByRole("menuitemcheckbox", { name: /^セキュリティ/u }).click();
+  await page.waitForURL((url) => url.searchParams.get("to") === "セキュリティ");
   await page.keyboard.press("Escape");
 
   await expect(rowOf(applied).getByText("Done", { exact: true })).toBeVisible();
@@ -149,11 +194,11 @@ test("編集のロールの AI が記事を読んで保存した候補を反映�
     .filter({ has: page.locator(`time[datetime="${date}"]`) })
     .last();
 
-  await expect(digest.getByRole("heading", { level: 3 })).toHaveText(["開発技術", "AI"]);
+  await expect(digest.getByRole("heading", { level: 3 })).toHaveText(["セキュリティ", "開発技術"]);
   await expect(digest.getByRole("link", { name: /記事 \d+/u })).toHaveText([
+    applied,
     dismissed,
     withdrawn,
-    applied,
   ]);
 
   await page.goto("/admin/articles/categories");

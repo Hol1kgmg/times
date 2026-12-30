@@ -5,6 +5,7 @@
 
 .toast {
   position: absolute;
+  z-index: var(--z-toast);
   bottom: calc(100% + var(--space-1));
   left: 50%;
   transform: translateX(-50%);

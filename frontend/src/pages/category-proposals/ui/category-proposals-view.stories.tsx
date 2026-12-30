@@ -226,6 +226,15 @@ export const Decided: Story = {
   },
 };
 
+export const IdCopied: Story = {
+  args: { states: [] },
+  play: async () => {
+    await userEvent.click(
+      screen.getByRole("button", { name: `「${ready[1].title}」の ID をコピー` }),
+    );
+  },
+};
+
 const failed: FailedCategoryProposal[] = [
   { articleId: ready[1].articleId, reason: "category-changed" },
 ];

@@ -29,12 +29,15 @@ import {
   categoryProposalDecisionLimit,
   categoryProposalState,
 } from "#/shared/api/schemas";
+import { copyText } from "#/shared/lib/copy-text";
 import { formatDateTime, formatEntryDate } from "#/shared/lib/entry-date";
 import { failureMessage } from "#/shared/lib/failure-message";
 import { categoryIcons } from "#/shared/ui/category-icons";
 import { Chevron } from "#/shared/ui/chevron";
+import { CopyToast, useCopyToast } from "#/shared/ui/copy-toast";
 import { banIcon } from "#/shared/ui/icons/ban";
 import { checkIcon } from "#/shared/ui/icons/check";
+import { clipboardIcon } from "#/shared/ui/icons/clipboard";
 import { LineIcon } from "#/shared/ui/icons/line-icon";
 import { RouterLink } from "#/shared/ui/router-link";
 import { toast } from "#/shared/ui/toast";
@@ -325,6 +328,28 @@ const Meta = ({ item, outcome }: { item: CategoryProposal; outcome: Outcome | un
   );
 };
 
+const CopyIdButton = ({ item }: { item: CategoryProposal }) => {
+  const { shown, show } = useCopyToast();
+  const copy = async () => {
+    if (await copyText(item.articleId)) {
+      show();
+    }
+  };
+  return (
+    <CopyToast className={styles.copyWrap} shown={shown}>
+      <Button
+        aria-label={`「${item.title}」の ID をコピー`}
+        className={styles.copy}
+        onPress={() => {
+          void copy();
+        }}
+      >
+        <LineIcon d={shown ? checkIcon : clipboardIcon} size={20} />
+      </Button>
+    </CopyToast>
+  );
+};
+
 const Row = ({
   item,
   outcome,
@@ -361,39 +386,39 @@ const Row = ({
         <p className={styles.reason}>{item.reason}</p>
         <Meta item={item} outcome={outcome} />
       </div>
-      {item.state !== "applied" && (
-        <div className={styles.actions}>
-          {item.state === "ready" && (
-            <Button
-              aria-label={`「${item.title}」を反映`}
-              className={styles.button}
-              isDisabled={sending}
-              onPress={onApply}
-            >
-              反映
-            </Button>
-          )}
-          {item.state === "dismissed" ? (
-            <Button
-              aria-label={`「${item.title}」の見送りを取り消す`}
-              className={styles.button}
-              isDisabled={sending}
-              onPress={onReopen}
-            >
-              見送りを取り消す
-            </Button>
-          ) : (
-            <Button
-              aria-label={`「${item.title}」を見送り`}
-              className={styles.button}
-              isDisabled={sending}
-              onPress={onDismiss}
-            >
-              見送り
-            </Button>
-          )}
-        </div>
-      )}
+      <div className={styles.actions}>
+        <CopyIdButton item={item} />
+        {item.state === "ready" && (
+          <Button
+            aria-label={`「${item.title}」を反映`}
+            className={styles.button}
+            isDisabled={sending}
+            onPress={onApply}
+          >
+            反映
+          </Button>
+        )}
+        {(item.state === "ready" || item.state === "blocked") && (
+          <Button
+            aria-label={`「${item.title}」を見送り`}
+            className={styles.button}
+            isDisabled={sending}
+            onPress={onDismiss}
+          >
+            見送り
+          </Button>
+        )}
+        {item.state === "dismissed" && (
+          <Button
+            aria-label={`「${item.title}」の見送りを取り消す`}
+            className={styles.button}
+            isDisabled={sending}
+            onPress={onReopen}
+          >
+            見送りを取り消す
+          </Button>
+        )}
+      </div>
     </li>
   );
 };

@@ -52,3 +52,11 @@
 - [X] T021 [US1] `frontend/src/pages/ai-category-proposals/` と `/ai/category-proposals` に、編集のロールだけの `save_category_proposals` を足す
 - [X] T022 [US1] `frontend/e2e/category-proposals.spec.ts` の候補の用意を、backend の直接の呼び出しから、AI のログイン → 読む → 保存のツールに替える
 - [X] T023 [P] `adr/frontend/0014`・`docs/agent-mcp.md`・skill `investigate-production` に、ツールを置く理由と手順を足す
+
+## Phase 9: ID を指定した確認と直し (#443)
+
+- [X] T024 [US5] 候補のページの各行に、ID をコピーするボタンと Storybook を足す
+- [X] T025 [US5] `GET /category-proposals/lookup` を足し、`toLookup` のテストと router テストを書く
+- [X] T026 [US5] `/ai/articles` に、編集のロールだけの `get_category_proposals` を足す
+- [X] T027 [US5] `frontend/e2e/category-proposals.spec.ts` に、ID をコピー → 確かめる → 直して保存のつながりを足す
+- [X] T028 [P] `adr/frontend/0014`・`docs/agent-mcp.md`・skill `investigate-production` に、ツールと手順を足す

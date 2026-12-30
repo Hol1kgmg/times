@@ -6,6 +6,7 @@
 |---|---|---|---|
 | `GET /articles/category-review` | `editorAuth` | `after`・`before` (両端を含まず間は 366 日以内)、`cursor` (前の応答の `next`) | 200 `{items: [{id, title, url}], next?}`。50 件ずつ。`next` がなければ終わり |
 | `POST /category-proposals` | `editorAuth` | `{items: [{articleId, category, reason}]}` 1〜100 件。`reason` は 1〜200 字。同じ記事が 2 回以上あれば、最後のものだけを使う | 200 `{skipped: [{articleId, reason}]}`。`skipped` にない記事は保存した。`same-category` の記事に未決の候補があれば取り下げる (行を消す) |
+| `GET /category-proposals/lookup` | `editorAuth` | `id` を 1〜50 件 (`?id=…&id=…`)。候補の ID は記事の ID | 200 `{items: [{articleId, title, url, state, from, to, currentCategory, reason, blockReason?}], missing: [id]}`。指定した順。`blockReason` は `blocked` だけ。候補がない ID と、下書きにしか載っていない記事の ID は `missing` |
 | `GET /category-proposals` | `bearerAuth` | `state` を 1 つ以上 (`?state=ready&state=blocked`) | 200 `{items, counts: {ready, blocked, applied, dismissed}}` |
 | `POST /category-proposals/apply` | `bearerAuth` | `{items: [{articleId, from, category}]}` 1〜100 件。`from` と `category` は画面で見た変更前と変更後のカテゴリ。同じ記事が 2 回以上あれば、最後のものだけを使う | 200 `{entryDates, failed: [{articleId, reason}]}` |
 | `POST /category-proposals/dismiss` | `bearerAuth` | 反映と同じ | 200 `{failed}` |
@@ -29,11 +30,12 @@
 
 `entryDates` は、反映で表示が変わった Digest の日付 (重複なし、古い順)。`purgeDigestCaches` に渡す。
 
-## WebMCP のツール (#437・#438)
+## WebMCP のツール (#437・#438・#443)
 
 編集のロールのときだけ登録する。認可は backend の `editorAuth` が行う。セッションが切れているかロールが違えば、ログインし直すように `isError` で返す。
 
 | ツール | ページ | 入力 | 返り値 |
 |---|---|---|---|
 | `list_articles_to_review` | `/ai/articles` | `after`・`before`・`cursor` (`GET /articles/category-review` と同じ) | `{instructions, criteria, items, next?}`。`instructions` は迷ったときの順番、`criteria` はカテゴリごとの基準 |
+| `get_category_proposals` | `/ai/articles` | `ids` (1〜50 件) | `{instructions, criteria, items, missing}`。`items` と `missing` は `GET /category-proposals/lookup` と同じ |
 | `save_category_proposals` | `/ai/category-proposals` | `items` (`POST /category-proposals` と同じ) | `{skipped}` (同じ) |
