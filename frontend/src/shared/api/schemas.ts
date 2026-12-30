@@ -319,6 +319,7 @@ export const categoryProposalList = z.object({
 
 export const categoryProposalDecision = z.object({
   articleId,
+  from: category,
   category,
 }) satisfies z.ZodType<Schemas["CategoryProposalDecision"]>;
 

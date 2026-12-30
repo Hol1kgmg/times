@@ -462,7 +462,9 @@ export const CategoryProposalsView = ({
       for (let start = 0; start < targets.length; start += categoryProposalDecisionLimit) {
         const batch = targets.slice(start, start + categoryProposalDecisionLimit);
         // oxlint-disable-next-line no-await-in-loop -- 途中で失敗したら残りを送らず、どこまで決まったかを示す
-        const failed = await send(batch.map((t) => ({ articleId: t.articleId, category: t.to })));
+        const failed = await send(
+          batch.map((t) => ({ articleId: t.articleId, from: t.from, category: t.to })),
+        );
         const reasons = new Map(failed.map((f) => [f.articleId, f.reason]));
         mark(batch, (id) => reasons.get(id) ?? done);
         select(

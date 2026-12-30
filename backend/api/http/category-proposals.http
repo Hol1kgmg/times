@@ -35,14 +35,14 @@ POST {{host}}/category-proposals/apply
 Content-Type: application/json
 Authorization: Bearer {{createSession.response.body.token}}
 
-{"items": [{"articleId": "{{proposals.response.body.items[0].articleId}}", "category": "{{proposals.response.body.items[0].to}}"}]}
+{"items": [{"articleId": "{{proposals.response.body.items[0].articleId}}", "from": "{{proposals.response.body.items[0].from}}", "category": "{{proposals.response.body.items[0].to}}"}]}
 
 ### dismissCategoryProposals → 200 DismissedCategoryProposals
 POST {{host}}/category-proposals/dismiss
 Content-Type: application/json
 Authorization: Bearer {{createSession.response.body.token}}
 
-{"items": [{"articleId": "{{proposals.response.body.items[0].articleId}}", "category": "{{proposals.response.body.items[0].to}}"}]}
+{"items": [{"articleId": "{{proposals.response.body.items[0].articleId}}", "from": "{{proposals.response.body.items[0].from}}", "category": "{{proposals.response.body.items[0].to}}"}]}
 
 ### reopenCategoryProposal → 204（見送った候補がなければ 404）
 POST {{host}}/category-proposals/{{proposals.response.body.items[0].articleId}}/reopen

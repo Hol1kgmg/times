@@ -384,7 +384,7 @@ paths:
           $ref: "#/components/responses/Unauthorized"
     post:
       operationId: saveCategoryProposals
-      description: カテゴリの変更候補をまとめて保存する。同じ記事の候補は置き換える。記事は変えない。保存しなかった記事は skipped で返す。編集のロール専用 (specs/036)
+      description: カテゴリの変更候補をまとめて保存する。同じ記事の候補は置き換え、今のカテゴリと同じなら未決の候補を取り下げる。記事は変えない。保存しなかった記事は skipped で返す。編集のロール専用 (specs/036)
       security:
         - editorAuth: []
       requestBody:
@@ -1399,7 +1399,7 @@ components:
           format: uuid
         reason:
           type: string
-          description: not-reviewable は記事がないか見直しの対象外、same-category は今のカテゴリと同じ、dismissed は同じ変更を管理者が見送った
+          description: not-reviewable は記事がないか見直しの対象外、same-category は今のカテゴリと同じ (未決の候補は取り下げた)、dismissed は同じ変更を管理者が見送った
           enum: [not-reviewable, same-category, dismissed]
           x-enum-varnames: [SkipNotReviewable, SkipSameCategory, SkipDismissed]
     CategoryProposalState:
@@ -1517,11 +1517,14 @@ components:
             $ref: "#/components/schemas/CategoryProposalDecision"
     CategoryProposalDecision:
       type: object
-      required: [articleId, category]
+      required: [articleId, from, category]
       properties:
         articleId:
           type: string
           format: uuid
+        from:
+          $ref: "#/components/schemas/Category"
+          description: 画面で見た変更前のカテゴリ。変更後が同じでも、変更前が違えば別の変更なので照合する
         category:
           $ref: "#/components/schemas/Category"
           description: 画面で見た変更後のカテゴリ。AI が置き換えた候補を、見ないまま決めないため

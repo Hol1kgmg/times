@@ -30,7 +30,7 @@ const review = z.object({
   items: z.strictObject({ id: z.string(), title: z.string(), url: z.string() }).array(),
 });
 
-test("編集のロールの AI が記事を読んで保存した候補を反映すると Digest のカテゴリが変わり、見送ると変わらず、開き直すと反映した候補は Done、見送った候補は Skip に出る", async ({
+test("編集のロールの AI が記事を読んで保存した候補を反映すると Digest のカテゴリが変わり、見送ると変わらず、AI が取り下げた候補は出ず、開き直すと反映した候補は Done、見送った候補は Skip に出る", async ({
   browser,
 }) => {
   const context = await browser.newContext({ storageState: await loggedInState(browser) });
@@ -41,6 +41,7 @@ test("編集のロールの AI が記事を読んで保存した候補を反映�
   const date = isoDate(day);
   const applied = `反映する記事 ${run}`;
   const dismissed = `見送る記事 ${run}`;
+  const withdrawn = `取り下げる記事 ${run}`;
   const { dragFirstUnsortedTo, collect } = boardOf(page);
 
   await page.goto("/admin/digests/new");
@@ -48,6 +49,8 @@ test("編集のロールの AI が記事を読んで保存した候補を反映�
   await fillDate(page, date);
   await collect(`https://e2e.example/${run}/applied`, applied);
   await collect(`https://e2e.example/${run}/dismissed`, dismissed);
+  await collect(`https://e2e.example/${run}/withdrawn`, withdrawn);
+  await dragFirstUnsortedTo("開発技術");
   await dragFirstUnsortedTo("開発技術");
   await dragFirstUnsortedTo("開発技術");
   await page.getByRole("button", { name: "登録方法を選ぶ" }).click();
@@ -85,7 +88,9 @@ test("編集のロールの AI が記事を読んで保存した候補を反映�
     }),
   );
 
-  expect(items.map((i) => i.title).toSorted()).toStrictEqual([applied, dismissed].toSorted());
+  expect(items.map((i) => i.title).toSorted()).toStrictEqual(
+    [applied, dismissed, withdrawn].toSorted(),
+  );
 
   await ai.goto("/ai/category-proposals");
 
@@ -97,13 +102,25 @@ test("編集のロールの AI が記事を読んで保存した候補を反映�
 
   expect(saved).toStrictEqual({ skipped: [] });
 
+  const articleId = items.find((i) => i.title === withdrawn)?.id;
+  const kept = await call(ai, "save_category_proposals", {
+    items: [{ articleId, category: "開発技術", reason: "開発の話が中心のため" }],
+  });
+
+  expect(kept).toStrictEqual({ skipped: [{ articleId, reason: "same-category" }] });
+
   await aiContext.close();
 
   await page.goto("/");
   await page.waitForLoadState("networkidle");
-  await page.getByRole("link", { name: "カテゴリの見直し" }).click();
+  const link = page.getByRole("link", { name: "カテゴリの見直し" });
+  await link.click();
   await page.waitForURL((url) => url.pathname === "/admin/articles/categories");
   const rowOf = (title: string) => page.getByRole("listitem").filter({ hasText: title });
+
+  await expect(rowOf(applied)).toBeVisible();
+  await expect(rowOf(withdrawn)).toHaveCount(0);
+
   await page.getByRole("button", { name: `「${applied}」を反映` }).click();
 
   await expect(rowOf(applied).getByText("Done", { exact: true })).toBeVisible();
@@ -111,6 +128,19 @@ test("編集のロールの AI が記事を読んで保存した候補を反映�
   await page.getByRole("button", { name: `「${dismissed}」を見送り` }).click();
 
   await expect(rowOf(dismissed).getByText("Skip", { exact: true })).toBeVisible();
+
+  // 絞り込みでは決めた行が残り、同じページへのリンクで開き直すと移る (specs/036 FR-023)
+  await page.getByRole("button", { name: /^変更後のカテゴリで絞り込む/u }).click();
+  await page.getByRole("menuitemcheckbox", { name: /^AI/u }).click();
+  await page.waitForURL((url) => url.searchParams.get("to") === "AI");
+  await page.keyboard.press("Escape");
+
+  await expect(rowOf(applied).getByText("Done", { exact: true })).toBeVisible();
+
+  await link.click();
+
+  await expect(rowOf(applied)).toHaveCount(0);
+  await expect(rowOf(dismissed)).toHaveCount(0);
 
   // 未ログインのタイムラインは最新 1 か月分だけなので、過去の日付を読める管理者で見る
   await page.goto(`/timeline?date=${date}`);
@@ -120,7 +150,11 @@ test("編集のロールの AI が記事を読んで保存した候補を反映�
     .last();
 
   await expect(digest.getByRole("heading", { level: 3 })).toHaveText(["開発技術", "AI"]);
-  await expect(digest.getByRole("link", { name: /記事 \d+/u })).toHaveText([dismissed, applied]);
+  await expect(digest.getByRole("link", { name: /記事 \d+/u })).toHaveText([
+    dismissed,
+    withdrawn,
+    applied,
+  ]);
 
   await page.goto("/admin/articles/categories");
   await page.waitForLoadState("networkidle");
