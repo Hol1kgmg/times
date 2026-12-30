@@ -1,0 +1,515 @@
+.page {
+  container-type: inline-size;
+  padding: var(--space-4);
+  font-family: var(--font-dynamic);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(100%, 1000px);
+  margin-inline: auto;
+}
+
+.heading {
+  composes: t-date from global;
+  margin: 0;
+}
+
+/* overflow で角を切ると、中の帯が窓の上端に止まらなくなる */
+.list {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
+}
+
+/* 操作を下端に置くとトーストと重なり、続けて押せなくなる */
+.bar {
+  position: sticky;
+  top: var(--header-offset);
+  z-index: var(--z-sticky-bar);
+  border-radius: var(--radius-control) var(--radius-control) 0 0;
+  background-color: var(--color-surface);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-1) var(--space-2);
+}
+
+:is(.filterItem, .pill)[data-state="ready"] {
+  --state: var(--color-state-ready);
+}
+
+:is(.filterItem, .pill)[data-state="blocked"] {
+  --state: var(--color-state-blocked);
+}
+
+:is(.filterItem, .pill)[data-state="applied"] {
+  --state: var(--color-state-applied);
+}
+
+:is(.filterItem, .pill)[data-state="dismissed"] {
+  --state: var(--color-state-dismissed);
+}
+
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-half);
+}
+
+.filterItem {
+  composes: t-body from global;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-half);
+  padding: var(--space-half) var(--space-1);
+  /* 選んだときだけ足すと、隣のボタンがずれる */
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
+  background: none;
+  color: var(--color-text-muted);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.filterItem[data-hovered] {
+  border-color: color-mix(in oklab, var(--state) 50%, var(--color-surface));
+  background-color: color-mix(in oklab, var(--state) 8%, var(--color-surface));
+  color: oklch(from var(--state) var(--state-text-lightness) c h);
+}
+
+.filterItem[data-selected] {
+  border-color: var(--state);
+  background-color: color-mix(in oklab, var(--state) 20%, var(--color-surface));
+  color: oklch(from var(--state) var(--state-text-lightness) c h);
+  font-weight: 600;
+}
+
+/* 選ぶと太字で幅が広がり、隣のボタンがずれるので、太字の幅を普段から取る */
+.filterLabel {
+  display: inline-grid;
+
+  &::after {
+    content: attr(data-text) / "";
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: 600;
+  }
+}
+
+.filterCount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+.menus {
+  display: flex;
+  gap: var(--space-half);
+}
+
+.menuButton {
+  composes: t-body from global;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-half);
+  padding: var(--space-half) var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: none;
+  color: var(--color-text-muted);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.menuButton:is([data-hovered], [data-active], [aria-expanded="true"]) {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.menuButton[data-active] {
+  background-color: var(--color-selected);
+}
+
+/* 選んだ数が出たときに、開いているメニューの基準がずれない */
+.menuCount {
+  display: inline-grid;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+
+  &::after {
+    content: "0" / "";
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+}
+
+/* Popover は body へ出るので、ページの font-dynamic を受け継がない */
+.menu {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-menu);
+  font-family: var(--font-dynamic);
+}
+
+.menuList {
+  padding: var(--space-half);
+  outline: none;
+}
+
+.menuItem {
+  composes: t-body from global;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-card);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.menuItem:is([data-hovered], [data-focus-visible]) {
+  background-color: var(--color-selected);
+  color: var(--color-accent);
+}
+
+.menuItem[data-selected] {
+  color: var(--color-accent);
+
+  & .box {
+    border-color: var(--color-accent);
+  }
+}
+
+.menuItemCount {
+  margin-inline-start: auto;
+  padding-inline-start: var(--space-2);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bulkCount {
+  composes: t-body from global;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.button {
+  composes: t-body button from global;
+  padding: var(--space-half) var(--space-2);
+  white-space: nowrap;
+}
+
+.selection,
+.row {
+  display: grid;
+  grid-template-columns: var(--space-3) minmax(0, 1fr) auto;
+  column-gap: var(--space-2);
+  padding: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.selection {
+  align-items: center;
+  padding-block: var(--space-1);
+  background-color: var(--color-fill-faint);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.change {
+  composes: t-body from global;
+  display: inline-flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-half);
+  color: var(--color-text-muted);
+}
+
+.category[data-to] {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.category {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-half);
+}
+
+.categoryIcon {
+  flex-shrink: 0;
+  color: var(--color-brand);
+}
+
+.arrow {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  /* タイトルの 1 行目の高さに合わせる */
+  min-height: var(--space-4);
+  /* 見た目の位置を変えずに、押せる範囲だけ広げる */
+  margin: calc(var(--space-1) * -1);
+  padding: var(--space-1);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.checkbox:is([data-hovered], [data-selected], [data-indeterminate]) {
+  color: var(--color-accent);
+}
+
+.box {
+  display: grid;
+  place-items: center;
+  width: var(--space-3);
+  height: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.checkbox:is([data-hovered], [data-selected], [data-indeterminate]) .box {
+  border-color: var(--color-accent);
+}
+
+.checkbox[data-disabled] {
+  color: var(--color-text-faint);
+  cursor: not-allowed;
+}
+
+/* RAC の Checkbox は見えない input にフォーカスするので、ほかの部品と同じ既定の枠を見える箱に描く */
+.checkbox[data-focus-visible] .box {
+  outline: auto;
+}
+
+.row[data-selected] {
+  background-color: var(--color-selected);
+}
+
+.row:last-child {
+  border-radius: 0 0 var(--radius-control) var(--radius-control);
+}
+
+/* border だと上の 1 辺しか自分の線がなく、足すと行の高さが変わる */
+.row[data-failed] {
+  outline: 1px solid var(--color-danger);
+  /* 外側に引くと、次の行の下に隠れる */
+  outline-offset: -1px;
+}
+
+.stateIcon {
+  display: block;
+  flex-shrink: 0;
+  color: var(--state);
+}
+
+.body {
+  display: flex;
+  grid-column: 2;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-half);
+  min-width: 0;
+}
+
+.title {
+  composes: t-title from global;
+  color: var(--color-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.title:is([data-hovered], [data-focus-visible]) {
+  color: var(--color-accent);
+}
+
+.reason {
+  composes: t-body from global;
+  margin: 0;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  composes: t-meta from global;
+  width: 100%;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.metaLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.pill {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-half);
+  padding: 0 var(--space-1);
+  border: 1px solid var(--state);
+  border-radius: 9999px;
+  background-color: color-mix(in oklab, var(--state) 20%, var(--color-surface));
+  color: oklch(from var(--state) var(--state-text-lightness) c h);
+  line-height: 20px;
+}
+
+.pill[data-hidden] {
+  visibility: hidden;
+}
+
+/* 反映や見送りで文字が変わっても、右のボタンをずらさない */
+.pillLabel {
+  min-width: 5ch;
+  text-align: center;
+}
+
+.pillIcon {
+  color: var(--state);
+}
+
+.link {
+  color: var(--color-text-muted);
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+.link:is([data-hovered], [data-focus-visible]) {
+  color: var(--color-accent);
+}
+
+.toggle {
+  composes: t-meta from global;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-half);
+  min-width: 0;
+  padding: var(--space-half);
+  border: none;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.toggle:is([data-hovered], [data-focus-visible]) {
+  color: var(--color-accent);
+}
+
+/* 折り返すと、失敗の文に替わったときに行の高さが動く */
+.summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  flex-shrink: 0;
+  transition: transform 0.2s ease-out;
+}
+
+.toggle[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
+
+/* height: auto は transition できないので、RAC が開閉の間だけ実寸にする --disclosure-panel-height で補間する */
+.panel {
+  height: var(--disclosure-panel-height);
+  overflow: hidden;
+  transition: height 0.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron,
+  .panel {
+    transition: none;
+  }
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+  padding-block-start: var(--space-half);
+
+  & p {
+    margin: 0;
+  }
+}
+
+.row[data-failed] .toggle {
+  color: var(--color-danger);
+}
+
+.actions {
+  display: flex;
+  grid-column: 3;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+/* 消すと行の高さが変わり、続けて押すときに隣の記事を押し間違える */
+.row[data-decided] .actions {
+  visibility: hidden;
+}
+
+.row[data-decided] :is(.title, .reason, .meta, .link, .category) {
+  color: var(--color-text-faint);
+}
+
+.empty {
+  composes: t-body from global;
+  margin: 0;
+  padding: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+/* サイドバーの分だけ一覧が窓より狭いので、窓幅では判定できない */
+@container (width < 680px) {
+  .row > .actions {
+    grid-column: 2;
+    margin-block-start: var(--space-1);
+  }
+
+  .total {
+    display: none;
+  }
+
+  .metaLine {
+    flex-wrap: wrap;
+  }
+
+  /* 開閉ボタンの文字の長さで折り返しが変わると、操作の後に行の高さが動く */
+  .change {
+    flex-basis: 100%;
+    order: -1;
+  }
+
+  .toggle {
+    flex: 1;
+  }
+}

@@ -11,6 +11,7 @@ import (
 	"github.com/Hol1kgmg/times/backend/internal/auth"
 	"github.com/Hol1kgmg/times/backend/internal/db"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
@@ -136,11 +137,18 @@ func (s *Server) ListCategoryProposals(ctx context.Context, req api.ListCategory
 	if !ok {
 		return nil, apperr.Unauthorized("no session in context")
 	}
-	decided, err := s.q.CountDecidedProposals(ctx, p.UserID)
+	// 別々の時点で読むと、その間の保存で候補と掲載や件数が食い違う
+	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {
 		return nil, err
 	}
-	pending, err := s.q.ListCategoryProposals(ctx, db.ListCategoryProposalsParams{CreatedBy: p.UserID, Status: proposalStatusPending})
+	defer func() { _ = tx.Rollback(ctx) }()
+	q := s.q.WithTx(tx)
+	decided, err := q.CountDecidedProposals(ctx, p.UserID)
+	if err != nil {
+		return nil, err
+	}
+	pending, err := q.ListCategoryProposals(ctx, db.ListCategoryProposalsParams{CreatedBy: p.UserID, Status: proposalStatusPending})
 	if err != nil {
 		return nil, err
 	}
@@ -161,7 +169,7 @@ func (s *Server) ListCategoryProposals(ctx context.Context, req api.ListCategory
 	out.Counts.Ready, out.Counts.Blocked = len(ready), len(blocked)
 	out.Counts.Applied, out.Counts.Dismissed = int(decided.Applied), int(decided.Dismissed)
 	if slices.Contains(req.Params.State, api.ProposalReady) {
-		if err := s.addPlacements(ctx, ready); err != nil {
+		if err := addPlacements(ctx, q, ready); err != nil {
 			return nil, err
 		}
 		out.Items = append(out.Items, ready...)
@@ -173,7 +181,7 @@ func (s *Server) ListCategoryProposals(ctx context.Context, req api.ListCategory
 		if !slices.Contains(req.Params.State, state) {
 			continue
 		}
-		rows, err := s.q.ListCategoryProposals(ctx, db.ListCategoryProposalsParams{
+		rows, err := q.ListCategoryProposals(ctx, db.ListCategoryProposalsParams{
 			CreatedBy: p.UserID, Status: string(state), Lim: pgtype.Int4{Int32: decidedProposalsLimit, Valid: true},
 		})
 		if err != nil {
@@ -205,12 +213,12 @@ func toProposalBlock(reason api.CategoryProposalBlockReason, r db.ListCategoryPr
 	return block
 }
 
-func (s *Server) addPlacements(ctx context.Context, items []api.CategoryProposal) error {
+func addPlacements(ctx context.Context, q *db.Queries, items []api.CategoryProposal) error {
 	ids := make([]uuid.UUID, len(items))
 	for i, item := range items {
 		ids[i] = item.ArticleId
 	}
-	rows, err := s.q.ListCategoryPlacements(ctx, ids)
+	rows, err := q.ListCategoryPlacements(ctx, ids)
 	if err != nil {
 		return err
 	}
@@ -223,6 +231,10 @@ func (s *Server) addPlacements(ctx context.Context, items []api.CategoryProposal
 	}
 	for i := range items {
 		ps := placements[items[i].ArticleId]
+		if ps == nil {
+			// nil は JSON で null になり、必須の配列として読む frontend が一覧ごと失敗する
+			ps = []api.CategoryProposalPlacement{}
+		}
 		items[i].Placements = &ps
 	}
 	return nil

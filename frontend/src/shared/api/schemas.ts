@@ -266,6 +266,81 @@ export const problem = z.object({
   hideable: z.object({ url: z.string(), title: z.string(), category }).array().optional(),
 }) satisfies z.ZodType<Schemas["Problem"]>;
 
+export const categoryProposalState = z.enum([
+  "ready",
+  "blocked",
+  "applied",
+  "dismissed",
+]) satisfies z.ZodType<Schemas["CategoryProposalState"]>;
+
+const proposalBase = z.object({
+  articleId,
+  title: z.string(),
+  url: z.url(),
+  from: category,
+  to: category,
+  currentCategory: category,
+  reason: z.string(),
+  agentName: z.string(),
+  proposedAt: z.iso.datetime({ offset: true }),
+});
+
+export const categoryProposal = z.discriminatedUnion("state", [
+  proposalBase.extend({
+    state: z.literal("ready"),
+    placements: z.object({ entryDate: z.iso.date(), repost: z.boolean() }).array(),
+    followers: z.string().array(),
+  }),
+  proposalBase.extend({
+    state: z.literal("blocked"),
+    blocked: z.discriminatedUnion("reason", [
+      z.object({
+        reason: z.literal("follows-parent"),
+        parent: z.object({ title: z.string(), entryDate: z.iso.date() }),
+      }),
+      z.object({ reason: z.literal("category-changed") }),
+    ]),
+  }),
+  proposalBase.extend({
+    state: z.enum(["applied", "dismissed"]),
+    decidedAt: z.iso.datetime({ offset: true }),
+  }),
+]) satisfies z.ZodType<Schemas["CategoryProposal"]>;
+
+export const categoryProposalList = z.object({
+  items: categoryProposal.array(),
+  counts: z.record(categoryProposalState, z.number()),
+}) satisfies z.ZodType<Schemas["CategoryProposalList"]>;
+
+export const categoryProposalDecision = z.object({
+  articleId,
+  category,
+}) satisfies z.ZodType<Schemas["CategoryProposalDecision"]>;
+
+export const failedCategoryProposal = z.object({
+  articleId,
+  reason: z.enum(["proposal-changed", "follows-parent", "category-changed", "unexpected"]),
+}) satisfies z.ZodType<Schemas["FailedCategoryProposal"]>;
+
+// openapi.yaml の CategoryProposalDecisions の maxItems
+export const categoryProposalDecisionLimit = 100;
+
+export const categoryProposalDecisions = categoryProposalDecision
+  .array()
+  .min(1)
+  .max(categoryProposalDecisionLimit) satisfies z.ZodType<
+  Schemas["CategoryProposalDecisions"]["items"]
+>;
+
+export const appliedCategoryProposals = z.object({
+  entryDates: z.iso.date().array(),
+  failed: failedCategoryProposal.array(),
+}) satisfies z.ZodType<Schemas["AppliedCategoryProposals"]>;
+
+export const dismissedCategoryProposals = z.object({
+  failed: failedCategoryProposal.array(),
+}) satisfies z.ZodType<Schemas["DismissedCategoryProposals"]>;
+
 export type DigestId = z.infer<typeof digestId>;
 export type ArticleId = z.infer<typeof articleId>;
 export type Category = z.infer<typeof category>;
@@ -289,4 +364,9 @@ export type AiRole = z.infer<typeof aiRole>;
 export type AiSessionHours = z.infer<typeof aiSessionHours>;
 export type AiAgent = z.infer<typeof aiAgent>;
 export type AiSession = z.infer<typeof aiSession>;
+export type CategoryProposalState = z.infer<typeof categoryProposalState>;
+export type CategoryProposal = z.infer<typeof categoryProposal>;
+export type CategoryProposalList = z.infer<typeof categoryProposalList>;
+export type CategoryProposalDecision = z.infer<typeof categoryProposalDecision>;
+export type FailedCategoryProposal = z.infer<typeof failedCategoryProposal>;
 export type Problem = z.infer<typeof problem>;

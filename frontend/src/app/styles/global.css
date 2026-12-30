@@ -39,6 +39,13 @@
   --color-status: var(--color-accent);
   /* エラー文にも使うので白地で 4.5:1 を満たす (4.98:1) */
   --color-danger: #d32f2f;
+  /* 状態を取り違えないよう、オレンジとも失敗の赤とも離れた色にする */
+  --color-state-ready: #22c55e;
+  --color-state-blocked: #facc15;
+  --color-state-applied: #a855f7;
+  --color-state-dismissed: var(--color-text-muted);
+  /* 鮮やかな色のままでは薄い地の上で 4.5:1 を切るので、文字だけ明るさを替える */
+  --state-text-lightness: 0.45;
   --color-sidebar-bg: var(--color-bg);
   --color-selected: var(--color-brand-faint);
   --color-sidebar-active: var(--color-selected);
@@ -124,6 +131,10 @@
     --color-brand-faint: var(--color-bg);
     /* --color-surface の上で 4.5:1 を満たす (5.47:1) */
     --color-danger: #ff7b72;
+    --color-state-ready: #4ade80;
+    --color-state-blocked: #fde047;
+    --color-state-applied: #c084fc;
+    --state-text-lightness: 0.86;
     --color-sidebar-bg: var(--color-fill-faint);
     /* ダークの --color-brand-faint はサイドバーやカードの地より暗く、選択中が沈んで見える */
     --color-selected: var(--color-fill-subtle);

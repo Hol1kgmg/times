@@ -45,12 +45,12 @@ dependencies:
     .agents/rules/official-docs.md: sha256:7dcf0365ac134858bd6d7697fa403a51e9d686ee54541f36370befd0340884e5
     .agents/rules/quality.md: sha256:6e83b8d2160c73769eb3f9abf846d4b31b1457df2853f83d8397d778a61338fe
     .agents/rules/typescript-app.md: sha256:13c0a3141995e5b04b033bb0962972fb4be44aa984a418824a02bae1c154b064
-    .agents/skills/frontend-ui-design/SKILL.md: sha256:aa8e4ad1300927ab5fa988c6d904df56442cafe2813cbc2a6d007556122e6a1e
+    .agents/skills/frontend-ui-design/SKILL.md: sha256:b444257439bfa49cb3192588a89fc90886c3d6fe4a50d7bd247f0b01004e5c56
     .agents/skills/frontend-ui-design/references/digest-editor.md: sha256:225cbbd217832bdbe3389354b9b9dbae5ee7e923fcea2bf5f9e57deee3d56bb3
     .agents/skills/frontend-ui-design/references/digest-post.md: sha256:f7b6758b4d901ed6a2535d25194553d192551135e1f851aa319a9b25a4da4de1
     .agents/skills/frontend-ui-design/references/home.md: sha256:26657a18a54419d88527b951c3b2fb307369f54ea46f192b340e369f6855a3c9
     .agents/skills/frontend-ui-design/references/not-found.md: sha256:919f2d34dffdd6287d09ca1190fbb11a35fcfcf6ab393a869959aa37a00cdd32
-    .agents/skills/frontend-ui-design/references/shell.md: sha256:6294f2a8aeb5700c2ae3a429530d4039f0559d65606c3f432b97209180b7da6a
+    .agents/skills/frontend-ui-design/references/shell.md: sha256:f6ac720fcea0795c9f2f96cd46651efce7f2873479282752fc8250cef4d5cfab
     .agents/skills/investigate-production/SKILL.md: sha256:f3bb206eb08cee2785d3436bd952fb81c6b4803f35e28fd423f7b51ea160fa09
     .agents/skills/speckit-analyze/SKILL.md: sha256:72a6e6ff794e3099debe70e492433b94e6c8da57e49e03e8711b506ecfc3e608
     .agents/skills/speckit-checklist/SKILL.md: sha256:34c8c681f5472f2790d65ac29ca01e23f4f32ab6f06c9dca1b38fc89e2cfba86
@@ -64,7 +64,7 @@ dependencies:
     .agents/skills/speckit-taskstoissues/SKILL.md: sha256:76a6ec1fcc2d4f2f4ae4d1a70e59eca034fd9a3f97c5454094b023ed3da65151
   source: local
   local_path: ./packages/project
-  content_hash: sha256:c4e5b6bd2a4c38b04e54f5faf980c875e2f9b43eda73af1609806f434b00e943
+  content_hash: sha256:5c2620e6e27758f2dbe668484525b81508cddbd7c3dffcc1cc90994fe9618f31
 - repo_url: _local/template
   name: template
   version: 0.0.0
@@ -1866,7 +1866,7 @@ deployments:
   owners:
   - ./packages/project
   active_owner: ./packages/project
-  content_hash: sha256:aa8e4ad1300927ab5fa988c6d904df56442cafe2813cbc2a6d007556122e6a1e
+  content_hash: sha256:b444257439bfa49cb3192588a89fc90886c3d6fe4a50d7bd247f0b01004e5c56
 - kind: project-relative
   target: agent-skills
   value: .agents/skills/frontend-ui-design/references/digest-editor.md
@@ -1911,7 +1911,7 @@ deployments:
   owners:
   - ./packages/project
   active_owner: ./packages/project
-  content_hash: sha256:6294f2a8aeb5700c2ae3a429530d4039f0559d65606c3f432b97209180b7da6a
+  content_hash: sha256:f6ac720fcea0795c9f2f96cd46651efce7f2873479282752fc8250cef4d5cfab
 - kind: project-relative
   target: agent-skills
   value: .agents/skills/gcloud

@@ -46,6 +46,10 @@ const AdminTabs = ({ admin, onNavigate }: Props & { admin: AdminViewer }) => (
     {adminChannels(admin.user).map((channel) => (
       <ChannelLink key={channel.to} channel={channel} onNavigate={onNavigate} />
     ))}
+    {/* WebMCP の移動先の説明が字数の上限に届いているので、adminChannels に入れない (adr/frontend/0014) */}
+    <RouterLink className={styles.link} to="/admin/articles/categories" onClick={onNavigate}>
+      <span className={styles.hash}>#</span>カテゴリの見直し
+    </RouterLink>
     {/* トークンを発行する画面を AI に案内しないよう、WebMCP の移動先にもなる adminChannels に入れない */}
     <RouterLink className={styles.link} to="/admin/ai-agents" onClick={onNavigate}>
       <span className={styles.hash}>#</span>AI のログイン
