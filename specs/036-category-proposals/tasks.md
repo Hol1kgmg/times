@@ -4,7 +4,7 @@
 
 **Tests**: 含める (constitution V)。件数は plan.md の「テスト」のとおり
 
-**範囲**: issue #421 (backend とロールの選択肢)。AI のツールは #422、管理ページは #423 で、それぞれタスクを足す
+**範囲**: issue #421 (backend とロールの選択肢)。AI のツールは #422、管理ページは #423 (Phase 6)
 
 ## Phase 1: Foundational
 
@@ -33,3 +33,11 @@
 - [X] T011 [P] `backend/api/http/category-proposals.http`、`docs/tech-stack.md`、`adr/backend/0009-log-in-agents-with-one-time-tokens-in-one-row.md` のロールの一覧を直し、`just db-doc` で `docs/schema` を作り直す
 - [X] T012 quality.md の完了の判定 (`just lint`・`just test`・`just fe-typecheck`・関係する e2e) を通す
 - [X] T013 quickstart.md の全項目を e2e 用の DB で確かめる
+
+## Phase 6: 管理ページ (#423)
+
+- [X] T014 [US2] `frontend/src/shared/api/schemas.ts` に候補のスキーマを、`frontend/src/pages/category-proposals/ui/` に画面と Storybook を書く
+- [X] T015 [US2] `frontend/src/pages/category-proposals/api/category-proposals.ts` に一覧・反映・見送り・見送りを戻すサーバー関数を書く
+- [X] T016 [US2] `frontend/src/pages/category-proposals/model/search.ts` に URL の絞り込みの読み方とそのテストを書く
+- [X] T017 [US2] `/admin/articles/categories` の route とサイドバーのタブを足す
+- [X] T018 [US2] `frontend/e2e/category-proposals.spec.ts` に、反映と見送りが公開画面と開き直した一覧に出る e2e を 1 本書く
