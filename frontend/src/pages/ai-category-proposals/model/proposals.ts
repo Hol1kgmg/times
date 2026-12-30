@@ -7,7 +7,9 @@ type Schemas = components["schemas"];
 export const newCategoryProposals = z.object({
   items: z
     .object({
-      articleId: articleId.describe("list_articles_to_review が返した記事の id"),
+      articleId: articleId.describe(
+        "list_articles_to_review が返した記事の id か、管理者から渡された候補の ID",
+      ),
       category: category.describe("変更後のカテゴリ"),
       reason: z
         .string()
