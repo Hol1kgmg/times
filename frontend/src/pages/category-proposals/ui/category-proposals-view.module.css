@@ -270,10 +270,13 @@
   color: var(--color-text-muted);
 }
 
+.check {
+  align-self: center;
+}
+
 .checkbox {
   display: flex;
   align-items: center;
-  /* 中身の高さを、タイトルの 1 行目の高さに合わせる */
   min-height: calc(var(--space-4) + var(--space-1) * 2);
   /* 見た目の位置を変えずに、押せる範囲だけ広げる */
   margin: calc(var(--space-1) * -1);
@@ -603,8 +606,9 @@
     min-height: calc(var(--space-4) + var(--space-1) * 2);
   }
 
+  /* 入らない幅では「選択中」と件数の間だけで折り返し、ボタンに重ねない */
   .bulkCount {
-    white-space: nowrap;
+    word-break: keep-all;
   }
 
   .total {
@@ -613,6 +617,11 @@
 
   .row {
     position: relative;
+  }
+
+  /* ボタンが本文の下の段に落ちるので、2 段分の中央に置く */
+  .row > .check {
+    grid-row: 1 / span 2;
   }
 
   .body,
@@ -664,5 +673,17 @@
 @container (width < 340px) {
   .filterItem {
     flex-basis: 40%;
+  }
+}
+
+/* 折り返しが始まる幅より先に詰めないと、詰めた分で 1 行に戻り、狭めるとまた折り返す */
+@container (width < 280px) {
+  .selection,
+  .selection > .actions {
+    column-gap: var(--space-half);
+  }
+
+  .selection .button {
+    padding-inline: var(--space-1);
   }
 }

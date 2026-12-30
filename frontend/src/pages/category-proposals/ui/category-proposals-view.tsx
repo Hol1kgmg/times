@@ -124,7 +124,7 @@ const Check = ({
   isDisabled?: boolean;
   onChange: (selected: boolean) => void;
 }) => (
-  <CheckboxField {...props} aria-label={label}>
+  <CheckboxField {...props} aria-label={label} className={styles.check}>
     <CheckboxButton className={styles.checkbox}>
       <span aria-hidden className={styles.box}>
         {(props.isSelected || props.isIndeterminate === true) && (
@@ -654,7 +654,8 @@ export const CategoryProposalsView = ({
                 }}
               />
               <span className={styles.bulkCount}>
-                <span className={styles.total}>{visible.length} 件・</span>選択中 {chosen.length} 件
+                <span className={styles.total}>{visible.length} 件・</span>選択中 {chosen.length}
+                &nbsp;件
               </span>
               <ActionGroup aria-label="選んだ候補の操作" className={styles.actions}>
                 <Button
