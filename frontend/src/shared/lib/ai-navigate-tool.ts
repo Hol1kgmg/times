@@ -1,8 +1,9 @@
 import { useRouteContext, useRouter } from "@tanstack/react-router";
-import type { RegisteredRouter } from "@tanstack/react-router";
+import type { AnyRouter, RegisteredRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { z } from "zod";
 import type { AiRole } from "#/shared/api";
+import type { Viewer } from "#/shared/auth";
 import { defineTool, registerTool } from "./webmcp";
 
 type RoutePath = RegisteredRouter["routeTree"]["types"]["fileRouteTypes"]["to"];
@@ -37,8 +38,13 @@ export const describeAiPages = (pages: readonly AiPage[]) =>
   pages.map(({ path, use }) => `${path}: ${use}`).join("\n");
 
 // await の後の execute は描画時の role を閉じ込めているので、最新は router から読む
-export const currentAiRole = (router: RegisteredRouter) =>
-  router.state.matches.find((m) => m.routeId === "__root__")?.context.viewer.aiSession?.role;
+export const currentViewer = (router: AnyRouter) => {
+  // root の beforeLoad が失敗すると、型に反して context に viewer が入らない
+  const context: { viewer?: Viewer } | undefined = router.state.matches.find(
+    (m) => m.routeId === "__root__",
+  )?.context;
+  return context?.viewer;
+};
 
 export const useAiNavigateTool = () => {
   const role = useRouteContext({
@@ -61,9 +67,13 @@ export const useAiNavigateTool = () => {
         }),
         execute: async ({ to }) => {
           await router.navigate({ to });
-          if (!aiDestinations(currentAiRole(router)).some((p) => p.path === to)) {
+          const viewer = currentViewer(router);
+          if (
+            viewer === undefined ||
+            !aiDestinations(viewer.aiSession?.role).some((p) => p.path === to)
+          ) {
             return {
-              error: `${to} に移りましたが、ログイン状態を確かめられないので使えません。navigate で ${loginPage.path} に移り、get_ai_session で確かめてください`,
+              error: `${to} に移りましたが、ログイン状態を確かめられないので使えません。navigate で ${loginPage.path} に移り、get_ai_session で確かめてください。ツールがなければ ${loginPage.path} を開き直してください`,
             };
           }
           return `${to} に移りました`;

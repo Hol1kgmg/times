@@ -1,6 +1,7 @@
+import { createMemoryHistory, createRootRoute, createRouter } from "@tanstack/react-router";
 import { describe, expect, it } from "vitest";
 import { aiRole } from "#/shared/api/schemas";
-import { aiDestinations, describeAiPages } from "./ai-navigate-tool";
+import { aiDestinations, currentViewer, describeAiPages } from "./ai-navigate-tool";
 
 describe(aiDestinations, () => {
   it.each([
@@ -20,5 +21,26 @@ describe(describeAiPages, () => {
     const lengths = aiRole.options.map((r) => describeAiPages(aiDestinations(r)).length);
 
     expect(Math.max(...lengths)).toBeLessThanOrEqual(150);
+  });
+});
+
+describe(currentViewer, () => {
+  it.each([
+    { name: "logged out", beforeLoad: () => ({ viewer: {} }), viewer: {} },
+    {
+      name: "a failed check",
+      beforeLoad: () => {
+        throw new Error("offline");
+      },
+      viewer: undefined,
+    },
+  ])("tells $name apart", async ({ beforeLoad, viewer }) => {
+    const router = createRouter({
+      routeTree: createRootRoute({ beforeLoad }),
+      history: createMemoryHistory(),
+    });
+    await router.load();
+
+    expect(currentViewer(router)).toStrictEqual(viewer);
   });
 });

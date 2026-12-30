@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { z } from "zod";
 import type { AiSession } from "#/shared/api";
 import { newAiSession } from "#/shared/api/schemas";
-import { aiPages, currentAiRole } from "#/shared/lib/ai-navigate-tool";
+import { aiPages, currentViewer } from "#/shared/lib/ai-navigate-tool";
 import { defineTool, registerTool } from "#/shared/lib/webmcp";
 import { getAiSession, loginAsAi, logoutAi } from "../api/ai-session";
 
@@ -24,7 +24,8 @@ export const useSessionTools = () => {
     // navigate の行き先は root の viewer で決まり、root は照合の失敗を未ログインとして扱うので、食い違いをここで確かめる
     const syncDestinations = async (session?: AiSession) => {
       await router.invalidate();
-      return currentAiRole(router) === session?.role;
+      const viewer = currentViewer(router);
+      return viewer !== undefined && viewer.aiSession?.role === session?.role;
     };
     void registerTool(
       defineTool({
@@ -40,7 +41,7 @@ export const useSessionTools = () => {
           if (!(await syncDestinations(session))) {
             return {
               error:
-                "ログインはできましたが、navigate の行き先を更新できませんでした。トークンは使い終わっているので、get_ai_session を呼んでください",
+                "ログインはできましたが、navigate の行き先を更新できませんでした。トークンは使い終わっているので、get_ai_session を呼んでください。ツールがなければ /ai/login を開き直してください",
             };
           }
           return describeSession(session);
@@ -60,7 +61,7 @@ export const useSessionTools = () => {
           if (!(await syncDestinations(session))) {
             return {
               error:
-                "ログイン状態を確かめられませんでした。get_ai_session をもう一度呼んでください",
+                "ログイン状態を確かめられませんでした。get_ai_session をもう一度呼んでください。ツールがなければ /ai/login を開き直してください",
             };
           }
           return session === undefined ? "ログインしていません" : describeSession(session);
