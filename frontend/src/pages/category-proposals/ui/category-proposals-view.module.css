@@ -470,9 +470,24 @@
   gap: var(--space-1);
 }
 
+.row > .actions {
+  align-items: center;
+  align-self: start;
+}
+
 /* 消すと行の高さが変わり、続けて押すときに隣の記事を押し間違える */
 .row[data-decided] .actions {
   visibility: hidden;
+}
+
+/* 決めた候補も、ID を AI に渡して直しを頼める */
+.row[data-decided] .copyWrap {
+  visibility: visible;
+}
+
+.copy {
+  composes: icon-button from global;
+  padding: var(--space-half);
 }
 
 .row[data-decided] :is(.title, .reason, .meta, .link, .category) {
