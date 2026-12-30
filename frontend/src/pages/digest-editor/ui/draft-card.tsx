@@ -25,7 +25,7 @@ import { useLinkPreview } from "#/shared/ui/use-link-preview";
 import { canUnlink, isFetchingTitle, isGhost, listedHome } from "../model/board";
 import type { BoxId, Draft, Link, LinkEdit, Rejected } from "../model/board";
 import { rethrowSessionExpired } from "../model/rethrow-session-expired";
-import { failureMessage } from "./failure-message";
+import { failureMessage } from "#/shared/lib/failure-message";
 import { LinkMeta, MISSING_PAGE } from "./link-meta";
 import styles from "./draft-card.module.css";
 
