@@ -317,6 +317,23 @@ export const categoryProposalList = z.object({
   counts: z.record(categoryProposalState, z.number()),
 }) satisfies z.ZodType<Schemas["CategoryProposalList"]>;
 
+export const categoryProposalLookup = z.object({
+  items: z
+    .object({
+      articleId,
+      title: z.string(),
+      url: z.url(),
+      state: categoryProposalState,
+      from: category,
+      to: category,
+      currentCategory: category,
+      reason: z.string(),
+      blockReason: z.enum(["follows-parent", "category-changed"]).optional(),
+    })
+    .array(),
+  missing: articleId.array(),
+}) satisfies z.ZodType<Schemas["CategoryProposalLookup"]>;
+
 export const categoryProposalDecision = z.object({
   articleId,
   from: category,

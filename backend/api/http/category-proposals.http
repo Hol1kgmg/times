@@ -25,6 +25,10 @@ Authorization: Bearer {{editorSession.response.body.token}}
 
 {"items": [{"articleId": "{{review.response.body.items[0].id}}", "category": "チーム・キャリア", "reason": "開発の進め方が中心のため"}]}
 
+### lookupCategoryProposals → 200 CategoryProposalLookup（管理者の token では 401）
+GET {{host}}/category-proposals/lookup?id={{review.response.body.items[0].id}}
+Authorization: Bearer {{editorSession.response.body.token}}
+
 ### listCategoryProposals → 200 CategoryProposalList（編集のロールの token では 401）
 # @name proposals
 GET {{host}}/category-proposals?state=ready&state=blocked

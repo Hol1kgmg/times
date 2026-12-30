@@ -412,6 +412,7 @@ func TestCategoryProposalRoutes(t *testing.T) {
 	for _, tt := range []struct{ allowed, method, path, invalid string }{
 		{"editor", "GET", "/articles/category-review?after=2026-01-10&before=2026-01-10", ""},
 		{"editor", "POST", "/category-proposals", `{"items":[{"articleId":"` + id + `","category":"AI","reason":"` + strings.Repeat("あ", 201) + `"}]}`},
+		{"editor", "GET", "/category-proposals/lookup?id=not-a-uuid", ""},
 		{"admin", "GET", "/category-proposals?state=pending", ""},
 		{"admin", "POST", "/category-proposals/apply", `{"items":[{"articleId":"` + id + `","category":"AI"}]}`},
 		{"admin", "POST", "/category-proposals/dismiss", `{"items":[]}`},

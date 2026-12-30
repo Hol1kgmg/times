@@ -200,6 +200,41 @@ func (s *Server) ListCategoryProposals(ctx context.Context, req api.ListCategory
 	return out, nil
 }
 
+func (s *Server) LookupCategoryProposals(ctx context.Context, req api.LookupCategoryProposalsRequestObject) (api.LookupCategoryProposalsResponseObject, error) {
+	rows, err := s.q.LookupCategoryProposals(ctx, db.LookupCategoryProposalsParams{Ids: req.Params.Id, AdminLogin: s.adminLogin})
+	if err != nil {
+		return nil, err
+	}
+	return api.LookupCategoryProposals200JSONResponse(toLookup(req.Params.Id, rows)), nil
+}
+
+func toLookup(ids []uuid.UUID, rows []db.LookupCategoryProposalsRow) api.CategoryProposalLookup {
+	out := api.CategoryProposalLookup{Items: []api.LookedUpCategoryProposal{}, Missing: []uuid.UUID{}}
+	for i, id := range ids {
+		if slices.Contains(ids[:i], id) {
+			continue
+		}
+		at := slices.IndexFunc(rows, func(r db.LookupCategoryProposalsRow) bool { return r.ArticleID == id })
+		if at < 0 {
+			out.Missing = append(out.Missing, id)
+			continue
+		}
+		r := rows[at]
+		item := api.LookedUpCategoryProposal{
+			ArticleId: id, Title: r.Title, Url: r.Url, State: api.CategoryProposalState(r.Status), Reason: r.Reason,
+			From: api.Category(r.FromCategory), To: api.Category(r.ToCategory), CurrentCategory: api.Category(r.CurrentCategory),
+		}
+		if r.Status == proposalStatusPending {
+			item.State = api.ProposalReady
+			if reason := blockReason(r.FollowsParent, r.FromCategory, r.CurrentCategory); reason != "" {
+				item.State, item.BlockReason = api.ProposalBlocked, &reason
+			}
+		}
+		out.Items = append(out.Items, item)
+	}
+	return out
+}
+
 func toCategoryProposal(r db.ListCategoryProposalsRow, state api.CategoryProposalState) api.CategoryProposal {
 	return api.CategoryProposal{
 		ArticleId: r.ArticleID, Title: r.Title, Url: r.Url, State: state,

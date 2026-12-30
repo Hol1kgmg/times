@@ -309,6 +309,64 @@ func (q *Queries) ListReviewableArticles(ctx context.Context, arg ListReviewable
 	return items, nil
 }
 
+const lookupCategoryProposals = `-- name: LookupCategoryProposals :many
+SELECT p.article_id, p.status, p.from_category, p.to_category, p.reason, a.title, a.url, a.category AS current_category,
+  EXISTS (SELECT 1 FROM category_followers f WHERE f.article_id = a.id) AS follows_parent
+FROM category_proposals p JOIN articles a ON a.id = p.article_id
+WHERE p.article_id = ANY($1::uuid[])
+  AND a.created_by IN (SELECT id FROM users WHERE lower(login) = lower($2))
+  AND EXISTS (SELECT 1 FROM digest_articles da JOIN digests d ON d.id = da.digest_id
+    WHERE da.article_id = a.id AND d.status <> 'draft')
+`
+
+type LookupCategoryProposalsParams struct {
+	Ids        []uuid.UUID
+	AdminLogin string
+}
+
+type LookupCategoryProposalsRow struct {
+	ArticleID       uuid.UUID
+	Status          string
+	FromCategory    string
+	ToCategory      string
+	Reason          string
+	Title           string
+	Url             string
+	CurrentCategory string
+	FollowsParent   bool
+}
+
+// 候補が出た後に下書きだけになった記事は、編集中なので AI に読ませない (specs/036 FR-005)
+func (q *Queries) LookupCategoryProposals(ctx context.Context, arg LookupCategoryProposalsParams) ([]LookupCategoryProposalsRow, error) {
+	rows, err := q.db.Query(ctx, lookupCategoryProposals, arg.Ids, arg.AdminLogin)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LookupCategoryProposalsRow
+	for rows.Next() {
+		var i LookupCategoryProposalsRow
+		if err := rows.Scan(
+			&i.ArticleID,
+			&i.Status,
+			&i.FromCategory,
+			&i.ToCategory,
+			&i.Reason,
+			&i.Title,
+			&i.Url,
+			&i.CurrentCategory,
+			&i.FollowsParent,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const reopenCategoryProposal = `-- name: ReopenCategoryProposal :execrows
 UPDATE category_proposals p SET status = 'pending', decided_at = NULL
 FROM articles a

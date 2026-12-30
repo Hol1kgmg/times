@@ -48,6 +48,16 @@ WHERE a.created_by = sqlc.arg(created_by) AND p.status = sqlc.arg(status)
 ORDER BY coalesce(p.decided_at, p.proposed_at) DESC, p.article_id
 LIMIT sqlc.narg(lim)::int;
 
+-- name: LookupCategoryProposals :many
+-- 候補が出た後に下書きだけになった記事は、編集中なので AI に読ませない (specs/036 FR-005)
+SELECT p.article_id, p.status, p.from_category, p.to_category, p.reason, a.title, a.url, a.category AS current_category,
+  EXISTS (SELECT 1 FROM category_followers f WHERE f.article_id = a.id) AS follows_parent
+FROM category_proposals p JOIN articles a ON a.id = p.article_id
+WHERE p.article_id = ANY(sqlc.arg(ids)::uuid[])
+  AND a.created_by IN (SELECT id FROM users WHERE lower(login) = lower(sqlc.arg(admin_login)))
+  AND EXISTS (SELECT 1 FROM digest_articles da JOIN digests d ON d.id = da.digest_id
+    WHERE da.article_id = a.id AND d.status <> 'draft');
+
 -- name: CountDecidedProposals :one
 SELECT count(*) FILTER (WHERE p.status = 'applied') AS applied, count(*) FILTER (WHERE p.status = 'dismissed') AS dismissed
 FROM category_proposals p JOIN articles a ON a.id = p.article_id
