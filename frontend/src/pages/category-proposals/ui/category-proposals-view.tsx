@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
   Button,
@@ -15,6 +15,7 @@ import {
   ToggleButton,
   ToggleButtonGroup,
 } from "react-aria-components";
+import { flushSync } from "react-dom";
 import type {
   ArticleId,
   Category,
@@ -123,7 +124,7 @@ const Check = ({
   isDisabled?: boolean;
   onChange: (selected: boolean) => void;
 }) => (
-  <CheckboxField {...props} aria-label={label}>
+  <CheckboxField {...props} aria-label={label} className={styles.check}>
     <CheckboxButton className={styles.checkbox}>
       <span aria-hidden className={styles.box}>
         {(props.isSelected || props.isIndeterminate === true) && (
@@ -328,6 +329,73 @@ const Meta = ({ item, outcome }: { item: CategoryProposal; outcome: Outcome | un
   );
 };
 
+const Reason = ({ text }: { text: string }) => {
+  const [clipped, setClipped] = useState(false);
+  const [open, setOpen] = useState(false);
+  // 閉じる動きが終わるまで折り返しを残さないと、先に 1 行へ戻って下の行が消える
+  const [wrapped, setWrapped] = useState(false);
+  const textRef = useRef<HTMLSpanElement>(null);
+  const observeClip = useCallback(
+    (el: HTMLSpanElement) => {
+      textRef.current = el;
+      const observer = new ResizeObserver(() => {
+        // 開くと折り返して収まるので、測ると閉じるボタンが消える
+        if (!wrapped) {
+          setClipped(el.scrollWidth > el.clientWidth);
+        }
+      });
+      observer.observe(el);
+      return () => {
+        observer.disconnect();
+      };
+    },
+    [wrapped],
+  );
+  const toggle = () => {
+    const el = textRef.current;
+    if (el === null || el.getAnimations().length > 0) {
+      return;
+    }
+    flushSync(() => {
+      setOpen(!open);
+      setWrapped(true);
+    });
+    const heights = ["1lh", `${el.scrollHeight}px`];
+    const animation = el.animate(
+      { height: open ? heights.toReversed() : heights },
+      {
+        duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 200,
+        easing: "ease-out",
+        fill: "forwards",
+      },
+    );
+    animation.addEventListener("finish", () => {
+      flushSync(() => {
+        setWrapped(!open);
+      });
+      animation.cancel();
+    });
+  };
+
+  const content = (
+    <span ref={observeClip} className={styles.reasonText} data-wrapped={wrapped ? "" : undefined}>
+      {text}
+    </span>
+  );
+  return (
+    <p className={styles.reason}>
+      {clipped ? (
+        <Button aria-expanded={open} className={styles.reasonToggle} onPress={toggle}>
+          {content}
+          <Chevron className={styles.chevron} size={14} />
+        </Button>
+      ) : (
+        content
+      )}
+    </p>
+  );
+};
+
 const CopyIdButton = ({ item }: { item: CategoryProposal }) => {
   const { shown, show } = useCopyToast();
   const copy = async () => {
@@ -381,13 +449,12 @@ const Row = ({
       )}
       <div className={styles.body}>
         <Link className={styles.title} href={item.url} rel="noopener noreferrer" target="_blank">
-          {item.title}
+          <span title={item.title}>{item.title}</span>
         </Link>
-        <p className={styles.reason}>{item.reason}</p>
+        <Reason text={item.reason} />
         <Meta item={item} outcome={outcome} />
       </div>
       <div className={styles.actions}>
-        <CopyIdButton item={item} />
         {item.state === "ready" && (
           <Button
             aria-label={`「${item.title}」を反映`}
@@ -418,6 +485,7 @@ const Row = ({
             見送りを取り消す
           </Button>
         )}
+        <CopyIdButton item={item} />
       </div>
     </li>
   );
@@ -586,7 +654,8 @@ export const CategoryProposalsView = ({
                 }}
               />
               <span className={styles.bulkCount}>
-                <span className={styles.total}>{visible.length} 件・</span>選択中 {chosen.length} 件
+                <span className={styles.total}>{visible.length} 件・</span>選択中 {chosen.length}
+                &nbsp;件
               </span>
               <ActionGroup aria-label="選んだ候補の操作" className={styles.actions}>
                 <Button
