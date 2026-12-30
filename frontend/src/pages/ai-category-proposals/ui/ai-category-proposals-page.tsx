@@ -1,8 +1,10 @@
+import { useAiNavigateTool } from "#/shared/lib/ai-navigate-tool";
 import { useProposalTools } from "../model/proposal-tools";
 import styles from "./ai-category-proposals-page.module.css";
 
 export const AiCategoryProposalsPage = ({ editor }: { editor: boolean }) => {
   useProposalTools(editor);
+  useAiNavigateTool();
   return (
     <div className={styles.page}>
       <h1 className={styles.heading}>カテゴリの変更候補</h1>

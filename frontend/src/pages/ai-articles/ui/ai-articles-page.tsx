@@ -1,4 +1,5 @@
 import type { AiRole } from "#/shared/api";
+import { useAiNavigateTool } from "#/shared/lib/ai-navigate-tool";
 import { useArticleTools } from "../model/article-tools";
 import { useReviewTools } from "../model/review-tools";
 import styles from "./ai-articles-page.module.css";
@@ -16,6 +17,7 @@ const textOf = (role?: AiRole) => {
 export const AiArticlesPage = ({ role }: { role?: AiRole }) => {
   useArticleTools(role === "analyst");
   useReviewTools(role === "editor");
+  useAiNavigateTool();
   return (
     <div className={styles.page}>
       <h1 className={styles.heading}>登録した記事</h1>

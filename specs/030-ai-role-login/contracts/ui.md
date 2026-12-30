@@ -19,9 +19,19 @@
 
 | ツール | 入力 | 返り値 |
 |---|---|---|
-| `login_with_token` | `{ token }` | 名前・ロール・期限。失敗は `isError` で「ログインできませんでした。管理者にトークンの再発行を頼んでください」 |
-| `get_ai_session` | `{}` | 名前・ロール・期限、または「ログインしていません」。`readOnlyHint: true` |
+| `login_with_token` | `{ token }` | 名前・ロール・期限と、使えるページ (`pages`: `path` と用途 `use`)。失敗は `isError` で「ログインできませんでした。管理者にトークンの再発行を頼んでください」。ログインできても `navigate` の行き先を更新できなければ、`get_ai_session` を呼ぶよう `isError` で返す |
+| `get_ai_session` | `{}` | 名前・ロール・期限・`pages`、または「ログインしていません」。`navigate` の行き先も今のログイン状態に合わせ、合わせられなければ `isError`。`readOnlyHint: true` |
 | `logout` | `{}` | 「ログアウトしました」。未ログインでも同じ |
+| `navigate` | `{ to }` | 「(パス) に移りました」。下の表の行き先だけを選べる。移った時点でログインが切れているなど、移った先を使えなければ `isError` |
+
+- `pages` に `/ai/login` 自身は入れない。使えるページがないロールでは「使えるページはまだない」と返す
+- `navigate` は `/ai/login`・`/ai/articles`・`/ai/category-proposals` に置く。ログインとログアウトの後は、ページを開き直さなくても行き先が変わる
+
+| ログイン状態 | `navigate` の行き先 |
+|---|---|
+| 未ログイン・運用・収集 | `/ai/login` |
+| 解析 | `/ai/login`・`/ai/articles` |
+| 編集 | `/ai/login`・`/ai/articles`・`/ai/category-proposals` |
 
 - 返り値にトークンとセッションの識別子を入れない
 - 名前は管理者が付けた文字列なので、`untrustedContentHint` は付けない

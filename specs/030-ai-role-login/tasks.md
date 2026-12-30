@@ -88,6 +88,13 @@
 - [X] T030 quickstart.md の自動の確認をすべて実行する。e2e は `ai-login`・`admin-login`・`webmcp`
 - [X] T031 管理画面を広い画面・狭い画面・ダークモード・キーボードで見て、`.agents/rules/frontend-ui-design.md` と照らす
 
+## Phase 7: ロールで使えるページの案内 (issue #446)
+
+- [X] T032 `frontend/src/shared/lib/ai-navigate-tool.ts` にロールごとの行き先と `navigate` を書き、AI 用の 3 ページに登録する。Vitest で行き先を確かめる
+- [X] T033 `login_with_token` と `get_ai_session` の応答に `pages` を足し、ログインとログアウトの後に行き先を読み直す
+- [X] T034 skill にしかない手順を、ツールの説明へ移す
+- [X] T035 `category-proposals.spec.ts` の AI の移動を `navigate` にする
+
 本番の確認 (quickstart.md の最後の節) はデプロイの後に行う。#280 の本文の修正は、ユーザーに確認してから行う。
 
 ## Dependencies & Execution Order

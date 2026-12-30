@@ -56,7 +56,7 @@ test("管理者が発行したトークンで AI は 1 回だけログインで�
       const tools = await ai.webmcp.tools();
       return tools.map((t) => t.name).toSorted();
     })
-    .toEqual(["get_ai_session", "login_with_token", "logout"]);
+    .toEqual(["get_ai_session", "login_with_token", "logout", "navigate"]);
 
   const login = await call(ai, "login_with_token", { token: first });
 
@@ -97,6 +97,19 @@ test("管理者が発行したトークンで AI は 1 回だけログインで�
 
   await expect(row).toHaveCount(1);
   await expect(row.getByText("未ログイン")).toBeVisible();
+
+  const stale = await call(ai, "navigate", { to: "/ai/articles" });
+
+  expect(stale.isError).toBeTruthy();
+
+  await call(ai, "navigate", { to: "/ai/login" });
+
+  await expect
+    .poll(async () => {
+      const tools = await ai.webmcp.tools();
+      return tools.some((t) => t.name === "get_ai_session");
+    })
+    .toBe(true);
 
   const cut = await call(ai, "get_ai_session");
 

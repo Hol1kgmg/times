@@ -17,7 +17,7 @@ export const getCurrentAdmin = createServerFn({ method: "GET" }).handler(
     const [admin, aiSession] = await Promise.all([
       // 秘匿パスは照合が通った AdminViewer にだけ載る。未ログインに渡すと FR-014 に反する
       currentAdminViewer(readAuthConfig(process.env)?.loginPath),
-      // 計測を止めるためだけの照合なので、失敗で全画面を落とさない。印が有効な間の記録は受付が断る
+      // 計測の停止と AI の行き先の案内に使うだけの照合なので、失敗で全画面を落とさない。印が有効な間の記録は受付が断る
       runGetAiSession().catch(() => null),
     ]);
     return { admin, aiSession: aiSession ?? undefined };

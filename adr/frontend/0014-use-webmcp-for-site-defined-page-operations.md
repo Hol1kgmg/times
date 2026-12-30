@@ -95,6 +95,16 @@ AI が自分のログイン状態 (specs/030、[adr/backend/0009](../backend/000
 - 使えないトークンは、直し方を添えて `isError` で返す。`execute` は文字列のほかに `{ error }` を返せる
 - ページのパスは秘匿しない。分かるのは入り口があることだけで、32 バイトの乱数は当てられないため
 
+### AI 用のページの案内: `/ai/*` の `navigate`
+
+ログインした AI がこのリポジトリを読まずに次へ進めるよう、`/ai/login`・`/ai/articles`・`/ai/category-proposals` に、ロールで使えるページへ移る `navigate` を置く (issue #446)。
+
+- サイトが伝えるのは行き先と用途だけにし、そのページでできることは移った先のツールの説明で伝える。操作まで行き先の案内に書くと、ツールの説明と二重になりずれるため
+- ロールごとの行き先は `shared/lib/ai-navigate-tool.ts` の `Record<AiRole, …>` だけで決め、ログインの応答 (`pages`) と `navigate` の両方で使う。ロールを足して書き忘れると型エラーになる
+- 行き先の案内は認可ではない (Decision 3)。認可は backend が行う
+- `/ai/login` はどのロールでも行き先に入れる。ないと、ほかのページに移った AI が `logout` に戻れないため
+- トップの `navigate` とは共通にしない。あちらは人のチャンネル一覧 (`channelsFor`) から作り、行き先の決まり方が違うため
+
 ### 解析のロールの読み出し: `/ai/articles` の `find_registered_articles`
 
 解析のロールの AI (specs/034) が、期間を決めて登録済みの記事を全状態で読み、検索語と条件で絞るツールを `/ai/articles` に置く。サーバー関数を呼ぶので Decision 1 の例外にする。
