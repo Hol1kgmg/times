@@ -184,10 +184,6 @@
 
 .menuItem[data-selected] {
   color: var(--color-accent);
-
-  & .box {
-    border-color: var(--color-accent);
-  }
 }
 
 .menuItemCount {
@@ -264,17 +260,13 @@
 .checkbox {
   display: flex;
   align-items: center;
-  /* タイトルの 1 行目の高さに合わせる */
-  min-height: var(--space-4);
+  /* 中身の高さを、タイトルの 1 行目の高さに合わせる */
+  min-height: calc(var(--space-4) + var(--space-1) * 2);
   /* 見た目の位置を変えずに、押せる範囲だけ広げる */
   margin: calc(var(--space-1) * -1);
   padding: var(--space-1);
   color: var(--color-text-muted);
   cursor: pointer;
-}
-
-.checkbox:is([data-hovered], [data-selected], [data-indeterminate]) {
-  color: var(--color-accent);
 }
 
 .box {
@@ -287,8 +279,15 @@
   background: var(--color-surface);
 }
 
-.checkbox:is([data-hovered], [data-selected], [data-indeterminate]) .box {
+.checkbox[data-hovered] .box {
   border-color: var(--color-accent);
+}
+
+:is(.checkbox, .menuItem)[data-selected] .box,
+.checkbox[data-indeterminate] .box {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent);
+  color: var(--color-on-brand);
 }
 
 .checkbox[data-disabled] {
@@ -337,6 +336,16 @@
   font-weight: 600;
   overflow-wrap: anywhere;
   text-decoration: none;
+}
+
+/* ホバーできない端末では title 属性の全文を見られない */
+@media (--hover) {
+  .title {
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 .title:is([data-hovered], [data-focus-visible]) {
@@ -480,6 +489,10 @@
   visibility: hidden;
 }
 
+.copyWrap {
+  margin-inline-start: auto;
+}
+
 /* 決めた候補も、ID を AI に渡して直しを頼める */
 .row[data-decided] .copyWrap {
   visibility: visible;
@@ -504,7 +517,26 @@
 }
 
 /* サイドバーの分だけ一覧が窓より狭いので、窓幅では判定できない */
+@container (width >= 680px) {
+  /* 行の右端にあるコピーアイコンの幅と間隔の分を空け、行のボタンと縦にそろえる */
+  .selection > .actions {
+    margin-inline-end: calc(var(--space-4) + var(--space-2));
+  }
+}
+
 @container (width < 680px) {
+  .filters {
+    padding-inline: var(--space-1);
+  }
+
+  .filter {
+    gap: 0;
+  }
+
+  .filterItem {
+    padding-inline: var(--space-half);
+  }
+
   .row > .actions {
     grid-column: 2;
     margin-block-start: var(--space-1);

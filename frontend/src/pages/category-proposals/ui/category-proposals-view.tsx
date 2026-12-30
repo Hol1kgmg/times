@@ -381,13 +381,12 @@ const Row = ({
       )}
       <div className={styles.body}>
         <Link className={styles.title} href={item.url} rel="noopener noreferrer" target="_blank">
-          {item.title}
+          <span title={item.title}>{item.title}</span>
         </Link>
         <p className={styles.reason}>{item.reason}</p>
         <Meta item={item} outcome={outcome} />
       </div>
       <div className={styles.actions}>
-        <CopyIdButton item={item} />
         {item.state === "ready" && (
           <Button
             aria-label={`「${item.title}」を反映`}
@@ -418,6 +417,7 @@ const Row = ({
             見送りを取り消す
           </Button>
         )}
+        <CopyIdButton item={item} />
       </div>
     </li>
   );
