@@ -11,15 +11,17 @@ const DAY_MS = 86_400_000;
 const daysBetween = (after: string, before: string) =>
   (Date.parse(before) - Date.parse(after)) / DAY_MS - 1;
 
-const dateBound = (side: string) =>
+const dateBound = (side: string, pass: string) =>
   z.iso
     .date()
-    .describe(`${side} (YYYY-MM-DD)。この日を含まない。after と before の間は 366 日以内`);
+    .describe(
+      `${side} (YYYY-MM-DD)。この日を含まないので、${pass}を渡す。after と before の間は 366 日以内`,
+    );
 
 export const rangeInput = z
   .object({
-    after: dateBound("この日より後の Digest を返す"),
-    before: dateBound("この日より前の Digest を返す"),
+    after: dateBound("この日より後の Digest を返す", "期間の初日の前日"),
+    before: dateBound("この日より前の Digest を返す", "期間の最終日の翌日"),
   })
   .refine(({ after, before }) => after < before, {
     error: "after は before より前の日付にしてください",

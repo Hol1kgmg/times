@@ -56,7 +56,7 @@ test("管理者が発行したトークンで AI は 1 回だけログインで�
       const tools = await ai.webmcp.tools();
       return tools.map((t) => t.name).toSorted();
     })
-    .toEqual(["get_ai_session", "login_with_token", "logout"]);
+    .toEqual(["get_ai_session", "login_with_token", "logout", "navigate"]);
 
   const login = await call(ai, "login_with_token", { token: first });
 

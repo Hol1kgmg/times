@@ -24,6 +24,19 @@ const hasTool = async (page: Page, name: string) => {
   return tools.some((t) => t.name === name);
 };
 
+// 行き先はログインの後に登録し直されるので、出るまで待ってから呼ぶ
+const moveTo = async (page: Page, path: string) => {
+  await expect
+    .poll(async () => {
+      const tools = await page.webmcp.tools();
+      return JSON.stringify(tools.find((t) => t.name === "navigate"));
+    })
+    .toContain(path);
+
+  await page.webmcp.callTool("navigate", { to: path });
+  await page.waitForURL((url) => url.pathname === path);
+};
+
 // 今のカテゴリは AI の判定が引きずられるので返さない。strictObject なので、混ざれば落ちる
 const review = z.object({
   criteria: z.record(z.string(), z.string()),
@@ -88,7 +101,7 @@ test("編集のロールの AI が、管理者のコピーした ID で候補を
   await expect.poll(async () => await hasTool(ai, "login_with_token")).toBe(true);
 
   await call(ai, "login_with_token", { token });
-  await ai.goto("/ai/articles");
+  await moveTo(ai, "/ai/articles");
 
   await expect.poll(async () => await hasTool(ai, "list_articles_to_review")).toBe(true);
 
@@ -103,7 +116,7 @@ test("編集のロールの AI が、管理者のコピーした ID で候補を
     [applied, dismissed, withdrawn].toSorted(),
   );
 
-  await ai.goto("/ai/category-proposals");
+  await moveTo(ai, "/ai/category-proposals");
 
   await expect.poll(async () => await hasTool(ai, "save_category_proposals")).toBe(true);
 
@@ -135,7 +148,7 @@ test("編集のロールの AI が、管理者のコピーした ID で候補を
   await expect(rowOf(applied).getByText("コピーしました")).toBeVisible();
 
   const copied = await page.evaluate(async () => await navigator.clipboard.readText());
-  await ai.goto("/ai/articles");
+  await moveTo(ai, "/ai/articles");
 
   await expect.poll(async () => await hasTool(ai, "get_category_proposals")).toBe(true);
 
@@ -148,7 +161,7 @@ test("編集のロールの AI が、管理者のコピーした ID で候補を
     missing: [articleId],
   });
 
-  await ai.goto("/ai/category-proposals");
+  await moveTo(ai, "/ai/category-proposals");
 
   await expect.poll(async () => await hasTool(ai, "save_category_proposals")).toBe(true);
 
