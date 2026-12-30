@@ -97,7 +97,7 @@ curl -s -X POST https://mcp.mdn.mozilla.net/ \
 
 ローカルで動かした [kitesurf](https://github.com/cloudflare/kitesurf) (Cloudflare の実験的なブラウザエンジン) に [chrome-devtools-mcp](https://github.com/ChromeDevTools/chrome-devtools-mcp) でつなぎ、本番の画面を開いてページの WebMCP ツール (adr/frontend/0014) を呼ぶ。公式の Docker イメージを使うので、ビルドは要らない。
 
-見られるのは未ログインと同じ画面に加え、AI 用のログイン (specs/030) のロールごとの操作だけ。解析のロールでログインすると、`/ai/articles` の `find_registered_articles` で下書き・非公開の Digest の記事と隠した記事も期間を決めて読める (specs/034)。運用データは、集計の API (#124) ができてから足す。
+見られるのは未ログインと同じ画面に加え、AI 用のログイン (specs/030) のロールごとの操作だけ。解析のロールでログインすると、`/ai/articles` の `find_registered_articles` で下書き・非公開の Digest の記事と隠した記事も期間を決めて読める (specs/034)。編集のロールでは、カテゴリの変更候補を保存できる (下の「カテゴリを見直させる」)。運用データは、集計の API (#124) ができてから足す。
 
 ### 使い方
 
@@ -120,6 +120,14 @@ chrome-devtools-mcp は `npx` で起動するので、固定しているのは�
 4. 終わったら Claude Code にログアウトさせる。途中で止めたいときは、一覧で「停止する」を押す
 
 ログインしている間の閲覧は GA4 で数えない。数えないのはセッションが有効な間だけで、期限が切れたりログアウトしたりした後は数える。一覧で「停止する」を押したセッションは、最大 10 分遅れて数え直す ([analytics.md](analytics.md#読むときの注意))。調べるときはログインしてから開く。
+
+### カテゴリを見直させる
+
+編集のロールの AI に登録済みの記事を読ませ、カテゴリの変更候補を出させる (specs/036)。記事が変わるのは、管理者が反映したときだけ。
+
+1. 上の「AI をログインさせる」の手順で、ロール「編集」のトークンを発行する
+2. トークンと期間を渡して頼む (例: 「2026-12-01 から 2026-12-31 に初めて載った記事のカテゴリを見直して」)。期間は 366 日以内。エージェントは `/ai/articles` の `list_articles_to_review` で記事と判定の基準を読み、判定を `/ai/category-proposals` の `save_category_proposals` に送る。今のカテゴリと違うものだけが候補に残る
+3. サイドバーの「カテゴリの見直し」(`/admin/articles/categories`) で候補を確かめ、反映か見送りをする
 
 ### 版を上げるとき
 

@@ -1,18 +1,37 @@
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { z } from "zod";
 import { boardOf, fillDate, loggedInState } from "./admin";
-// 候補は AI を使わずに用意するので、AI の代わりに backend へ直接保存する
-import { backendUrl as backend } from "./backend";
+
+// WebMCP は実験段階で、Chromium ではフラグを付けたときだけ動く (adr/frontend/0014)
+test.use({ launchOptions: { args: ["--enable-features=WebMCP"] } });
 
 const DAY_MS = 86_400_000;
 const isoDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-const session = z.object({ token: z.string() });
-const review = z.object({ items: z.object({ id: z.string(), title: z.string() }).array() });
+const toolResult = z.object({
+  isError: z.literal(false).optional(),
+  content: z.tuple([z.object({ text: z.string() })]),
+});
 
-test("AI が保存した候補を反映すると Digest のカテゴリが変わり、見送ると変わらず、開き直すと反映した候補は Done、見送った候補は Skip に出る", async ({
+const call = async (page: Page, name: string, input: object): Promise<unknown> => {
+  const { content } = toolResult.parse(await page.webmcp.callTool(name, input));
+  return JSON.parse(content[0].text);
+};
+
+const hasTool = async (page: Page, name: string) => {
+  const tools = await page.webmcp.tools();
+  return tools.some((t) => t.name === name);
+};
+
+// 今のカテゴリは AI の判定が引きずられるので返さない。strictObject なので、混ざれば落ちる
+const review = z.object({
+  criteria: z.record(z.string(), z.string()),
+  items: z.strictObject({ id: z.string(), title: z.string(), url: z.string() }).array(),
+});
+
+test("編集のロールの AI が記事を読んで保存した候補を反映すると Digest のカテゴリが変わり、見送ると変わらず、開き直すと反映した候補は Done、見送った候補は Skip に出る", async ({
   browser,
-  request,
 }) => {
   const context = await browser.newContext({ storageState: await loggedInState(browser) });
   const page = await context.newPage();
@@ -48,24 +67,37 @@ test("AI が保存した候補を反映すると Digest のカテゴリが変わ
     .getByRole("code")
     .textContent();
 
-  const login = await request.post(`${backend}/auth/ai-sessions`, { data: { token } });
-  const headers = { authorization: `Bearer ${session.parse(await login.json()).token}` };
-  const found = await request.get(`${backend}/articles/category-review`, {
-    headers,
-    params: { after: isoDate(day - DAY_MS), before: isoDate(day + DAY_MS) },
-  });
-  const { items } = review.parse(await found.json());
+  const aiContext = await browser.newContext();
+  const ai = await aiContext.newPage();
+  await ai.goto("/ai/login");
+
+  await expect.poll(async () => await hasTool(ai, "login_with_token")).toBe(true);
+
+  await call(ai, "login_with_token", { token });
+  await ai.goto("/ai/articles");
+
+  await expect.poll(async () => await hasTool(ai, "list_articles_to_review")).toBe(true);
+
+  const { items } = review.parse(
+    await call(ai, "list_articles_to_review", {
+      after: isoDate(day - DAY_MS),
+      before: isoDate(day + DAY_MS),
+    }),
+  );
 
   expect(items.map((i) => i.title).toSorted()).toStrictEqual([applied, dismissed].toSorted());
 
-  const saved = await request.post(`${backend}/category-proposals`, {
-    headers,
-    data: {
-      items: items.map((i) => ({ articleId: i.id, category: "AI", reason: "AI の話が中心のため" })),
-    },
+  await ai.goto("/ai/category-proposals");
+
+  await expect.poll(async () => await hasTool(ai, "save_category_proposals")).toBe(true);
+
+  const saved = await call(ai, "save_category_proposals", {
+    items: items.map((i) => ({ articleId: i.id, category: "AI", reason: "AI の話が中心のため" })),
   });
 
-  expect(await saved.json()).toStrictEqual({ skipped: [] });
+  expect(saved).toStrictEqual({ skipped: [] });
+
+  await aiContext.close();
 
   await page.goto("/");
   await page.waitForLoadState("networkidle");

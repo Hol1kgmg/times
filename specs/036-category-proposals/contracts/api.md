@@ -36,3 +36,4 @@
 | ツール | ページ | 入力 | 返り値 |
 |---|---|---|---|
 | `list_articles_to_review` | `/ai/articles` | `after`・`before`・`cursor` (`GET /articles/category-review` と同じ) | `{instructions, criteria, items, next?}`。`instructions` は迷ったときの順番、`criteria` はカテゴリごとの基準 |
+| `save_category_proposals` | `/ai/category-proposals` | `items` (`POST /category-proposals` と同じ) | `{skipped}` (同じ) |

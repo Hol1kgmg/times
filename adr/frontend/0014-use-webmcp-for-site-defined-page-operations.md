@@ -104,6 +104,16 @@ AI が自分のログイン状態 (specs/030、[adr/backend/0009](../backend/000
 - `/ai/login` には置かない。書き込みのツール (`login_with_token`・`logout`) と同じ画面に、運用データを読む閲覧だけのツールを登録しないため ([quality.md](../../.agents/rules/quality.md))
 - `readOnlyHint` と `untrustedContentHint` を付ける。タイトルと概要は外部のサイト由来のため
 
+### 編集のロールの見直し: `/ai/articles` の `list_articles_to_review` と `/ai/category-proposals` の `save_category_proposals`
+
+編集のロールの AI (specs/036) が、期間を決めて見直す記事を判定の基準とともに読み、カテゴリの変更候補を保存するツールを置く。どちらもサーバー関数を呼ぶので Decision 1 の、保存は Decision 2 の例外にする。
+
+- 書き込みのツールを例外にする理由: 残すのは候補だけで、記事と公開画面は変わらない。確定の操作 (反映) は、今までどおり人が画面で行う。読んだタイトルに紛れた指示に AI が従っても、被害は候補にとどまる
+- 2 つのツールは別のページに置く。運用データを読むツールと書き込みのツールを同じ画面に登録しないため ([quality.md](../../.agents/rules/quality.md))
+- 認可は backend の `editorAuth` が行う。ロールによるツールの出し分けは認可ではない (Decision 3)
+- 読むツールは `readOnlyHint` と、タイトルが外部のサイト由来なので `untrustedContentHint` を付ける。今のカテゴリは、判定が引きずられるので返さない。保存するツールは記事の ID と決まった理由だけを返すので、どちらも付けない
+- 保存しなかった候補は失敗にせず、理由付きで返す。残りは保存されていて、送り直す必要がないため
+
 ### Non-goals
 
 - 画面に出していない公開データを読むツール (サーバー関数を包むだけになり、HTML と RSS で足りる)。タイムラインの `read_digests` と `search_articles` が返す概要は記事カード (OG プレビュー) に出る画面の状態で、読むのは読み込み済みの範囲だけなので、これに当たらない

@@ -46,3 +46,9 @@
 
 - [X] T019 [US1] `frontend/src/shared/api/category-criteria.server.ts` に判定の基準を切り出し、登録時の推定と共有する (FR-007)
 - [X] T020 [US1] `frontend/src/shared/auth/ai-session.server.ts` に AI のセッションで backend を呼ぶ `aiBackendFetch` を置き、`/ai/articles` に編集のロールだけの `list_articles_to_review` を足す
+
+## Phase 8: AI が候補を保存するツール (#438)
+
+- [X] T021 [US1] `frontend/src/pages/ai-category-proposals/` と `/ai/category-proposals` に、編集のロールだけの `save_category_proposals` を足す
+- [X] T022 [US1] `frontend/e2e/category-proposals.spec.ts` の候補の用意を、backend の直接の呼び出しから、AI のログイン → 読む → 保存のツールに替える
+- [X] T023 [P] `adr/frontend/0014`・`docs/agent-mcp.md`・skill `investigate-production` に、ツールを置く理由と手順を足す
