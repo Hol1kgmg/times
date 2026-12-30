@@ -31,7 +31,7 @@
 | ai_agents_name_not_null | n | NOT NULL name |
 | ai_agents_revoked_check | CHECK | CHECK (((NOT revoked) OR ((login_token_hash IS NULL) AND (session_token_hash IS NULL)))) |
 | ai_agents_revoked_not_null | n | NOT NULL revoked |
-| ai_agents_role_check | CHECK | CHECK ((role = ANY (ARRAY['operator'::text, 'collector'::text, 'analyst'::text]))) |
+| ai_agents_role_check | CHECK | CHECK ((role = ANY (ARRAY['operator'::text, 'collector'::text, 'analyst'::text, 'editor'::text]))) |
 | ai_agents_role_not_null | n | NOT NULL role |
 | ai_agents_session_check | CHECK | CHECK (((session_token_hash IS NULL) = (session_expires_at IS NULL))) |
 | ai_agents_session_hours_check | CHECK | CHECK ((session_hours = ANY (ARRAY[1, 8, 24]))) |

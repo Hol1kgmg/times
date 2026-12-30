@@ -19,7 +19,7 @@ issue #280 の案は、期限付きのトークンを AI がそのまま使い�
 - ログイン用トークンは発行から 10 分。session は 1・8・24 時間から選び、延長しない。DB には SHA-256 だけを置く
 - 引き換えは 1 つの UPDATE で行う。SELECT と分けると、同時に使われたときに 2 つ成立しうる
 - ログインの失敗は、理由を問わず同じ 401 にする
-- ロールごとに security scheme (`operatorAuth`・`collectorAuth`・`analystAuth`) を分け、許すロールを操作に並べる。管理者の操作には `bearerAuth` だけを付ける
+- ロールごとに security scheme (`operatorAuth`・`collectorAuth`・`analystAuth`・`editorAuth`) を分け、許すロールを操作に並べる。管理者の操作には `bearerAuth` だけを付ける
 - 複数の scheme を並べた操作は、1 つ目が失敗しても次で通りうる。`AuthenticationFunc` は失敗を残すだけにし、応答は全部失敗した後に `ErrorHandler` で書く
 - AI も frontend のサーバー関数を通る。backend を直接呼ばせない ([0003](0003-call-backend-from-server-functions-only.md))
 

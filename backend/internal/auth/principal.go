@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/Hol1kgmg/times/backend/internal/api"
+	"github.com/google/uuid"
 )
 
 // Principal は Bearer の照合に成功した管理者と session。newRouter の AuthenticationFunc が request context に載せる。
@@ -28,6 +29,7 @@ func PrincipalFrom(ctx context.Context) (Principal, bool) {
 
 // AgentPrincipal は照合に成功した AI の session。管理者の Principal と型も key も分け、取り違えた handler が通らないようにする。
 type AgentPrincipal struct {
+	ID          uuid.UUID
 	Name        string
 	Role        api.AiRole
 	ExpiresAt   time.Time

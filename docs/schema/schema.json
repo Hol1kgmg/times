@@ -1048,7 +1048,7 @@
         {
           "name": "ai_agents_role_check",
           "type": "CHECK",
-          "def": "CHECK ((role = ANY (ARRAY['operator'::text, 'collector'::text, 'analyst'::text])))",
+          "def": "CHECK ((role = ANY (ARRAY['operator'::text, 'collector'::text, 'analyst'::text, 'editor'::text])))",
           "table": "public.ai_agents",
           "referenced_table": "",
           "columns": [
@@ -1161,6 +1161,263 @@
           ]
         }
       ]
+    },
+    {
+      "name": "public.category_proposals",
+      "type": "BASE TABLE",
+      "columns": [
+        {
+          "name": "article_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "from_category",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "to_category",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "agent_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "agent_name",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'pending'::text"
+        },
+        {
+          "name": "proposed_at",
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()"
+        },
+        {
+          "name": "decided_at",
+          "type": "timestamp with time zone",
+          "nullable": true
+        }
+      ],
+      "indexes": [
+        {
+          "name": "category_proposals_pkey",
+          "def": "CREATE UNIQUE INDEX category_proposals_pkey ON public.category_proposals USING btree (article_id)",
+          "table": "public.category_proposals",
+          "columns": [
+            "article_id"
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "name": "category_proposals_agent_id_not_null",
+          "type": "n",
+          "def": "NOT NULL agent_id",
+          "table": "public.category_proposals",
+          "referenced_table": "",
+          "columns": [
+            "agent_id"
+          ]
+        },
+        {
+          "name": "category_proposals_agent_name_not_null",
+          "type": "n",
+          "def": "NOT NULL agent_name",
+          "table": "public.category_proposals",
+          "referenced_table": "",
+          "columns": [
+            "agent_name"
+          ]
+        },
+        {
+          "name": "category_proposals_article_id_not_null",
+          "type": "n",
+          "def": "NOT NULL article_id",
+          "table": "public.category_proposals",
+          "referenced_table": "",
+          "columns": [
+            "article_id"
+          ]
+        },
+        {
+          "name": "category_proposals_change_check",
+          "type": "CHECK",
+          "def": "CHECK ((from_category \u003c\u003e to_category))",
+          "table": "public.category_proposals",
+          "referenced_table": "",
+          "columns": [
+            "from_category",
+            "to_category"
+          ]
+        },
+        {
+          "name": "category_proposals_decided_check",
+          "type": "CHECK",
+          "def": "CHECK (((status = 'pending'::text) = (decided_at IS NULL)))",
+          "table": "public.category_proposals",
+          "referenced_table": "",
+          "columns": [
+            "status",
+            "decided_at"
+          ]
+        },
+        {
+          "name": "category_proposals_from_category_check",
+          "type": "CHECK",
+          "def": "CHECK ((from_category = ANY (ARRAY['セキュリティ'::text, '開発技術'::text, 'UIデザイン'::text, 'AI'::text, 'チーム・キャリア'::text, '面白そうなツール・サービス'::text, 'その他'::text])))",
+          "table": "public.category_proposals",
+          "referenced_table": "",
+          "columns": [
+            "from_category"
+          ]
+        },
+        {
+          "name": "category_proposals_from_category_not_null",
+          "type": "n",
+          "def": "NOT NULL from_category",
+          "table": "public.category_proposals",
+          "referenced_table": "",
+          "columns": [
+            "from_category"
+          ]
+        },
+        {
+          "name": "category_proposals_proposed_at_not_null",
+          "type": "n",
+          "def": "NOT NULL proposed_at",
+          "table": "public.category_proposals",
+          "referenced_table": "",
+          "columns": [
+            "proposed_at"
+          ]
+        },
+        {
+          "name": "category_proposals_reason_check",
+          "type": "CHECK",
+          "def": "CHECK ((reason ~ '\\S'::text))",
+          "table": "public.category_proposals",
+          "referenced_table": "",
+          "columns": [
+            "reason"
+          ]
+        },
+        {
+          "name": "category_proposals_reason_not_null",
+          "type": "n",
+          "def": "NOT NULL reason",
+          "table": "public.category_proposals",
+          "referenced_table": "",
+          "columns": [
+            "reason"
+          ]
+        },
+        {
+          "name": "category_proposals_status_check",
+          "type": "CHECK",
+          "def": "CHECK ((status = ANY (ARRAY['pending'::text, 'applied'::text, 'dismissed'::text])))",
+          "table": "public.category_proposals",
+          "referenced_table": "",
+          "columns": [
+            "status"
+          ]
+        },
+        {
+          "name": "category_proposals_status_not_null",
+          "type": "n",
+          "def": "NOT NULL status",
+          "table": "public.category_proposals",
+          "referenced_table": "",
+          "columns": [
+            "status"
+          ]
+        },
+        {
+          "name": "category_proposals_to_category_check",
+          "type": "CHECK",
+          "def": "CHECK ((to_category = ANY (ARRAY['セキュリティ'::text, '開発技術'::text, 'UIデザイン'::text, 'AI'::text, 'チーム・キャリア'::text, '面白そうなツール・サービス'::text, 'その他'::text])))",
+          "table": "public.category_proposals",
+          "referenced_table": "",
+          "columns": [
+            "to_category"
+          ]
+        },
+        {
+          "name": "category_proposals_to_category_not_null",
+          "type": "n",
+          "def": "NOT NULL to_category",
+          "table": "public.category_proposals",
+          "referenced_table": "",
+          "columns": [
+            "to_category"
+          ]
+        },
+        {
+          "name": "category_proposals_article_id_fkey",
+          "type": "FOREIGN KEY",
+          "def": "FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE",
+          "table": "public.category_proposals",
+          "referenced_table": "public.articles",
+          "columns": [
+            "article_id"
+          ],
+          "referenced_columns": [
+            "id"
+          ]
+        },
+        {
+          "name": "category_proposals_pkey",
+          "type": "PRIMARY KEY",
+          "def": "PRIMARY KEY (article_id)",
+          "table": "public.category_proposals",
+          "referenced_table": "",
+          "columns": [
+            "article_id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "public.category_followers",
+      "type": "VIEW",
+      "columns": [
+        {
+          "name": "article_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "parent_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "entry_date",
+          "type": "date",
+          "nullable": true
+        }
+      ],
+      "def": "CREATE VIEW category_followers AS (\n WITH originals AS (\n         SELECT DISTINCT ON (da.article_id) da.article_id,\n            da.digest_id,\n            d.entry_date\n           FROM (digest_articles da\n             JOIN digests d ON ((d.id = da.digest_id)))\n          ORDER BY da.article_id, d.entry_date, d.created_at\n        )\n SELECT c.id AS article_id,\n    c.parent_id,\n    o.entry_date\n   FROM ((articles c\n     JOIN originals o ON ((o.article_id = c.id)))\n     JOIN originals p ON (((p.article_id = c.parent_id) AND (p.digest_id = o.digest_id))))\n)",
+      "referenced_tables": [
+        "public.digest_articles",
+        "public.digests",
+        "public.articles"
+      ]
     }
   ],
   "relations": [
@@ -1256,6 +1513,19 @@
       ],
       "parent_cardinality": "exactly_one",
       "def": "FOREIGN KEY (created_by) REFERENCES users(id)"
+    },
+    {
+      "table": "public.category_proposals",
+      "columns": [
+        "article_id"
+      ],
+      "cardinality": "zero_or_one",
+      "parent_table": "public.articles",
+      "parent_columns": [
+        "id"
+      ],
+      "parent_cardinality": "exactly_one",
+      "def": "FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE"
     }
   ],
   "driver": {

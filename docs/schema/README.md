@@ -10,6 +10,8 @@
 | [public.sessions](public.sessions.md) | 5 |  | BASE TABLE |
 | [public.digest_articles](public.digest_articles.md) | 4 |  | BASE TABLE |
 | [public.ai_agents](public.ai_agents.md) | 13 |  | BASE TABLE |
+| [public.category_proposals](public.category_proposals.md) | 9 |  | BASE TABLE |
+| [public.category_followers](public.category_followers.md) | 3 |  | VIEW |
 
 ## Relations
 

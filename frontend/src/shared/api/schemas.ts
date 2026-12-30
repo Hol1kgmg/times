@@ -191,7 +191,7 @@ export const digestUpdate = newDigest.omit({ status: true }).extend({
 const AiAgentIdBrand = Symbol("AiAgentId");
 export const aiAgentId = z.uuid().brand<typeof AiAgentIdBrand>();
 
-export const aiRole = z.enum(["operator", "collector", "analyst"]) satisfies z.ZodType<
+export const aiRole = z.enum(["operator", "collector", "analyst", "editor"]) satisfies z.ZodType<
   Schemas["AiRole"]
 >;
 

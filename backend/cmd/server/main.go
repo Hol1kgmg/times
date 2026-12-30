@@ -146,6 +146,7 @@ var agentRoles = map[string]api.AiRole{
 	"operatorAuth":  api.AiRoleOperator,
 	"collectorAuth": api.AiRoleCollector,
 	"analystAuth":   api.AiRoleAnalyst,
+	"editorAuth":    api.AiRoleEditor,
 }
 
 // authErrKey は認証の失敗を ErrorHandler に渡す gin.Context の key
@@ -245,7 +246,7 @@ func authenticate(c *gin.Context, scheme string, lookup sessionLookup, agents ag
 			return err
 		}
 		c.Request = c.Request.WithContext(auth.WithAgentPrincipal(ctx, auth.AgentPrincipal{
-			Name: row.Name, Role: role, ExpiresAt: *row.SessionExpiresAt, SessionHash: hash,
+			ID: row.ID, Name: row.Name, Role: role, ExpiresAt: *row.SessionExpiresAt, SessionHash: hash,
 		}))
 		return nil
 	}

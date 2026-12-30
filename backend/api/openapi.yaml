@@ -320,6 +320,163 @@ paths:
                 $ref: "#/components/schemas/Problem"
         "401":
           $ref: "#/components/responses/Unauthorized"
+  /articles/category-review:
+    get:
+      operationId: listArticlesForCategoryReview
+      description: after と before の間 (どちらも含まない) に初めて載った記事を、カテゴリを見直すために 50 件ずつ返す。間に入る日付は 366 日以内。下書きにしか載っていない記事と、親のカテゴリに従う子は含まない。今のカテゴリは、判定が引きずられないように返さない。編集のロール専用 (specs/036)
+      security:
+        - editorAuth: []
+      parameters:
+        - name: after
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: before
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: cursor
+          in: query
+          description: 前の応答の next。続きを読む
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryReviewPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /category-proposals:
+    get:
+      operationId: listCategoryProposals
+      description: カテゴリの変更候補を、選んだ状態の分だけ ready・blocked・dismissed・applied の順に返す。同じ状態の中は、保存した日時か決めた日時の新しい順。applied と dismissed はそれぞれ 100 件まで。counts は選んでいない状態も全件を数える (specs/036)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: state
+          in: query
+          required: true
+          schema:
+            type: array
+            minItems: 1
+            items:
+              $ref: "#/components/schemas/CategoryProposalState"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryProposalList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: saveCategoryProposals
+      description: カテゴリの変更候補をまとめて保存する。同じ記事の候補は置き換える。記事は変えない。保存しなかった記事は skipped で返す。編集のロール専用 (specs/036)
+      security:
+        - editorAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewCategoryProposals"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavedCategoryProposals"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /category-proposals/apply:
+    post:
+      operationId: applyCategoryProposals
+      description: 未決の候補を記事ごとに反映し、記事と、親のカテゴリに従う子のカテゴリを変える。反映できなかった記事は failed で返し、残りは反映する (specs/036)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryProposalDecisions"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppliedCategoryProposals"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /category-proposals/dismiss:
+    post:
+      operationId: dismissCategoryProposals
+      description: 未決の候補を見送る。変更不可の候補も見送れる (specs/036)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryProposalDecisions"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DismissedCategoryProposals"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /category-proposals/{id}/reopen:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 記事の id
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: reopenCategoryProposal
+      description: 見送った候補を未決に戻す (specs/036)
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: No Content
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Not Found (その記事に見送った候補がない。反映した候補は戻せない)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /feed:
     get:
       operationId: getFeed
@@ -568,6 +725,7 @@ paths:
         - operatorAuth: []
         - collectorAuth: []
         - analystAuth: []
+        - editorAuth: []
       responses:
         "200":
           description: OK
@@ -584,6 +742,7 @@ paths:
         - operatorAuth: []
         - collectorAuth: []
         - analystAuth: []
+        - editorAuth: []
       responses:
         "204":
           description: No Content
@@ -604,6 +763,9 @@ components:
       type: http
       scheme: bearer
     analystAuth:
+      type: http
+      scheme: bearer
+    editorAuth:
       type: http
       scheme: bearer
   parameters:
@@ -649,9 +811,9 @@ components:
   schemas:
     AiRole:
       type: string
-      description: 運用 (operator)・収集 (collector)・解析 (analyst)
-      enum: [operator, collector, analyst]
-      x-enum-varnames: [AiRoleOperator, AiRoleCollector, AiRoleAnalyst]
+      description: 運用 (operator)・収集 (collector)・解析 (analyst)・編集 (editor)
+      enum: [operator, collector, analyst, editor]
+      x-enum-varnames: [AiRoleOperator, AiRoleCollector, AiRoleAnalyst, AiRoleEditor]
     AiSessionHours:
       type: integer
       description: ログインの有効時間
@@ -1171,6 +1333,232 @@ components:
           format: uri
           pattern: "^https?://"
           maxLength: 2000
+    CategoryReviewPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryReviewArticle"
+        next:
+          type: string
+          format: uuid
+          description: 続きがあるときだけ入る。cursor に渡す
+    CategoryReviewArticle:
+      type: object
+      required: [id, title, url]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        url:
+          type: string
+          format: uri
+    NewCategoryProposals:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          description: 同じ記事が 2 回以上あれば、最後のものだけを使う
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/NewCategoryProposal"
+    NewCategoryProposal:
+      type: object
+      required: [articleId, category, reason]
+      properties:
+        articleId:
+          type: string
+          format: uuid
+        category:
+          $ref: "#/components/schemas/Category"
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: '\S'
+    SavedCategoryProposals:
+      type: object
+      required: [skipped]
+      properties:
+        skipped:
+          type: array
+          items:
+            $ref: "#/components/schemas/SkippedCategoryProposal"
+    SkippedCategoryProposal:
+      type: object
+      required: [articleId, reason]
+      properties:
+        articleId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          description: not-reviewable は記事がないか見直しの対象外、same-category は今のカテゴリと同じ、dismissed は同じ変更を管理者が見送った
+          enum: [not-reviewable, same-category, dismissed]
+          x-enum-varnames: [SkipNotReviewable, SkipSameCategory, SkipDismissed]
+    CategoryProposalState:
+      type: string
+      description: 変更待ち (ready)・変更不可 (blocked)・対応済み (applied)・対応しない (dismissed)。ready と blocked はどちらも未決で、読むたびに判定する
+      enum: [ready, blocked, applied, dismissed]
+      x-enum-varnames: [ProposalReady, ProposalBlocked, ProposalApplied, ProposalDismissed]
+    CategoryProposalList:
+      type: object
+      required: [items, counts]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryProposal"
+        counts:
+          type: object
+          required: [ready, blocked, applied, dismissed]
+          properties:
+            ready:
+              type: integer
+            blocked:
+              type: integer
+            applied:
+              type: integer
+            dismissed:
+              type: integer
+    CategoryProposal:
+      type: object
+      required: [articleId, title, url, state, from, to, currentCategory, reason, agentName, proposedAt]
+      properties:
+        articleId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        url:
+          type: string
+          format: uri
+        state:
+          $ref: "#/components/schemas/CategoryProposalState"
+        from:
+          $ref: "#/components/schemas/Category"
+        to:
+          $ref: "#/components/schemas/Category"
+        currentCategory:
+          $ref: "#/components/schemas/Category"
+        reason:
+          type: string
+          description: AI が書いた文。リンクや書式として扱わない
+        agentName:
+          type: string
+          description: 候補を保存した AI の、保存したときの登録の名前
+        proposedAt:
+          type: string
+          format: date-time
+        decidedAt:
+          type: string
+          format: date-time
+          description: applied と dismissed のときだけ入る
+        blocked:
+          $ref: "#/components/schemas/CategoryProposalBlock"
+        placements:
+          type: array
+          description: ready のときだけ入る。反映すると表示が変わる掲載。古い順
+          items:
+            $ref: "#/components/schemas/CategoryProposalPlacement"
+        followers:
+          type: array
+          description: ready のときだけ入る。親のカテゴリに従うので、一緒に変わる子のタイトル
+          items:
+            type: string
+    CategoryProposalPlacement:
+      type: object
+      required: [entryDate, repost]
+      properties:
+        entryDate:
+          type: string
+          format: date
+        repost:
+          type: boolean
+    CategoryProposalBlockReason:
+      type: string
+      description: follows-parent は親のカテゴリに従う子になった、category-changed は候補が出た後に記事のカテゴリが変わった
+      enum: [follows-parent, category-changed]
+      x-enum-varnames: [BlockFollowsParent, BlockCategoryChanged]
+    CategoryProposalBlock:
+      type: object
+      required: [reason]
+      description: blocked のときだけ入る
+      properties:
+        reason:
+          $ref: "#/components/schemas/CategoryProposalBlockReason"
+        parent:
+          type: object
+          required: [title, entryDate]
+          description: follows-parent のときだけ入る
+          properties:
+            title:
+              type: string
+            entryDate:
+              type: string
+              format: date
+              description: 親の元の掲載の日付。編集画面で親子を直せる日
+    CategoryProposalDecisions:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          description: 同じ記事が 2 回以上あれば、最後のものだけを使う
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/CategoryProposalDecision"
+    CategoryProposalDecision:
+      type: object
+      required: [articleId, category]
+      properties:
+        articleId:
+          type: string
+          format: uuid
+        category:
+          $ref: "#/components/schemas/Category"
+          description: 画面で見た変更後のカテゴリ。AI が置き換えた候補を、見ないまま決めないため
+    AppliedCategoryProposals:
+      type: object
+      required: [entryDates, failed]
+      properties:
+        entryDates:
+          type: array
+          description: 表示が変わった Digest の日付。重複なしで古い順
+          items:
+            type: string
+            format: date
+        failed:
+          type: array
+          items:
+            $ref: "#/components/schemas/FailedCategoryProposal"
+    DismissedCategoryProposals:
+      type: object
+      required: [failed]
+      properties:
+        failed:
+          type: array
+          items:
+            $ref: "#/components/schemas/FailedCategoryProposal"
+    FailedCategoryProposal:
+      type: object
+      required: [articleId, reason]
+      properties:
+        articleId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          description: proposal-changed は画面で見た候補がもう未決にない (決めた・置き換わった・消えた)、unexpected は想定外の失敗で候補は未決のまま。ほかは CategoryProposalBlockReason と同じ
+          enum: [proposal-changed, follows-parent, category-changed, unexpected]
+          x-enum-varnames: [FailProposalChanged, FailFollowsParent, FailCategoryChanged, FailUnexpected]
     # 固定 7 カテゴリ。表示順もこの順 (specs/001 FR-007、specs/004 FR-001、specs/035 FR-001)
     Category:
       type: string
