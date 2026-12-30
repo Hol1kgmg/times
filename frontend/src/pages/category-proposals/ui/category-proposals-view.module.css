@@ -4,6 +4,19 @@
   font-family: var(--font-dynamic);
 }
 
+/* モバイルヘッダーは半透明で周りも空いているので、帯の上へ抜けた行が見えてしまう */
+.page::before {
+  content: "";
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky-bar);
+  display: block;
+  height: var(--header-offset);
+  margin: calc((var(--header-offset) + var(--space-4)) * -1) calc(var(--space-4) * -1)
+    var(--space-4);
+  background-color: var(--color-bg);
+}
+
 .content {
   display: flex;
   flex-direction: column;
@@ -354,9 +367,43 @@
 
 .reason {
   composes: t-body from global;
+  max-width: 100%;
   margin: 0;
   color: var(--color-text-secondary);
+}
+
+.reasonText {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reasonToggle {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-half);
+  max-width: 100%;
+  /* 見た目の位置を変えずに、押せる範囲だけ広げる */
+  margin-block: calc(var(--space-half) * -1);
+  padding: var(--space-half) 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.reasonToggle:is([data-hovered], [data-focus-visible]) {
+  color: var(--color-accent);
+}
+
+.reasonText[data-wrapped] {
+  /* ホバーしたまま読むので、長い文まで色を変えない */
+  color: var(--color-text-secondary);
   overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .meta {
@@ -439,7 +486,7 @@
   transition: transform 0.2s ease-out;
 }
 
-.toggle[aria-expanded="true"] .chevron {
+:is(.toggle, .reasonToggle)[aria-expanded="true"] .chevron {
   transform: rotate(180deg);
 }
 
@@ -503,7 +550,7 @@
   padding: var(--space-half);
 }
 
-.row[data-decided] :is(.title, .reason, .meta, .link, .category) {
+.row[data-decided] :is(.title, .reason, .reasonText, .meta, .link, .category) {
   color: var(--color-text-faint);
 }
 
@@ -525,25 +572,74 @@
 }
 
 @container (width < 680px) {
+  /* 絞り込みまで止めると、一覧の見える範囲が狭くなる */
+  .bar {
+    display: contents;
+  }
+
+  .selection {
+    position: sticky;
+    top: var(--header-offset);
+    z-index: var(--z-sticky-bar);
+  }
+
   .filters {
-    padding-inline: var(--space-1);
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
+    padding: var(--space-1);
   }
 
-  .filter {
-    gap: 0;
-  }
-
-  .filterItem {
+  .filterItem,
+  .menuButton {
+    flex: 1 0 auto;
+    justify-content: center;
     padding-inline: var(--space-half);
   }
 
-  .row > .actions {
-    grid-column: 2;
-    margin-block-start: var(--space-1);
+  .filterItem,
+  .menuButton,
+  .button {
+    min-height: calc(var(--space-4) + var(--space-1) * 2);
+  }
+
+  .bulkCount {
+    white-space: nowrap;
   }
 
   .total {
     display: none;
+  }
+
+  .row {
+    position: relative;
+  }
+
+  .body,
+  .row > .actions {
+    grid-column: 2 / -1;
+  }
+
+  .row .button {
+    flex: 1;
+    margin-block-start: var(--space-1);
+  }
+
+  .row .copyWrap {
+    position: absolute;
+    inset-block-start: var(--space-half);
+    inset-inline-end: var(--space-half);
+  }
+
+  .copy {
+    justify-content: center;
+    width: calc(var(--space-4) + var(--space-1) * 2);
+    height: calc(var(--space-4) + var(--space-1) * 2);
+  }
+
+  /* 右上のコピーアイコンと重ねない */
+  .title {
+    max-width: calc(100% - var(--space-4) - var(--space-1));
   }
 
   .metaLine {
@@ -556,7 +652,17 @@
     order: -1;
   }
 
+  /* 見た目の位置を変えずに、押せる範囲だけ広げる */
   .toggle {
     flex: 1;
+    margin-block: calc(var(--space-1) * -1);
+    padding-block: calc(var(--space-1) + var(--space-half));
+  }
+}
+
+/* 4 つが 1 行に入らない幅では、1 つだけ次の行に落ちないよう 2 つずつ並べる */
+@container (width < 340px) {
+  .filterItem {
+    flex-basis: 40%;
   }
 }

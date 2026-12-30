@@ -51,7 +51,8 @@ const ready = [
     state: "ready",
     title:
       "Staff Engineer として働く: 技術の深さと組織への広がりを両立させるために、最初の半年でやったこととやらなかったこと",
-    reason: "役割とキャリアの話が中心のため",
+    reason:
+      "役割とキャリアの話が中心のため。技術の深さにも触れているが、設計や実装の手順は出てこず、組織の中でどう動いて信頼を得たか、周りをどう巻き込んだかの振り返りがほとんどを占めている",
     placements: [
       { entryDate: "2025-12-02", repost: false },
       { entryDate: "2026-03-10", repost: true },
@@ -207,6 +208,12 @@ export const Expanded: Story = {
     await userEvent.click(
       screen.getByRole("button", { name: `掲載 2 日・子 2 件、「${ready[0].title}」の詳細` }),
     );
+  },
+};
+
+export const ReasonExpanded: Story = {
+  play: async () => {
+    await userEvent.click(await screen.findByRole("button", { name: ready[2].reason }));
   },
 };
 
