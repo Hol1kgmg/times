@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { z } from "zod";
 import type { AiSession } from "#/shared/api";
 import { newAiSession } from "#/shared/api/schemas";
-import { aiPages } from "#/shared/lib/ai-navigate-tool";
+import { aiPages, currentAiRole } from "#/shared/lib/ai-navigate-tool";
 import { defineTool, registerTool } from "#/shared/lib/webmcp";
 import { getAiSession, loginAsAi, logoutAi } from "../api/ai-session";
 
@@ -21,6 +21,11 @@ export const useSessionTools = () => {
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
+    // navigate の行き先は root の viewer で決まり、root は照合の失敗を未ログインとして扱うので、食い違いをここで確かめる
+    const syncDestinations = async (session?: AiSession) => {
+      await router.invalidate();
+      return currentAiRole(router) === session?.role;
+    };
     void registerTool(
       defineTool({
         name: "login_with_token",
@@ -32,8 +37,12 @@ export const useSessionTools = () => {
           if (session === undefined) {
             return { error: "ログインできませんでした。管理者にトークンの再発行を頼んでください" };
           }
-          // navigate の行き先は root の viewer で決まるので、読み直さないと前のロールのまま残る
-          await router.invalidate();
+          if (!(await syncDestinations(session))) {
+            return {
+              error:
+                "ログインはできましたが、navigate の行き先を更新できませんでした。トークンは使い終わっているので、get_ai_session を呼んでください",
+            };
+          }
           return describeSession(session);
         },
       }),
@@ -48,6 +57,12 @@ export const useSessionTools = () => {
         annotations: { readOnlyHint: true },
         execute: async () => {
           const session = await getAiSession();
+          if (!(await syncDestinations(session))) {
+            return {
+              error:
+                "ログイン状態を確かめられませんでした。get_ai_session をもう一度呼んでください",
+            };
+          }
           return session === undefined ? "ログインしていません" : describeSession(session);
         },
       }),

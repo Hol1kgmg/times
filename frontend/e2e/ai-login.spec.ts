@@ -98,6 +98,19 @@ test("管理者が発行したトークンで AI は 1 回だけログインで�
   await expect(row).toHaveCount(1);
   await expect(row.getByText("未ログイン")).toBeVisible();
 
+  const stale = await call(ai, "navigate", { to: "/ai/articles" });
+
+  expect(stale.isError).toBeTruthy();
+
+  await call(ai, "navigate", { to: "/ai/login" });
+
+  await expect
+    .poll(async () => {
+      const tools = await ai.webmcp.tools();
+      return tools.some((t) => t.name === "get_ai_session");
+    })
+    .toBe(true);
+
   const cut = await call(ai, "get_ai_session");
 
   expect(cut.text).toBe("ログインしていません");
