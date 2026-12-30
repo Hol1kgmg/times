@@ -34,3 +34,18 @@ export const runGetAiSession = async (): Promise<AiSession | undefined> => {
   await writeAiMute(session.expiresAt);
   return session;
 };
+
+// ログインし直しが要るときは undefined。401 はロール違いでも返るので Cookie を消さない。消すとほかのロールのログインまで終わる
+export const aiBackendFetch = async (
+  path: string,
+  init?: RequestInit,
+): Promise<Response | undefined> => {
+  const token = readAiToken();
+  if (token === undefined) {
+    return undefined;
+  }
+  const result = await backendFetch(path, init, { token });
+  return Result.isFailure(result) && result.error instanceof SessionExpiredError
+    ? undefined
+    : unwrapBackend(result);
+};
