@@ -24,7 +24,7 @@ import { Translate } from "#/shared/ui/icons/translate";
 import { Zap } from "#/shared/ui/icons/zap";
 
 const categoryTexts = {
-  セキュリティ: "注意喚起とか脆弱性の話",
+  セキュリティ: "脆弱性や攻撃の話、認証とか守る仕組み",
   開発技術: "設計や開発まわりの記事・スライド",
   UIデザイン: "見た目や操作感、アイコンやフォントの話",
   AI: "AI とかエージェントまわり",
