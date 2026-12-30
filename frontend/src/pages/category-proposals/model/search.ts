@@ -16,5 +16,12 @@ const pick = <T extends string>(options: readonly T[], value: string) => {
 export const statesOf = (value: string | undefined): CategoryProposalState[] =>
   value === undefined ? ["ready"] : pick(categoryProposalState.options, value);
 
+export const toggleStates = (value: string | undefined, toggled: CategoryProposalState[]) => {
+  const current = statesOf(value);
+  return categoryProposalState.options
+    .filter((s) => current.includes(s) !== toggled.includes(s))
+    .join(",");
+};
+
 export const categoriesOf = (value: string | undefined): Category[] =>
   pick(category.options, value ?? "");

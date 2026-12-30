@@ -1,13 +1,13 @@
 # Contracts: カテゴリの変更候補の API
 
-スキーマの正は `backend/api/openapi.yaml`。ここには使う側 (#422・#423) が要る決まりだけを書く。どの操作も、入力の誤りは 400 `/problems/validation-failed`、許していない相手は 401 `/problems/unauthorized`。
+スキーマの正は `backend/api/openapi.yaml`。ここには使う側 (#423・#437・#438) が要る決まりだけを書く。どの操作も、入力の誤りは 400 `/problems/validation-failed`、許していない相手は 401 `/problems/unauthorized`。
 
 | 操作 | 認可 | 入力 | 応答 |
 |---|---|---|---|
 | `GET /articles/category-review` | `editorAuth` | `after`・`before` (両端を含まず間は 366 日以内)、`cursor` (前の応答の `next`) | 200 `{items: [{id, title, url}], next?}`。50 件ずつ。`next` がなければ終わり |
-| `POST /category-proposals` | `editorAuth` | `{items: [{articleId, category, reason}]}` 1〜100 件。`reason` は 1〜200 字。同じ記事が 2 回以上あれば、最後のものだけを使う | 200 `{skipped: [{articleId, reason}]}`。`skipped` にない記事は保存した |
+| `POST /category-proposals` | `editorAuth` | `{items: [{articleId, category, reason}]}` 1〜100 件。`reason` は 1〜200 字。同じ記事が 2 回以上あれば、最後のものだけを使う | 200 `{skipped: [{articleId, reason}]}`。`skipped` にない記事は保存した。`same-category` の記事に未決の候補があれば取り下げる (行を消す) |
 | `GET /category-proposals` | `bearerAuth` | `state` を 1 つ以上 (`?state=ready&state=blocked`) | 200 `{items, counts: {ready, blocked, applied, dismissed}}` |
-| `POST /category-proposals/apply` | `bearerAuth` | `{items: [{articleId, category}]}` 1〜100 件。`category` は画面で見た変更後のカテゴリ。同じ記事が 2 回以上あれば、最後のものだけを使う | 200 `{entryDates, failed: [{articleId, reason}]}` |
+| `POST /category-proposals/apply` | `bearerAuth` | `{items: [{articleId, from, category}]}` 1〜100 件。`from` と `category` は画面で見た変更前と変更後のカテゴリ。同じ記事が 2 回以上あれば、最後のものだけを使う | 200 `{entryDates, failed: [{articleId, reason}]}` |
 | `POST /category-proposals/dismiss` | `bearerAuth` | 反映と同じ | 200 `{failed}` |
 | `POST /category-proposals/{id}/reopen` | `bearerAuth` | `id` は記事の ID | 204。見送った候補がなければ 404 |
 
@@ -29,10 +29,11 @@
 
 `entryDates` は、反映で表示が変わった Digest の日付 (重複なし、古い順)。`purgeDigestCaches` に渡す。
 
-## WebMCP のツール (#422)
+## WebMCP のツール (#437・#438)
 
 編集のロールのときだけ登録する。認可は backend の `editorAuth` が行う。セッションが切れているかロールが違えば、ログインし直すように `isError` で返す。
 
 | ツール | ページ | 入力 | 返り値 |
 |---|---|---|---|
 | `list_articles_to_review` | `/ai/articles` | `after`・`before`・`cursor` (`GET /articles/category-review` と同じ) | `{instructions, criteria, items, next?}`。`instructions` は迷ったときの順番、`criteria` はカテゴリごとの基準 |
+| `save_category_proposals` | `/ai/category-proposals` | `items` (`POST /category-proposals` と同じ) | `{skipped}` (同じ) |

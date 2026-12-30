@@ -9,9 +9,9 @@ const dateChars = ["年", "月", "日", "火", "水", "木", "金", "土"];
 const sources = globSync(
   ["src/app/**/*.{ts,tsx}", "src/pages/home/**/*.{ts,tsx}", "src/shared/**/*.{ts,tsx}"],
   {
-    // 日付ピッカーはトップに出ず、モーダルの --font-dynamic で描く。*.server.ts と AI への依頼の文・WebMCP のツールの説明 (find-articles.ts は引数の説明) は画面に出ない
+    // 日付ピッカーはトップに出ず、モーダルの --font-dynamic で描く。*.server.ts と AI への依頼の文・WebMCP のツールの説明 (find-articles.ts は引数の説明) は画面に出ない。操作の失敗の文 (failure-message.ts) は管理画面にだけ出る
     exclude: (f) =>
-      /\.(?:test|gen|stories|server)\.tsx?$|date-picker\.tsx$|ai-chat\.ts$|-tool\.ts$|find-articles\.ts$/u.test(
+      /\.(?:test|gen|stories|server)\.tsx?$|date-picker\.tsx$|ai-chat\.ts$|-tool\.ts$|find-articles\.ts$|failure-message\.ts$/u.test(
         f,
       ),
   },

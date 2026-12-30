@@ -7,7 +7,7 @@ import { Favicon } from "#/shared/ui/favicon";
 import { SearchModal } from "#/shared/ui/search-modal";
 import search from "#/shared/ui/search-modal.module.css";
 import { repostAddBlock } from "../model/board";
-import { failureMessage } from "./failure-message";
+import { failureMessage } from "#/shared/lib/failure-message";
 import type { Board, LinkBlock, RepostCandidate } from "../model/board";
 import styles from "./repost-picker.module.css";
 import { resultText } from "#/shared/lib/result-text";

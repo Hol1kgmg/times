@@ -79,6 +79,12 @@ func (s *Server) SaveCategoryProposals(ctx context.Context, req api.SaveCategory
 	for _, item := range items {
 		r, ok := reviewable[item.ArticleId]
 		if reason := skipReason(r, ok, string(item.Category)); reason != "" {
+			// 前の候補を残すと、AI が取り下げた判定を管理者が反映できてしまう
+			if reason == api.SkipSameCategory {
+				if err := q.WithdrawCategoryProposal(ctx, item.ArticleId); err != nil {
+					return nil, err
+				}
+			}
 			skipped = append(skipped, api.SkippedCategoryProposal{ArticleId: item.ArticleId, Reason: reason})
 			continue
 		}
@@ -303,7 +309,8 @@ func decideParams(status string, userID int64, items []api.CategoryProposalDecis
 	out := db.DecideCategoryProposalsParams{Status: status, CreatedBy: userID}
 	for _, item := range items {
 		out.Ids = append(out.Ids, item.ArticleId)
-		out.Categories = append(out.Categories, string(item.Category))
+		out.FromCategories = append(out.FromCategories, string(item.From))
+		out.ToCategories = append(out.ToCategories, string(item.Category))
 	}
 	return out
 }

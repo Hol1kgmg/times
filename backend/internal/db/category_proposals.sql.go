@@ -33,18 +33,20 @@ func (q *Queries) CountDecidedProposals(ctx context.Context, createdBy int64) (C
 
 const decideCategoryProposals = `-- name: DecideCategoryProposals :many
 UPDATE category_proposals p SET status = $1, decided_at = now()
-FROM (SELECT unnest($3::uuid[]) AS id, unnest($4::text[]) AS category) seen, articles a
-WHERE p.article_id = seen.id AND p.to_category = seen.category AND p.status = 'pending'
+FROM (SELECT unnest($3::uuid[]) AS id, unnest($4::text[]) AS from_category,
+  unnest($5::text[]) AS to_category) seen, articles a
+WHERE p.article_id = seen.id AND p.from_category = seen.from_category AND p.to_category = seen.to_category AND p.status = 'pending'
   AND a.id = p.article_id AND a.created_by = $2
 RETURNING p.article_id, p.from_category, a.category AS current_category,
   EXISTS (SELECT 1 FROM category_followers f WHERE f.article_id = p.article_id) AS follows_parent
 `
 
 type DecideCategoryProposalsParams struct {
-	Status     string
-	CreatedBy  int64
-	Ids        []uuid.UUID
-	Categories []string
+	Status         string
+	CreatedBy      int64
+	Ids            []uuid.UUID
+	FromCategories []string
+	ToCategories   []string
 }
 
 type DecideCategoryProposalsRow struct {
@@ -60,7 +62,8 @@ func (q *Queries) DecideCategoryProposals(ctx context.Context, arg DecideCategor
 		arg.Status,
 		arg.CreatedBy,
 		arg.Ids,
-		arg.Categories,
+		arg.FromCategories,
+		arg.ToCategories,
 	)
 	if err != nil {
 		return nil, err
@@ -367,5 +370,15 @@ func (q *Queries) UpsertCategoryProposal(ctx context.Context, arg UpsertCategory
 		arg.AgentID,
 		arg.AgentName,
 	)
+	return err
+}
+
+const withdrawCategoryProposal = `-- name: WithdrawCategoryProposal :exec
+DELETE FROM category_proposals WHERE article_id = $1 AND status = 'pending'
+`
+
+// 決めた候補は残す。見送りの記憶が消えると、同じ変更がまた候補に出るため
+func (q *Queries) WithdrawCategoryProposal(ctx context.Context, articleID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, withdrawCategoryProposal, articleID)
 	return err
 }

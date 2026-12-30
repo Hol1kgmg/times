@@ -30,6 +30,7 @@ import {
   categoryProposalState,
 } from "#/shared/api/schemas";
 import { formatDateTime, formatEntryDate } from "#/shared/lib/entry-date";
+import { failureMessage } from "#/shared/lib/failure-message";
 import { categoryIcons } from "#/shared/ui/category-icons";
 import { Chevron } from "#/shared/ui/chevron";
 import { banIcon } from "#/shared/ui/icons/ban";
@@ -48,7 +49,7 @@ interface CategoryFilter {
 
 interface ViewProps extends CategoryProposalList {
   states: CategoryProposalState[];
-  onStatesChange: (states: CategoryProposalState[]) => void;
+  onStatesToggle: (toggled: CategoryProposalState[]) => void;
   categories: CategoryFilter;
   onCategoriesChange: (categories: CategoryFilter) => void;
   onApply: Decide;
@@ -92,8 +93,8 @@ const stateIcons: Record<CategoryProposalState, string> = {
 };
 
 const decisionTexts = {
-  applied: { done: "反映しました", failed: "反映できませんでした" },
-  dismissed: { done: "見送りました", failed: "見送れませんでした" },
+  applied: { verb: "反映", done: "反映しました", failed: "反映できませんでした" },
+  dismissed: { verb: "見送り", done: "見送りました", failed: "見送れませんでした" },
 };
 
 const categoryOrder = (c: Category) => category.options.indexOf(c);
@@ -133,15 +134,17 @@ const Check = ({
 const Filter = ({
   counts,
   states,
-  onStatesChange,
-}: Pick<ViewProps, "counts" | "states" | "onStatesChange">) => (
+  onStatesToggle,
+}: Pick<ViewProps, "counts" | "states" | "onStatesToggle">) => (
   <ToggleButtonGroup
     aria-label="表示する状態"
     className={styles.filter}
     selectedKeys={states}
     selectionMode="multiple"
     onSelectionChange={(keys) => {
-      onStatesChange(categoryProposalState.options.filter((s) => keys.has(s)));
+      onStatesToggle(
+        categoryProposalState.options.filter((s) => keys.has(s) !== states.includes(s)),
+      );
     }}
   >
     {categoryProposalState.options.map((s) => (
@@ -399,7 +402,7 @@ export const CategoryProposalsView = ({
   items,
   counts,
   states,
-  onStatesChange,
+  onStatesToggle,
   categories,
   onCategoriesChange,
   onApply,
@@ -462,7 +465,9 @@ export const CategoryProposalsView = ({
       for (let start = 0; start < targets.length; start += categoryProposalDecisionLimit) {
         const batch = targets.slice(start, start + categoryProposalDecisionLimit);
         // oxlint-disable-next-line no-await-in-loop -- 途中で失敗したら残りを送らず、どこまで決まったかを示す
-        const failed = await send(batch.map((t) => ({ articleId: t.articleId, category: t.to })));
+        const failed = await send(
+          batch.map((t) => ({ articleId: t.articleId, from: t.from, category: t.to })),
+        );
         const reasons = new Map(failed.map((f) => [f.articleId, f.reason]));
         mark(batch, (id) => reasons.get(id) ?? done);
         select(
@@ -472,9 +477,9 @@ export const CategoryProposalsView = ({
         succeeded += batch.length - failed.length;
         rejected += failed.length;
       }
-    } catch {
+    } catch (error) {
       mark(targets.slice(succeeded + rejected), () => null);
-      toast.error(`${text.failed}。時間をおいてもう一度試してください`);
+      toast.error(failureMessage(error, text.verb));
     }
     if (succeeded > 0) {
       toast.success(`${succeeded} 件を${text.done}`);
@@ -489,9 +494,9 @@ export const CategoryProposalsView = ({
       await onReopen(item.articleId);
       mark([item], () => "reopened");
       toast.success("見送りを取り消しました");
-    } catch {
+    } catch (error) {
       mark([item], () => null);
-      toast.error("取り消せませんでした。時間をおいてもう一度試してください");
+      toast.error(failureMessage(error, "取り消し"));
     }
   };
 
@@ -518,7 +523,7 @@ export const CategoryProposalsView = ({
         <div className={styles.list}>
           <div className={styles.bar}>
             <div className={styles.filters}>
-              <Filter counts={counts} states={states} onStatesChange={onStatesChange} />
+              <Filter counts={counts} states={states} onStatesToggle={onStatesToggle} />
               <ActionGroup aria-label="カテゴリの絞り込み" className={styles.menus}>
                 <CategoryMenu
                   countOf={(c) =>

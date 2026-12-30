@@ -62,7 +62,7 @@ import { BoardDragDrop } from "./board-drag-drop";
 import { Box } from "./box";
 import { DateField } from "./date-field";
 import { DraftCard } from "./draft-card";
-import { failureMessage } from "./failure-message";
+import { failureMessage } from "#/shared/lib/failure-message";
 import type { CardActions } from "./draft-card";
 import { PreviewDialog } from "./preview-dialog";
 import { RepostAdd, RepostPicker } from "./repost-picker";

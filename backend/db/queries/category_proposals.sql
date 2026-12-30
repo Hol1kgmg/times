@@ -26,6 +26,10 @@ ON CONFLICT (article_id) DO UPDATE SET from_category = EXCLUDED.from_category, t
   reason = EXCLUDED.reason, agent_id = EXCLUDED.agent_id, agent_name = EXCLUDED.agent_name,
   status = 'pending', proposed_at = now(), decided_at = NULL;
 
+-- name: WithdrawCategoryProposal :exec
+-- 決めた候補は残す。見送りの記憶が消えると、同じ変更がまた候補に出るため
+DELETE FROM category_proposals WHERE article_id = $1 AND status = 'pending';
+
 -- name: ListCategoryProposals :many
 -- lim が NULL なら全件。未決は件数を数えるために全部要る
 SELECT p.article_id, p.from_category, p.to_category, p.reason, p.agent_name, p.proposed_at, p.decided_at,
@@ -70,8 +74,9 @@ ORDER BY x.article_id, d.entry_date;
 -- name: DecideCategoryProposals :many
 -- 画面で見た候補と違うものは決めない。開いている間に AI が置き換えられるため (specs/036 research R3)
 UPDATE category_proposals p SET status = sqlc.arg(status), decided_at = now()
-FROM (SELECT unnest(sqlc.arg(ids)::uuid[]) AS id, unnest(sqlc.arg(categories)::text[]) AS category) seen, articles a
-WHERE p.article_id = seen.id AND p.to_category = seen.category AND p.status = 'pending'
+FROM (SELECT unnest(sqlc.arg(ids)::uuid[]) AS id, unnest(sqlc.arg(from_categories)::text[]) AS from_category,
+  unnest(sqlc.arg(to_categories)::text[]) AS to_category) seen, articles a
+WHERE p.article_id = seen.id AND p.from_category = seen.from_category AND p.to_category = seen.to_category AND p.status = 'pending'
   AND a.id = p.article_id AND a.created_by = sqlc.arg(created_by)
 RETURNING p.article_id, p.from_category, a.category AS current_category,
   EXISTS (SELECT 1 FROM category_followers f WHERE f.article_id = p.article_id) AS follows_parent;

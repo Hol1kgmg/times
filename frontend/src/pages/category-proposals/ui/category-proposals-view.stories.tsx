@@ -5,6 +5,7 @@ import { fn, screen, userEvent } from "storybook/test";
 import type { z } from "zod";
 import { categoryProposal } from "#/shared/api";
 import type { FailedCategoryProposal } from "#/shared/api";
+import { categoryProposalState } from "#/shared/api/schemas";
 import { toast, Toaster } from "#/shared/ui/toast";
 import { fixture } from "#storybook/fixture";
 import { withRouter } from "#storybook/with-router";
@@ -145,7 +146,11 @@ const Filterable = ({
         items={shown}
         states={states}
         onCategoriesChange={setCategories}
-        onStatesChange={setStates}
+        onStatesToggle={(toggled) => {
+          setStates((prev) =>
+            categoryProposalState.options.filter((s) => prev.includes(s) !== toggled.includes(s)),
+          );
+        }}
       />
       <Toaster />
     </>
@@ -160,7 +165,7 @@ const meta = {
     states: ["ready"],
     categories: { from: [], to: [] },
     onCategoriesChange: fn<ComponentProps<typeof CategoryProposalsView>["onCategoriesChange"]>(),
-    onStatesChange: fn<ComponentProps<typeof CategoryProposalsView>["onStatesChange"]>(),
+    onStatesToggle: fn<ComponentProps<typeof CategoryProposalsView>["onStatesToggle"]>(),
     onApply: decide,
     onDismiss: decide,
     onReopen: fn<ComponentProps<typeof CategoryProposalsView>["onReopen"]>(async () => {
