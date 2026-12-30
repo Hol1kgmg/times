@@ -1,6 +1,6 @@
 # Contracts: カテゴリの変更候補の API
 
-スキーマの正は `backend/api/openapi.yaml`。ここには使う側 (#422・#423) が要る決まりだけを書く。どの操作も、入力の誤りは 400 `/problems/validation-failed`、許していない相手は 401 `/problems/unauthorized`。
+スキーマの正は `backend/api/openapi.yaml`。ここには使う側 (#423・#437・#438) が要る決まりだけを書く。どの操作も、入力の誤りは 400 `/problems/validation-failed`、許していない相手は 401 `/problems/unauthorized`。
 
 | 操作 | 認可 | 入力 | 応答 |
 |---|---|---|---|
@@ -29,7 +29,7 @@
 
 `entryDates` は、反映で表示が変わった Digest の日付 (重複なし、古い順)。`purgeDigestCaches` に渡す。
 
-## WebMCP のツール (#422)
+## WebMCP のツール (#437・#438)
 
 編集のロールのときだけ登録する。認可は backend の `editorAuth` が行う。セッションが切れているかロールが違えば、ログインし直すように `isError` で返す。
 

@@ -4,7 +4,7 @@
 
 **Tests**: 含める (constitution V)。件数は plan.md の「テスト」のとおり
 
-**範囲**: issue #421 (backend とロールの選択肢)。AI のツールは #422、管理ページは #423 (Phase 6)
+**範囲**: issue #421 (backend とロールの選択肢)。AI のツールは #437・#438、管理ページは #423 (Phase 6)
 
 ## Phase 1: Foundational
 
