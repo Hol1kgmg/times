@@ -9,7 +9,7 @@ just fe-test-e2e category-check
 docker compose stop api-e2e
 ```
 
-e2e では AI がないので、すべての記事が「判定できず」になる。
+e2e では、偽の AI (`frontend/e2e/cloudflare-workers.ts`) がタイトルの印のとおりに判定し、反映して公開画面のカテゴリが変わるところまで通す。印のない記事は「判定できず」になる。
 
 ## 反映の API (実 DB)
 

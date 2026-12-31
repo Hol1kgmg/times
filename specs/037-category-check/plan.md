@@ -38,7 +38,7 @@ Storybook で決めた画面 (`CategoryCheckView`、実装済み) を管理者�
 | II. 契約ファースト | ✅ | `openapi.yaml` は変えない。応答は生成型に縛った Zod スキーマで読む |
 | III. サーバー関数経由 | ✅ | backend も AI もサーバー関数からだけ呼び、入力を Zod で検証する |
 | IV. 最小実装 | ✅ | 依存・設定・テーブルを足さない。推定の呼び出しは既存の関数から切り出して共有する |
-| V. テストとスキーマ | ⚠️ | 反映を画面から通す e2e を書けない (Complexity Tracking) |
+| V. テストとスキーマ | ✅ | 判定から反映までを e2e 1 本で通す。AI は e2e 用の偽物に差し替える (Complexity Tracking) |
 
 ## Project Structure
 
@@ -99,6 +99,4 @@ backend/api/http/                              # 2 操作の呼び出し例
 
 ## Complexity Tracking
 
-| 違反 | 必要な理由 | 却下した代替案 |
-|---|---|---|
-| 反映を画面から通す e2e を書かない | ローカルには AI がなく (adr/frontend/0011)、すべて「判定できず」になるので反映の対象が出ない。カテゴリを変える SQL とキャッシュの削除は変更候補の反映と同じ関数で、`category-proposals` の e2e が通る。残る API の口は、手動で実 DB に対して確かめる | 環境変数で偽の判定を返す: 本番のコードにテスト用の分岐が入る。サーバー関数の応答をブラウザで差し替える: TanStack Start の内部の応答の形に依存し、更新のたびに壊れる |
+違反はない。反映を画面から通す e2e には AI の判定が要るので、e2e 用の Vite 設定 (`frontend/e2e/vite.config.ts`) でだけ `cloudflare:workers` を偽の AI に差し替える。環境変数で偽の判定を返す案は、本番のコードにテスト用の分岐が入るので採らない。

@@ -114,6 +114,7 @@
 - [X] T020 [P] `adr/frontend/0011-suggest-category-with-workers-ai-clef.md` の Affected paths に `frontend/src/pages/category-check/` を足す
 - [X] T021 完了の判定を通す: `just lint`・`just test`・`just fe-typecheck`・`just fe-build`、e2e は `category-check` と、推定の切り出しが登録に触れるので `digest-new`
 - [X] T022 quickstart.md の「反映の API (実 DB)」の 4 項目を、e2e 用の backend と T014 の例で確かめる
+- [X] T024 `frontend/e2e/vite.config.ts` で `cloudflare:workers` を偽の AI (`frontend/e2e/cloudflare-workers.ts`) に差し替え、T019 の e2e を、反映して公開画面のカテゴリが変わるところまで延ばす
 - [ ] T023 デプロイの後に、quickstart.md の「本番」の 5 項目を確かめ、1 日に判定できる件数を `specs/037-category-check/research.md` の R3 に書く
 
 ---

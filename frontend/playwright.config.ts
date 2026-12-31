@@ -28,7 +28,7 @@ export default defineConfig({
       reuseExistingServer: !isCI,
     },
     {
-      command: `pnpm dev --port ${port}`,
+      command: `pnpm dev --config e2e/vite.config.ts --port ${port}`,
       url: `http://localhost:${port}`,
       env: {
         ADMIN_LOGIN_PATH: "e2e-secret-login-path",
