@@ -45,10 +45,17 @@
 
           shellHook = ''
             lefthook install >/dev/null
+            # apm install は変更がなくても 3 秒以上かかり、direnv の読み込みごとに待たされるため
+            stamp=apm_modules/.install-stamp
             # CI は -c で apm install --frozen を直接呼んで失敗を拾うため、ここでは二重に走らせない
-            if [ -z "''${CI:-}" ] && ! out=$(apm install --frozen 2>&1); then
-              printf '%s\n' "$out" >&2
-              echo "apm install --frozen に失敗した。apm.yml を変えたなら just apm を実行する" >&2
+            if [ -z "''${CI:-}" ] && { [ ! -e "$stamp" ] || [ ! -d .agents/skills ] \
+              || [ -n "$(find apm.yml apm.lock.yaml flake.lock packages -newer "$stamp")" ]; }; then
+              if out=$(apm install --frozen 2>&1); then
+                touch "$stamp"
+              else
+                printf '%s\n' "$out" >&2
+                echo "apm install --frozen に失敗した。apm.yml を変えたなら just apm を実行する" >&2
+              fi
             fi
           '';
         };
