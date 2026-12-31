@@ -50,7 +50,7 @@ dependencies:
     .agents/skills/frontend-ui-design/references/digest-post.md: sha256:3c76a80faafeeb5849e1f1acaeefa42609693b6610ee4dc279544f10f1460362
     .agents/skills/frontend-ui-design/references/home.md: sha256:26657a18a54419d88527b951c3b2fb307369f54ea46f192b340e369f6855a3c9
     .agents/skills/frontend-ui-design/references/not-found.md: sha256:919f2d34dffdd6287d09ca1190fbb11a35fcfcf6ab393a869959aa37a00cdd32
-    .agents/skills/frontend-ui-design/references/shell.md: sha256:f6ac720fcea0795c9f2f96cd46651efce7f2873479282752fc8250cef4d5cfab
+    .agents/skills/frontend-ui-design/references/shell.md: sha256:e105dad360b1caf58292103f1b913cc58d58aa5ac395e2b3029ff9307a0c1b42
     .agents/skills/investigate-production/SKILL.md: sha256:b0ac6358925450cfaccddf8cc0cda58489b453b80dde061d1ffd2134c27cefda
     .agents/skills/speckit-analyze/SKILL.md: sha256:72a6e6ff794e3099debe70e492433b94e6c8da57e49e03e8711b506ecfc3e608
     .agents/skills/speckit-checklist/SKILL.md: sha256:34c8c681f5472f2790d65ac29ca01e23f4f32ab6f06c9dca1b38fc89e2cfba86
@@ -64,7 +64,7 @@ dependencies:
     .agents/skills/speckit-taskstoissues/SKILL.md: sha256:76a6ec1fcc2d4f2f4ae4d1a70e59eca034fd9a3f97c5454094b023ed3da65151
   source: local
   local_path: ./packages/project
-  content_hash: sha256:4ee8ab2fc6c012b707c5fbd16fb5fe329c8eb96f02286f8c0c124bc4785806e7
+  content_hash: sha256:fa626dc9a6dad552f4d2380bebb75cd1fe35b4874feb94f24a44244acbb1bd5c
 - repo_url: _local/template
   name: template
   version: 0.0.0
@@ -1911,7 +1911,7 @@ deployments:
   owners:
   - ./packages/project
   active_owner: ./packages/project
-  content_hash: sha256:f6ac720fcea0795c9f2f96cd46651efce7f2873479282752fc8250cef4d5cfab
+  content_hash: sha256:e105dad360b1caf58292103f1b913cc58d58aa5ac395e2b3029ff9307a0c1b42
 - kind: project-relative
   target: agent-skills
   value: .agents/skills/gcloud

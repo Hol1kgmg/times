@@ -32,7 +32,7 @@ Digest の登録・編集では、追加した URL がすべて未分類に入�
 
 ## Implementation Plan
 
-- **Affected paths**: `frontend/wrangler.toml`、`frontend/vite.config.ts`、`frontend/src/shared/api/category-suggestion.server.ts`、`frontend/src/shared/api/suggest-category.ts`、`frontend/src/pages/digest-editor/`
+- **Affected paths**: `frontend/wrangler.toml`、`frontend/vite.config.ts`、`frontend/src/shared/api/category-suggestion.server.ts`、`frontend/src/shared/api/suggest-category.ts`、`frontend/src/pages/digest-editor/`、`frontend/src/pages/category-check/`
 
 ### Verification
 

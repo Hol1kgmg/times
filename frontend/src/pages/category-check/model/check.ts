@@ -15,6 +15,13 @@ export interface Answer {
 
 export type RejectReason = "not-reviewable" | "category-changed" | "same-category" | "unexpected";
 
+export const rejectLabels: Record<RejectReason, string> = {
+  "not-reviewable": "対象外の記事",
+  "category-changed": "ほかで変更済み",
+  "same-category": "同じカテゴリ",
+  unexpected: "想定外の失敗",
+};
+
 export interface CheckRow extends CheckArticle {
   answer: Answer | "failed";
   applied?: "sending" | "applied" | RejectReason;

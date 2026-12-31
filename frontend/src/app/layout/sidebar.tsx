@@ -50,6 +50,9 @@ const AdminTabs = ({ admin, onNavigate }: Props & { admin: AdminViewer }) => (
     <RouterLink className={styles.link} to="/admin/articles/categories" onClick={onNavigate}>
       <span className={styles.hash}>#</span>カテゴリの見直し
     </RouterLink>
+    <RouterLink className={styles.link} to="/admin/articles/category-check" onClick={onNavigate}>
+      <span className={styles.hash}>#</span>AI の判定とのズレ
+    </RouterLink>
     {/* トークンを発行する画面を AI に案内しないよう、WebMCP の移動先にもなる adminChannels に入れない */}
     <RouterLink className={styles.link} to="/admin/ai-agents" onClick={onNavigate}>
       <span className={styles.hash}>#</span>AI のログイン

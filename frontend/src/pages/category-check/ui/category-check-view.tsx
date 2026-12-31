@@ -36,6 +36,7 @@ import {
   checkStates,
   isTooLong,
   nextSort,
+  rejectLabels,
   sortRows,
   stateOf,
   toPercent,
@@ -108,13 +109,6 @@ const applyLabels: Record<Exclude<ApplyState, "none">, string> = {
 };
 
 const applyIcons = { applied: checkIcon, rejected: "M18 6 6 18M6 6l12 12" };
-
-const rejectLabels: Record<RejectReason, string> = {
-  "not-reviewable": "対象外の記事",
-  "category-changed": "ほかで変更済み",
-  "same-category": "同じカテゴリ",
-  unexpected: "想定外の失敗",
-};
 
 const sortKeys: SortKey[] = ["applied", "title", ...category.options, "status"];
 
