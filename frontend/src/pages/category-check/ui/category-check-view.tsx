@@ -29,7 +29,6 @@ import { banIcon } from "#/shared/ui/icons/ban";
 import { checkIcon } from "#/shared/ui/icons/check";
 import { circleIcon } from "#/shared/ui/icons/circle";
 import { LineIcon } from "#/shared/ui/icons/line-icon";
-import { minusIcon } from "#/shared/ui/icons/minus";
 import { ModalDialog } from "#/shared/ui/modal";
 import { toast } from "#/shared/ui/toast";
 import {
@@ -96,7 +95,7 @@ const stateLabels: Record<CheckState, string> = {
 
 const stateIcons: Record<CheckState, string> = {
   target: circleIcon,
-  below: minusIcon,
+  below: "M12 5v14M6 13l6 6 6-6",
   failed: banIcon,
   same: "M5 9h14M5 15h14",
 };

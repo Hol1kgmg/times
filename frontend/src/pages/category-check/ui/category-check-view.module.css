@@ -571,7 +571,8 @@
   background: none;
 }
 
-.mark[data-state="sending"] {
+/* 一致は対応が要らないので、しきい値未満と同じグレーの丸にすると見分けられない */
+.mark:is([data-state="sending"], [data-state="same"]) {
   border-color: transparent;
   background: none;
 }
