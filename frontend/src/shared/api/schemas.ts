@@ -370,6 +370,28 @@ export const dismissedCategoryProposals = z.object({
   failed: failedCategoryProposal.array(),
 }) satisfies z.ZodType<Schemas["DismissedCategoryProposals"]>;
 
+export const categoryCheckPage = z.object({
+  items: z.object({ id: articleId, title: z.string(), url: z.url(), category }).array(),
+  next: articleId.optional(),
+}) satisfies z.ZodType<Schemas["CategoryCheckPage"]>;
+
+// openapi.yaml の CategoryChanges の maxItems
+export const categoryChanges = z
+  .object({ articleId, from: category, category })
+  .array()
+  .min(1)
+  .max(100) satisfies z.ZodType<Schemas["CategoryChanges"]["items"]>;
+
+export const recategorizedArticles = z.object({
+  entryDates: z.iso.date().array(),
+  failed: z
+    .object({
+      articleId,
+      reason: z.enum(["not-reviewable", "category-changed", "same-category", "unexpected"]),
+    })
+    .array(),
+}) satisfies z.ZodType<Schemas["RecategorizedArticles"]>;
+
 export type DigestId = z.infer<typeof digestId>;
 export type ArticleId = z.infer<typeof articleId>;
 export type Category = z.infer<typeof category>;
