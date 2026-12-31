@@ -356,6 +356,65 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+  /articles/category-check:
+    get:
+      operationId: listArticlesForCategoryCheck
+      description: 管理者が AI の判定と比べる記事を、今のカテゴリ付きで 50 件ずつ返す。期間と対象の記事は /articles/category-review と同じ (issue #451)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: after
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: before
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: cursor
+          in: query
+          description: 前の応答の next。続きを読む
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryCheckPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /articles/recategorize:
+    post:
+      operationId: recategorizeArticles
+      description: 記事ごとに、記事と、親のカテゴリに従う子のカテゴリを変える。変えられなかった記事は failed で返し、残りは変える (issue #451)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryChanges"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecategorizedArticles"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
   /category-proposals:
     get:
       operationId: listCategoryProposals
@@ -1386,6 +1445,81 @@ components:
         url:
           type: string
           format: uri
+    CategoryCheckPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryCheckArticle"
+        next:
+          type: string
+          format: uuid
+          description: 続きがあるときだけ入る。cursor に渡す
+    CategoryCheckArticle:
+      type: object
+      required: [id, title, url, category]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        url:
+          type: string
+          format: uri
+        category:
+          $ref: "#/components/schemas/Category"
+    CategoryChanges:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          description: 同じ記事が 2 回以上あれば、最後のものだけを使う
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/CategoryChange"
+    CategoryChange:
+      type: object
+      required: [articleId, from, category]
+      properties:
+        articleId:
+          type: string
+          format: uuid
+        from:
+          $ref: "#/components/schemas/Category"
+          description: 判定したときのカテゴリ。判定の間に管理者が直した記事を上書きしないため
+        category:
+          $ref: "#/components/schemas/Category"
+    RecategorizedArticles:
+      type: object
+      required: [entryDates, failed]
+      properties:
+        entryDates:
+          type: array
+          description: 表示が変わった Digest の日付。重複なしで古い順
+          items:
+            type: string
+            format: date
+        failed:
+          type: array
+          items:
+            $ref: "#/components/schemas/FailedCategoryChange"
+    FailedCategoryChange:
+      type: object
+      required: [articleId, reason]
+      properties:
+        articleId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          description: not-reviewable は対象外の記事 (消えた・下書きだけ・親に従う子)、category-changed は判定の後にカテゴリが変わった、same-category は変更前後が同じ、unexpected は想定外の失敗
+          enum: [not-reviewable, category-changed, same-category, unexpected]
+          x-enum-varnames: [ChangeNotReviewable, ChangeCategoryChanged, ChangeSameCategory, ChangeUnexpected]
     NewCategoryProposals:
       type: object
       required: [items]
