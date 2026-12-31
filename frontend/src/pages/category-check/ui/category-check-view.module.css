@@ -1,0 +1,703 @@
+.page {
+  container-type: inline-size;
+  padding: var(--space-4);
+  font-family: var(--font-dynamic);
+}
+
+/* モバイルヘッダーは半透明で周りも空いているので、見出しの行の上へ抜けた行が見えてしまう */
+.page::before {
+  content: "";
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky-bar);
+  display: block;
+  height: var(--header-offset);
+  margin: calc((var(--header-offset) + var(--space-4)) * -1) calc(var(--space-4) * -1)
+    var(--space-4);
+  background-color: var(--color-bg);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(100%, 1200px);
+  margin-inline: auto;
+}
+
+.heading {
+  composes: t-date from global;
+  margin: 0;
+}
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.field {
+  composes: t-meta from global;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+  color: var(--color-text-muted);
+}
+
+.input {
+  composes: t-body from global;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-family: inherit;
+}
+
+.input:focus {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
+.input:user-invalid {
+  border-color: var(--color-danger);
+}
+
+.input:disabled {
+  background-color: var(--color-field-disabled);
+  color: var(--color-text-faint);
+  cursor: not-allowed;
+}
+
+.button {
+  composes: t-body button from global;
+  padding: var(--space-1) var(--space-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* しきい値を動かして件数の桁が変わっても、隣のボタンをずらさない */
+.apply {
+  min-width: 14ch;
+}
+
+/* ボタンが出たときの高さを普段から取る */
+.runStatus {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: calc(var(--space-4) + var(--space-2));
+}
+
+.statusText {
+  composes: t-body from global;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-half);
+  max-width: 480px;
+}
+
+.progressText {
+  composes: t-body from global;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  display: block;
+  height: var(--space-half);
+  overflow: hidden;
+  border-radius: var(--radius-favicon);
+  background-color: var(--color-fill-subtle);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  background-color: var(--color-accent);
+  transition: inline-size 0.2s ease-out;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.threshold {
+  composes: t-body from global;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.thresholdLabel {
+  white-space: nowrap;
+}
+
+/* つまみが端でも枠の外へはみ出さないよう、溝の左右を空ける */
+.range {
+  width: 200px;
+  height: var(--space-3);
+  margin-inline: var(--space-1);
+  cursor: pointer;
+}
+
+.range::before,
+.rangeFill {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(50% - var(--space-half) / 2);
+  height: var(--space-half);
+  border-radius: var(--radius-favicon);
+}
+
+.range::before {
+  inline-size: 100%;
+  background-color: var(--color-border);
+}
+
+.rangeFill {
+  background-color: var(--color-accent);
+}
+
+.thumb {
+  top: 50%;
+  width: var(--space-3);
+  height: var(--space-3);
+  border: 1px solid var(--color-surface);
+  border-radius: 50%;
+  background-color: var(--color-accent);
+  box-shadow: var(--shadow-menu);
+}
+
+.thumb[data-focus-visible] {
+  outline: auto;
+}
+
+.threshold[data-disabled] {
+  color: var(--color-text-faint);
+
+  & :is(.range, .thumb) {
+    cursor: not-allowed;
+  }
+
+  & :is(.rangeFill, .thumb) {
+    background-color: var(--color-text-faint);
+  }
+}
+
+.thresholdValue {
+  display: flex;
+  align-items: center;
+  gap: var(--space-half);
+
+  & .input {
+    width: 7ch;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    /* 増減ボタンが右に場所を取り、数字が枠の中央からずれる */
+    appearance: textfield;
+  }
+
+  & .input::-webkit-inner-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.tabs,
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.tabList {
+  display: flex;
+  gap: var(--space-half);
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tab {
+  composes: t-body from global;
+  padding: var(--space-half) var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.tab:is([data-hovered], [data-selected]) {
+  background-color: var(--color-selected);
+  color: var(--color-accent);
+}
+
+.tab[data-selected] {
+  font-weight: 600;
+}
+
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-half);
+}
+
+/* 失敗の 2 つはどちらも人が確かめる記事なので、同じ黄にしてアイコンと文字で見分ける */
+:is(.filterItem, .mark):is([data-state="failed"], [data-state="rejected"]) {
+  --state: var(--color-state-blocked);
+}
+
+:is(.filterItem, .mark)[data-state="target"] {
+  --state: var(--color-state-ready);
+}
+
+:is(.filterItem, .mark)[data-state="applied"] {
+  --state: var(--color-state-applied);
+}
+
+:is(.filterItem, .mark):is([data-state="below"], [data-state="same"]) {
+  --state: var(--color-state-dismissed);
+}
+
+.stateIcon {
+  display: block;
+  flex-shrink: 0;
+  color: var(--state);
+}
+
+.filterItem {
+  composes: t-body from global;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-half);
+  padding: var(--space-half) var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: none;
+  color: var(--color-text-muted);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.filterItem[data-hovered] {
+  border-color: color-mix(in oklab, var(--state) 50%, var(--color-surface));
+  background-color: color-mix(in oklab, var(--state) 8%, var(--color-surface));
+  color: oklch(from var(--state) var(--state-text-lightness) c h);
+}
+
+.filterItem[data-selected] {
+  border-color: var(--state);
+  background-color: color-mix(in oklab, var(--state) 20%, var(--color-surface));
+  color: oklch(from var(--state) var(--state-text-lightness) c h);
+  font-weight: 600;
+}
+
+/* 選ぶと太字で幅が広がり、隣のボタンがずれるので、太字の幅を普段から取る */
+.steadyLabel {
+  display: inline-grid;
+
+  &::after {
+    content: attr(data-text) / "";
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: 600;
+  }
+}
+
+.filterCount {
+  min-width: 3ch;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+/* auto だと、絞り込みや並べ替えのたびに列の幅が動く */
+.table {
+  composes: t-body from global;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.column {
+  position: sticky;
+  top: var(--header-offset);
+  z-index: var(--z-sticky-marker);
+  padding: var(--space-1) var(--space-2);
+  border-block: 1px solid var(--color-border);
+  background-color: var(--color-fill-faint);
+  color: var(--color-text-muted);
+  font-weight: 600;
+  text-align: start;
+}
+
+.column[data-allows-sorting] {
+  cursor: pointer;
+}
+
+.column:is([data-hovered], [data-sort-direction]) {
+  color: var(--color-accent);
+}
+
+.column[data-column="category"] {
+  width: 72px;
+  padding-inline: var(--space-half);
+  text-align: center;
+}
+
+.column[data-column="status"] {
+  width: 72px;
+  padding-inline: var(--space-half);
+  text-align: center;
+}
+
+.column[data-column="applied"] {
+  width: 64px;
+  padding-inline: var(--space-half);
+  text-align: center;
+}
+
+.categoryLabel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* 並べ替えの矢印の分だけ、アイコンが列の中央からずれる */
+.categoryLabel > .columnLabel,
+.column:is([data-column="applied"], [data-column="status"]) > .columnLabel {
+  position: relative;
+
+  & > .sortIcon {
+    position: absolute;
+    inset-inline-start: 100%;
+  }
+}
+
+.shortName {
+  composes: t-meta from global;
+  color: inherit;
+  white-space: nowrap;
+}
+
+.columnLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-half);
+  white-space: nowrap;
+}
+
+/* 並べ替えていない列も場所を取り、見出しをずらさない */
+.sortIcon {
+  color: var(--color-text-faint);
+  transition: transform 0.2s ease-out;
+
+  @media (--hover) {
+    visibility: hidden;
+  }
+}
+
+.column:is([data-hovered], [data-focus-visible], [data-sort-direction]) .sortIcon {
+  visibility: visible;
+  color: inherit;
+}
+
+/* 並べ替える前は、最初に押したときの向きを見せる。カテゴリだけは高い順から始まる */
+.column:is([data-sort-direction="ascending"], :not([data-sort-direction], [data-column="category"]))
+  .sortIcon {
+  transform: rotate(180deg);
+}
+
+.cell {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.cell:not([data-column="title"]) {
+  padding: var(--space-half);
+}
+
+.cell:is([data-column="applied"], [data-column="status"]) {
+  text-align: center;
+}
+
+.heat,
+.swatch {
+  /* 濃くしすぎると、ダークで上の数字が 4.5:1 を切る */
+  background-color: color-mix(
+    in oklab,
+    var(--color-brand) calc(var(--probability, 0) * 55%),
+    var(--color-bg)
+  );
+}
+
+.heat {
+  display: block;
+  padding-block: var(--space-half);
+  border-radius: var(--radius-card);
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.heat[data-choice] {
+  font-weight: 700;
+}
+
+/* border だと、囲んだマスだけ大きさが変わる */
+:is(.heat, .swatch)[data-current] {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.legendRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.reset {
+  flex-shrink: 0;
+  padding: var(--space-half) var(--space-1);
+}
+
+.legend {
+  composes: t-meta from global;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-half) var(--space-3);
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-half);
+}
+
+.scale {
+  display: inline-flex;
+  border: 1px solid var(--color-border);
+}
+
+.swatch {
+  width: var(--space-3);
+  height: var(--space-2);
+}
+
+.article {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.title {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title:is([data-hovered], [data-focus-visible]) {
+  color: var(--color-accent);
+}
+
+.categoryIcon {
+  flex-shrink: 0;
+  color: var(--color-brand);
+}
+
+.mark {
+  display: inline-grid;
+  place-items: center;
+  width: var(--space-4);
+  height: var(--space-4);
+  border: 1px solid var(--state);
+  vertical-align: middle;
+  border-radius: 50%;
+  background-color: color-mix(in oklab, var(--state) 20%, var(--color-surface));
+  color: oklch(from var(--state) var(--state-text-lightness) c h);
+}
+
+/* 実線の空の丸は、選べるラジオボタンに見える */
+.mark[data-state="pending"] {
+  border: 1px dashed var(--color-text-faint);
+  background: none;
+}
+
+.mark[data-state="sending"] {
+  border-color: transparent;
+  background: none;
+}
+
+.spinner {
+  composes: spinner from global;
+}
+
+.note {
+  composes: t-meta from global;
+  flex-shrink: 0;
+  color: var(--color-text);
+}
+
+.empty {
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.modal {
+  composes: modal from global;
+  width: 400px;
+  padding: var(--space-4);
+}
+
+.modalBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.modalTitle {
+  composes: t-title from global;
+  margin: 0;
+}
+
+.modalText {
+  composes: t-body from global;
+  margin: 0;
+}
+
+.modalActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* サイドバーの分だけ表が窓より狭いので、窓幅では判定できない */
+@container (width < 900px) {
+  .table,
+  .header,
+  .table > tbody {
+    display: block;
+  }
+
+  .header > tr,
+  .row {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .header {
+    position: sticky;
+    top: var(--header-offset);
+    z-index: var(--z-sticky-marker);
+  }
+
+  .header > tr {
+    border-block: 1px solid var(--color-border);
+    background-color: var(--color-fill-faint);
+  }
+
+  .row {
+    padding-block: var(--space-1);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .column,
+  .column:is([data-column="applied"], [data-column="category"], [data-column="status"]) {
+    position: static;
+    width: auto;
+    padding: var(--space-half);
+    border: none;
+  }
+
+  .cell,
+  .cell:not([data-column="title"]) {
+    padding: var(--space-half);
+    border: none;
+  }
+
+  /* 7 つのマスを見出しの真下にそろえるため、反映・記事・判定を上の段へ出す */
+  .column[data-column="applied"] {
+    grid-area: 1 / 1;
+  }
+
+  .column[data-column="title"] {
+    grid-area: 1 / 2 / auto / 7;
+  }
+
+  .column[data-column="status"] {
+    grid-area: 1 / 7;
+  }
+
+  .cell[data-column="title"] {
+    grid-area: 1 / 2 / auto / 7;
+  }
+
+  .cell[data-column="applied"] {
+    grid-area: 1 / 1;
+  }
+
+  .article {
+    flex-wrap: wrap;
+  }
+
+  .cell[data-column="status"] {
+    grid-area: 1 / 7;
+  }
+
+  .title {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .threshold {
+    flex: 1 1 320px;
+    min-width: 0;
+  }
+
+  .range {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill,
+  .sortIcon {
+    transition: none;
+  }
+}
+
+/* 7 等分すると、短い名前でも隣の列に重なる */
+@container (width < 520px) {
+  .shortName {
+    display: none;
+  }
+}

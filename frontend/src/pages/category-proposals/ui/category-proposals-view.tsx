@@ -38,8 +38,10 @@ import { Chevron } from "#/shared/ui/chevron";
 import { CopyToast, useCopyToast } from "#/shared/ui/copy-toast";
 import { banIcon } from "#/shared/ui/icons/ban";
 import { checkIcon } from "#/shared/ui/icons/check";
+import { circleIcon } from "#/shared/ui/icons/circle";
 import { clipboardIcon } from "#/shared/ui/icons/clipboard";
 import { LineIcon } from "#/shared/ui/icons/line-icon";
+import { minusIcon } from "#/shared/ui/icons/minus";
 import { RouterLink } from "#/shared/ui/router-link";
 import { toast } from "#/shared/ui/toast";
 import styles from "./category-proposals-view.module.css";
@@ -85,8 +87,6 @@ const failureLabels: Record<FailedCategoryProposal["reason"], string> = {
 const isFailure = (outcome: Outcome | undefined): outcome is FailedCategoryProposal["reason"] =>
   outcome !== undefined && outcome in failureLabels;
 
-const circleIcon = "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0 -16";
-const minusIcon = "M5 12h14";
 const arrowIcon = "M5 12h14m-6 -6l6 6l-6 6";
 
 const stateIcons: Record<CategoryProposalState, string> = {
