@@ -23,14 +23,14 @@
 | category_proposals_article_id_not_null | n | NOT NULL article_id |
 | category_proposals_change_check | CHECK | CHECK ((from_category <> to_category)) |
 | category_proposals_decided_check | CHECK | CHECK (((status = 'pending'::text) = (decided_at IS NULL))) |
-| category_proposals_from_category_check | CHECK | CHECK ((from_category = ANY (ARRAY['セキュリティ'::text, '開発技術'::text, 'UIデザイン'::text, 'AI'::text, 'チーム・キャリア'::text, '面白そうなツール・サービス'::text, 'その他'::text]))) |
+| category_proposals_from_category_check | CHECK | CHECK ((from_category = ANY (ARRAY['セキュリティ'::text, '開発技術'::text, 'デザイン'::text, 'AI'::text, 'チーム・キャリア'::text, '面白そうなツール・サービス'::text, 'その他'::text]))) |
 | category_proposals_from_category_not_null | n | NOT NULL from_category |
 | category_proposals_proposed_at_not_null | n | NOT NULL proposed_at |
 | category_proposals_reason_check | CHECK | CHECK ((reason ~ '\S'::text)) |
 | category_proposals_reason_not_null | n | NOT NULL reason |
 | category_proposals_status_check | CHECK | CHECK ((status = ANY (ARRAY['pending'::text, 'applied'::text, 'dismissed'::text]))) |
 | category_proposals_status_not_null | n | NOT NULL status |
-| category_proposals_to_category_check | CHECK | CHECK ((to_category = ANY (ARRAY['セキュリティ'::text, '開発技術'::text, 'UIデザイン'::text, 'AI'::text, 'チーム・キャリア'::text, '面白そうなツール・サービス'::text, 'その他'::text]))) |
+| category_proposals_to_category_check | CHECK | CHECK ((to_category = ANY (ARRAY['セキュリティ'::text, '開発技術'::text, 'デザイン'::text, 'AI'::text, 'チーム・キャリア'::text, '面白そうなツール・サービス'::text, 'その他'::text]))) |
 | category_proposals_to_category_not_null | n | NOT NULL to_category |
 | category_proposals_article_id_fkey | FOREIGN KEY | FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE |
 | category_proposals_pkey | PRIMARY KEY | PRIMARY KEY (article_id) |

@@ -6,7 +6,7 @@
 - [気持ちぃ〜角丸 Squircle](https://speakerdeck.com/ryu1013/kimochi-sumi-maru-squircle)
 - [コロプラのオンラインゲーム開発・運営システム基盤を解説。バックエンドエンジニア向け研修資料が公開｜ゲームメーカーズ](https://gamemakers.jp/article/2026_10_09_146906/)
   - [【資料公開】2026年度 新卒研修「オンラインゲームのシステム全体像」を実施しました！ - COLOPL Tech Blog](https://blog.colopl.dev/entry/2026/10/06/110000)
-UIデザイン
+デザイン
 
 - 🔥 [今さら理解するウェブフォントver.2026](https://speakerdeck.com/takanorip/imasara-rikai-suru-ver-2026)
 - [404s — A Curated Gallery of Creative Error Page Designs](https://www.404s.design/)
@@ -40,7 +40,7 @@ AI
 - 🔥 [TanStack Start | version.1.0公開](https://tanstack.com/start/latest)
   - [TanStack Start の「型安全」が型にしている 5 つの場所 | ashunar0](https://ashunar0.dev/posts/tanstack-type-safety/)
 - [フロントエンドのモデルに境界を引く](https://speakerdeck.com/babywkb/furonto-endo-no-moderu-ni-kyoukai-o-hiku)
-UIデザイン
+デザイン
 
 - [HTML-in-Canvasで作る未来のWeb UI表現](https://speakerdeck.com/clockmaker/html-in-canvas)
 AI

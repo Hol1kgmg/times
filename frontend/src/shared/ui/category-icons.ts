@@ -14,7 +14,7 @@ export const categoryIcons: Record<
 > = {
   セキュリティ: ShieldCheck,
   開発技術: Terminal,
-  UIデザイン: Palette,
+  デザイン: Palette,
   AI: Sparkles,
   "チーム・キャリア": UsersRound,
   "面白そうなツール・サービス": Rocket,

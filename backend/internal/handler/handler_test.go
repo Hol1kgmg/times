@@ -113,7 +113,7 @@ func TestToDigest(t *testing.T) {
 		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "セキュリティ", Title: "a-child-1", Url: "https://a.example/1", ParentID: &a}),
 		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "その他", Title: "b", Url: "https://b.example"}),
 		// 子は親の直後とは限らず、別の枠の後ろに来ても親の下に入る
-		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "UIデザイン", Title: "a-child-2", Url: "https://a.example/2", ParentID: &a}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "デザイン", Title: "a-child-2", Url: "https://a.example/2", ParentID: &a}),
 		placed(db.ListArticlesByDigestsRow{ID: c, Category: "開発技術", Title: "c", Url: "https://c.example", IsHot: true}),
 		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "開発技術", Title: "c-child", Url: "https://c.example/child", ParentID: &c, IsHot: true}),
 	}
@@ -147,7 +147,7 @@ func TestToDigest(t *testing.T) {
 		t.Errorf("children: got %v", got.Articles[0].Children)
 	}
 	// 親の元の掲載は、子のカテゴリが違っても親のカテゴリで出す
-	if got.Articles[0].Category != "セキュリティ" || got.Articles[0].Children[1]["category"] != "UIデザイン" {
+	if got.Articles[0].Category != "セキュリティ" || got.Articles[0].Children[1]["category"] != "デザイン" {
 		t.Errorf("category: got %s", body)
 	}
 	if got.Articles[0].Hot || !got.Articles[2].Hot {
@@ -175,9 +175,9 @@ func TestToDigestRepost(t *testing.T) {
 		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "開発技術", Title: "c", Url: "https://p.example/c", ParentID: &p, IsRepost: true}),
 		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "開発技術", Title: "d", Url: "https://p.example/d", ParentID: &p}),
 		placed(db.ListArticlesByDigestsRow{ID: q, Category: "セキュリティ", Title: "q", Url: "https://q.example", IsRepost: true, IsHot: true}),
-		placed(db.ListArticlesByDigestsRow{ID: h, Category: "UIデザイン", Title: "h", Url: "https://h.example", IsRepost: true, IsHot: true}),
-		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "UIデザイン", Title: "h1", Url: "https://h.example/1", ParentID: &h, IsHot: true}),
-		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "UIデザイン", Title: "h2", Url: "https://h.example/2", ParentID: &h}),
+		placed(db.ListArticlesByDigestsRow{ID: h, Category: "デザイン", Title: "h", Url: "https://h.example", IsRepost: true, IsHot: true}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "デザイン", Title: "h1", Url: "https://h.example/1", ParentID: &h, IsHot: true}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "デザイン", Title: "h2", Url: "https://h.example/2", ParentID: &h}),
 	}
 	body, err := json.Marshal(toDigest(db.Digest{ID: uuid.New()}, rows, false))
 	if err != nil {
@@ -227,7 +227,7 @@ func TestToDigestSplitsRepostChildrenByCategory(t *testing.T) {
 	p := uuid.New()
 	rows := []db.ListArticlesByDigestsRow{
 		placed(db.ListArticlesByDigestsRow{ID: p, Category: "セキュリティ", Title: "p", Position: 0, IsRepost: true}),
-		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "UIデザイン", Title: "y", ParentID: &p, Position: 1, IsRepost: true}),
+		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "デザイン", Title: "y", ParentID: &p, Position: 1, IsRepost: true}),
 		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "開発技術", Title: "q", Position: 2}),
 		placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "開発技術", Title: "x", ParentID: &p, Position: 3}),
 	}
@@ -239,7 +239,7 @@ func TestToDigestSplitsRepostChildrenByCategory(t *testing.T) {
 		}
 		got = append(got, line)
 	}
-	want := []string{"セキュリティ p true", "UIデザイン p false y", "開発技術 q true", "開発技術 p false x"}
+	want := []string{"セキュリティ p true", "デザイン p false y", "開発技術 q true", "開発技術 p false x"}
 	if !slices.Equal(got, want) {
 		t.Errorf("got %q, want %q", got, want)
 	}
@@ -251,7 +251,7 @@ func TestToDigestOmitsRecalledParentWithoutVisibleChildren(t *testing.T) {
 	p := uuid.New()
 	recalled := placed(db.ListArticlesByDigestsRow{ID: p, Category: "セキュリティ", Title: "p", IsRepost: true})
 	recalled.Placed = false
-	child := placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "UIデザイン", Title: "y", ParentID: &p, IsRepost: true})
+	child := placed(db.ListArticlesByDigestsRow{ID: uuid.New(), Category: "デザイン", Title: "y", ParentID: &p, IsRepost: true})
 	child.OriginalStatus = &private
 	if got := toDigest(db.Digest{ID: uuid.New()}, []db.ListArticlesByDigestsRow{recalled, child}, true).Articles; len(got) != 0 {
 		t.Errorf("got %+v", got)

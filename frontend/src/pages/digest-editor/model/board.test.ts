@@ -478,13 +478,13 @@ describe("保存済みの Digest を開く", () => {
       digest.parse({
         ...saved,
         articles: [
-          article(1, { ...repost, category: "UIデザイン", listed: false, children: [child(11)] }),
+          article(1, { ...repost, category: "デザイン", listed: false, children: [child(11)] }),
           article(1, { ...repost, category: "開発技術", children: [child(12)] }),
         ],
       }),
     );
 
-    expect(b.UIデザイン[0]?.id).not.toBe(b.開発技術[0]?.id);
+    expect(b.デザイン[0]?.id).not.toBe(b.開発技術[0]?.id);
   });
 
   it("sends a repost as a reference to the article, keeping the hot flags of its children", () => {
@@ -610,7 +610,7 @@ describe("再掲載の子", () => {
     開発技術: [
       draft("p", {
         repost: { category: "セキュリティ", listed: false },
-        children: [repostChild("c"), { ...link("n"), category: "UIデザイン" }],
+        children: [repostChild("c"), { ...link("n"), category: "デザイン" }],
       }),
     ],
   });
@@ -839,10 +839,10 @@ describe("掲載済みの記事に紐付ける", () => {
   });
 
   it("keeps the category of the linked article when the parent is on the board in another box", () => {
-    const b = linkToParent({ ...linked, UIデザイン: [draft("u")] }, "u", published, "q");
+    const b = linkToParent({ ...linked, デザイン: [draft("u")] }, "u", published, "q");
 
     expect(pinReposts(b)).toStrictEqual(b);
-    expect(b.UIデザイン.map((d) => [d.id, d.url, d.children.map((c) => c.id)])).toStrictEqual([
+    expect(b.デザイン.map((d) => [d.id, d.url, d.children.map((c) => c.id)])).toStrictEqual([
       ["q", published.url, ["u"]],
     ]);
     expect(b.開発技術[1]?.children.map((c) => c.id)).toStrictEqual(["c"]);

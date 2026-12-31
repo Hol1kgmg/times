@@ -31,7 +31,7 @@ const meta = {
           ],
         },
         {
-          category: "UIデザイン",
+          category: "デザイン",
           hot: false,
           repost: false,
           title: "CSS の @starting-style",

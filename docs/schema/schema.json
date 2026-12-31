@@ -262,7 +262,7 @@
         {
           "name": "articles_category_check",
           "type": "CHECK",
-          "def": "CHECK ((category = ANY (ARRAY['セキュリティ'::text, '開発技術'::text, 'UIデザイン'::text, 'AI'::text, 'チーム・キャリア'::text, '面白そうなツール・サービス'::text, 'その他'::text])))",
+          "def": "CHECK ((category = ANY (ARRAY['セキュリティ'::text, '開発技術'::text, 'デザイン'::text, 'AI'::text, 'チーム・キャリア'::text, '面白そうなツール・サービス'::text, 'その他'::text])))",
           "table": "public.articles",
           "referenced_table": "",
           "columns": [
@@ -1280,7 +1280,7 @@
         {
           "name": "category_proposals_from_category_check",
           "type": "CHECK",
-          "def": "CHECK ((from_category = ANY (ARRAY['セキュリティ'::text, '開発技術'::text, 'UIデザイン'::text, 'AI'::text, 'チーム・キャリア'::text, '面白そうなツール・サービス'::text, 'その他'::text])))",
+          "def": "CHECK ((from_category = ANY (ARRAY['セキュリティ'::text, '開発技術'::text, 'デザイン'::text, 'AI'::text, 'チーム・キャリア'::text, '面白そうなツール・サービス'::text, 'その他'::text])))",
           "table": "public.category_proposals",
           "referenced_table": "",
           "columns": [
@@ -1350,7 +1350,7 @@
         {
           "name": "category_proposals_to_category_check",
           "type": "CHECK",
-          "def": "CHECK ((to_category = ANY (ARRAY['セキュリティ'::text, '開発技術'::text, 'UIデザイン'::text, 'AI'::text, 'チーム・キャリア'::text, '面白そうなツール・サービス'::text, 'その他'::text])))",
+          "def": "CHECK ((to_category = ANY (ARRAY['セキュリティ'::text, '開発技術'::text, 'デザイン'::text, 'AI'::text, 'チーム・キャリア'::text, '面白そうなツール・サービス'::text, 'その他'::text])))",
           "table": "public.category_proposals",
           "referenced_table": "",
           "columns": [
