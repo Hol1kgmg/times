@@ -20,7 +20,7 @@
 
 | Name | Type | Definition |
 | ---- | ---- | ---------- |
-| articles_category_check | CHECK | CHECK ((category = ANY (ARRAY['セキュリティ'::text, '開発技術'::text, 'UIデザイン'::text, 'AI'::text, 'チーム・キャリア'::text, '面白そうなツール・サービス'::text, 'その他'::text]))) |
+| articles_category_check | CHECK | CHECK ((category = ANY (ARRAY['セキュリティ'::text, '開発技術'::text, 'デザイン'::text, 'AI'::text, 'チーム・キャリア'::text, '面白そうなツール・サービス'::text, 'その他'::text]))) |
 | articles_category_not_null | n | NOT NULL category |
 | articles_created_at_not_null | n | NOT NULL created_at |
 | articles_created_by_not_null | n | NOT NULL created_by |

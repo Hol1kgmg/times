@@ -229,7 +229,7 @@ test("公開した記事を別の日の登録画面でタイトルから探し�
   await page.waitForLoadState("networkidle");
   await fillDate(page, first);
   await collect(`https://e2e.example/repost/${run}/picked`, title);
-  await dragFirstUnsortedTo("UIデザイン");
+  await dragFirstUnsortedTo("デザイン");
   await page.getByRole("button", { name: "登録方法を選ぶ" }).click();
   await page.getByRole("menuitemradio", { name: "公開して登録" }).click();
   await publish.click();
@@ -282,7 +282,7 @@ test("公開した記事を別の日に新しい記事の親として紐付け�
   await page.waitForLoadState("networkidle");
   await fillDate(page, first);
   await collect(`https://e2e.example/repost/${run}/linked-parent`, parent);
-  await dragFirstUnsortedTo("UIデザイン");
+  await dragFirstUnsortedTo("デザイン");
   await page.getByRole("button", { name: "登録方法を選ぶ" }).click();
   await page.getByRole("menuitemradio", { name: "公開して登録" }).click();
   await publish.click();
@@ -330,7 +330,7 @@ test("公開した記事を別の日に新しい記事の親として紐付け�
   await page.goto(`/admin/digests/${linked}/edit`);
   await page.waitForLoadState("networkidle");
 
-  await expect(linksIn(page, "UIデザイン")).toHaveText([parent]);
+  await expect(linksIn(page, "デザイン")).toHaveText([parent]);
   await expect(linksIn(page, "開発技術")).toHaveText([parent, child]);
 
   await context.close();

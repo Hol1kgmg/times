@@ -13,7 +13,7 @@ func TestParse(t *testing.T) {
 - [a](https://a.example)
   - [a1](https://a.example/1)
   - [a2](https://a.example/2)
-UIデザイン
+デザイン
 - 🔥 [b](https://b.example)
 
 2日目
@@ -28,7 +28,7 @@ UIデザイン
 		t.Fatalf("days = %+v", days)
 	}
 	d1 := days[0]
-	if len(d1.categories) != 2 || d1.categories[0].name != "開発技術" || d1.categories[1].name != "UIデザイン" {
+	if len(d1.categories) != 2 || d1.categories[0].name != "開発技術" || d1.categories[1].name != "デザイン" {
 		t.Fatalf("categories = %+v", d1.categories)
 	}
 	a := d1.categories[0].items

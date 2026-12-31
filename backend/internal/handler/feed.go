@@ -81,7 +81,7 @@ func weekday(t time.Time) rune {
 }
 
 // openapi.yaml の Category の enum 順。生成コードは順を持たないので写す (TestCategoryOrderMatchesSpec)
-var categoryOrder = []api.Category{api.CategorySecurity, api.CategoryDev, api.CategoryUI, api.CategoryAI, api.CategoryTeam, api.CategoryTools, api.CategoryOther}
+var categoryOrder = []api.Category{api.CategorySecurity, api.CategoryDev, api.CategoryDesign, api.CategoryAI, api.CategoryTeam, api.CategoryTools, api.CategoryOther}
 
 // 公開ページと同じ toDigest(public) の Digest から取り、非公開の記事を載せない
 func imageTitles(d api.Digest) ([]string, bool) {
