@@ -73,7 +73,8 @@ func (s *Server) recategorizeArticle(ctx context.Context, item api.CategoryChang
 
 func changeFailure(current string, item api.CategoryChange) api.FailedCategoryChangeReason {
 	switch {
-	case current != string(item.From):
+	// 応答だけ失われた反映のやり直しを断ると、日付が届かず公開画面のキャッシュを消せない
+	case current != string(item.From) && current != string(item.Category):
 		return api.ChangeCategoryChanged
 	case item.From == item.Category:
 		return api.ChangeSameCategory

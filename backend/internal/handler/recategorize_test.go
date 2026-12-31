@@ -16,6 +16,7 @@ func TestChangeFailure(t *testing.T) {
 	}{
 		{"判定したときのまま", "AI", "その他", ""},
 		{"判定の後に変わった", "開発技術", "その他", api.ChangeCategoryChanged},
+		{"すでに変更後のカテゴリになっている", "その他", "その他", ""},
 		{"変更前後が同じ", "AI", "AI", api.ChangeSameCategory},
 	} {
 		if got := changeFailure(tc.current, api.CategoryChange{From: "AI", Category: tc.to}); got != tc.want {
