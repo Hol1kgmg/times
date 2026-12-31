@@ -24,5 +24,12 @@ export const suggestCategoryWithAi = async (article: {
       },
     },
   });
-  return categoryFromAnswer(answers.parse(res).answers.category);
+  const answer = answers.parse(res).answers.category;
+  // 確率は応答に含めないので、未分類になった理由は Workers Logs でしか追えない
+  console.log({
+    suggestCategory: article.url,
+    choice: answer.choice,
+    probabilities: answer.probabilities,
+  });
+  return categoryFromAnswer(answer);
 };
