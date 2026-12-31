@@ -30,7 +30,7 @@ const categoryTexts = {
   AI: "AI とかエージェントまわり",
   "チーム・キャリア": "チームや開発の進め方、働き方、学び方",
   "面白そうなツール・サービス": "ちょっと触ってみたいもの",
-  その他: "趣味や技術以外の内容",
+  その他: "技術以外の趣味などの話",
 } satisfies Record<Category, string>;
 
 const arrowIcon = "M5 12h14M13 6l6 6-6 6";
