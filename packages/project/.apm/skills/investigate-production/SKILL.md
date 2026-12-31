@@ -33,16 +33,9 @@ kitesurf (MCP サーバー `kitesurf`、ツール名は `mcp__kitesurf__*`) で�
 
 WebMCP ツールで分かることは WebMCP ツールで調べ、画面の表示や操作は `take_snapshot` で確かめる。
 
-| 画面 | WebMCP ツール | 分かること |
-|---|---|---|
-| `/` | `get_latest_digest` | 最新の Digest (日付・カテゴリ・記事) |
-| `/` | `navigate` | `/timeline`・`/ask` へ移る |
-| `/timeline` | `search_articles` | 読み込まれている記事をタイトルで探す。未ログインで見られるのは最新から 1 か月分 |
-| `/ai/login` | `login_with_token`・`get_ai_session`・`logout` | AI のログイン状態と、ロールで使えるページ (`pages`) |
-| `/ai/*` | `navigate` | ロールで使えるページへ移る。できることは、移った先のツールの説明で分かる |
-| その他 | なし | `take_snapshot` で見る |
+未ログインの `/timeline` で見られるのは、最新から 1 か月分だけ。ログイン後に使えるページは、`/ai/login` のツールの応答 (`pages`) で分かる。
 
-1. `list_webmcp_tools` で今の画面のツールを見る。表と違えば、一覧のほうを正とする
+1. `list_webmcp_tools` で今の画面のツールと説明を見る。ツールのない画面は `take_snapshot` で見る
 2. `execute_webmcp_tool` で呼ぶ。`input` は JSON 文字列で渡す (`"{\"keywords\":[\"NGINX\"]}"`)
 3. 画面が崩れている・動かないときは、`list_console_messages` と `list_network_requests` を見る。`[kitesurf-fonts]`・`[ks-fonts]`・`[ks-fetch]` は kitesurf 自身のログなので無視する
 
@@ -67,7 +60,7 @@ WebMCP ツールで分かることは WebMCP ツールで調べ、画面の表�
 
 編集のロールのトークンと、期間か候補の ID を渡されたときだけ行う。
 
-1. ログインし、`pages` のページへ `navigate` で移って、ツールの説明のとおりに進める
+1. ログインし、ツールの説明のとおりに進める
 2. 見直しでは、読んだ件数・保存した件数・保存しなかった件数を報告する。直しでは、直した候補と変更後のカテゴリ、直さなかった理由、`missing` で返った ID を報告する
 3. 反映は `/admin/articles/categories` で行うよう伝える
 
