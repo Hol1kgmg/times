@@ -42,7 +42,7 @@ description: このリポジトリの frontend の見た目と動きの決まり
 - **入力欄**: 付属するボタン (カレンダーなど) は同じ角丸の枠の中に入れ、1px 線で区切る。状態は外枠に出し、フォーカス中は `--color-accent`、断られたら `--color-danger` にする。押せないときは枠の地を `--color-field-disabled` にし、枠の中の押せないボタンは地を透明にする。文字を薄くするだけでは白い地のまま押せそうに見え、ボタンだけ `--color-surface` の地で残ると沈んだ枠の中で浮くため。テキスト入力は素の `<input>` にする。React Aria Components の `TextField` はブラウザの入力ミスの吹き出しを止めるため (adr/frontend/0009)。
 - **選択の型**: 選択中とホバーは同じ地 (`--color-selected`) と `--color-accent` の文字にし、選択中だけ文字を 600 にして見分ける (サイドバー、日付)。
 - **チェックボックス**: 選択中と一部だけ選択中は、箱を `--color-accent` で塗り、中の印を `--color-on-brand` にする。未選択は `--color-surface` の地 + 境界線で、ホバー中は枠線だけを `--color-accent` にする。箱が小さく、枠線と印の色だけでは、選択中の行の薄い地の上で選んだものを見分けにくいため。
-- **確率のヒートマップ** (AI の判定とのズレの表): マスの地に `--color-brand` を確率に応じて混ぜる。上に数字を置くので、最大でも 55% までにする。ダークで数字が 4.5:1 を切るため。今のカテゴリは `--color-accent` の 2px の枠、AI の判定は太字で示し、読み上げにも言葉で入れる。濃淡だけでは、確率の低いマスにある今のカテゴリを見つけられないため。
+- **確率のヒートマップ** (AI の判定とのズレの表): マスの地は Contributions Calendar と同じ色にし、0% の `--color-bg` から 25% ごとに `--color-activity-1` 〜 `-4` を通るようになめらかにつなぐ。0% を `--color-activity-0` にしないのは、低いマスを背景になじませるため。数字は、73% までは `--color-heat-text-low`、超えたら `--color-heat-text-high` にする。ダークでは地が暗い色から明るい色へ変わり、1 色では 4.5:1 を切るため。今のカテゴリは `--color-accent` の 2px の枠、AI の判定は太字で示し、読み上げにも言葉で入れる。濃淡だけでは、確率の低いマスにある今のカテゴリを見つけられないため。枠と地の間には `--color-bg` の 2px の隙間を空ける。確率が高いと地が枠と同じ橙になり、枠が見えなくなるため。
 - **選べない理由**: 見た目は小さな印 (`--color-brand` のドットなど) だけにし、理由の言葉は読み上げ用のラベルに入れる。一覧の中に説明文を並べない。ラベルを部品が作るとき (React Aria Components の `Calendar`) は、部品の「選べない」の読み上げで代える。
 - **アイコン**: animate-ui の単色アイコン (`--color-brand`)。例外は言語やフレームワーク、外部の AI サービスを示すロゴで、汎用のアイコンでは見分けられないので、その形を `--color-brand` の単色で描く。言語とフレームワークは simple-icons (`icons/brand.tsx`)、AI サービスは simple-icons にない社があるので LobeHub の icons (`icons/ai-brand.tsx`) から写す。ブランド色は使わない。
 - **モーダル**: `shared/ui/modal` の `ModalDialog` (React Aria Components の `ModalOverlay` + `Modal` + `Dialog`)。本体は浮かせたカードの型 (`global.css` の `.modal` を `composes` する)、背景は `--backdrop-floating` でぼかすだけで暗くしない。ボタンと Esc に加え、外側のクリックでも閉じる (`ModalDialog` と `useModal` の既定)。例外は打ちかけの入力を失うと困るモーダル (記事の編集) で、`closeOnOutside={false}` で外側のクリックでは閉じない。誤って閉じて直した中身が消えないようにするため。検索語のように打ち直せば済む入力は、失って困るものに数えない。日付ピッカーは `<dialog>` の `showModal()` と `useModal` のまま (adr/frontend/0009) で、閉じるボタンも置かない。
@@ -100,8 +100,9 @@ description: このリポジトリの frontend の見た目と動きの決まり
 | 橙の地に載せる文字と印 (HOT の吹き出し・選択中のチェックボックス) | `--color-on-brand` |
 | 強調面の地 | `--color-brand-faint` |
 | 行・セルのホバー・選択中の地 | `--color-selected` |
-| Contributions Calendar のマスの濃さ (記事数の 5 段) | `--color-activity-0` 〜 `--color-activity-4` |
+| Contributions Calendar のマスの濃さ (記事数の 5 段) と、確率のヒートマップの地 | `--color-activity-0` 〜 `--color-activity-4` |
 | Contributions Calendar の公開範囲の地 | `--color-activity-range` |
+| 確率のヒートマップの、73% までの数字 / 73% を超えた数字 | `--color-heat-text-low` / `--color-heat-text-high` |
 | リンク・選択中 | `--color-accent` |
 | 直す必要のある箇所とリンク先が見つからない記事のカードの枠線・エラー文・トーストの失敗のアイコン | `--color-danger` |
 | カテゴリの変更候補の状態と、AI の判定とのズレの表の印 (カプセル・印・絞り込みのボタン) | `--color-state-ready` / `-blocked` / `-applied` / `-dismissed` |

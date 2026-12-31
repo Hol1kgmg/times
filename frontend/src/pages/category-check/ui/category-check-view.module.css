@@ -442,11 +442,26 @@
 
 .heat,
 .swatch {
-  /* 濃くしすぎると、ダークで上の数字が 4.5:1 を切る */
+  --step: calc(var(--probability, 0) * 4);
+  --to-1: color-mix(
+    in oklab,
+    var(--color-activity-1) clamp(0%, var(--step) * 100%, 100%),
+    var(--color-bg)
+  );
+  --to-2: color-mix(
+    in oklab,
+    var(--color-activity-2) clamp(0%, (var(--step) - 1) * 100%, 100%),
+    var(--to-1)
+  );
+  --to-3: color-mix(
+    in oklab,
+    var(--color-activity-3) clamp(0%, (var(--step) - 2) * 100%, 100%),
+    var(--to-2)
+  );
   background-color: color-mix(
     in oklab,
-    var(--color-brand) calc(var(--probability, 0) * 55%),
-    var(--color-bg)
+    var(--color-activity-4) clamp(0%, (var(--step) - 3) * 100%, 100%),
+    var(--to-3)
   );
 }
 
@@ -454,7 +469,12 @@
   display: block;
   padding-block: var(--space-half);
   border-radius: var(--radius-card);
-  color: var(--color-text);
+  /* ダークで白と黒のどちらの数字も 4.5:1 を満たすのは、73% の前後だけ */
+  color: color-mix(
+    in oklab,
+    var(--color-heat-text-high) clamp(0%, (var(--probability) - 0.73) * 100000%, 100%),
+    var(--color-heat-text-low)
+  );
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
@@ -467,6 +487,8 @@
 :is(.heat, .swatch)[data-current] {
   outline: 2px solid var(--color-accent);
   outline-offset: -2px;
+  /* 確率が高いと地が枠と同じ橙になり、枠が見えなくなる */
+  box-shadow: inset 0 0 0 4px var(--color-bg);
 }
 
 .legendRow {
