@@ -9,8 +9,10 @@ duration_ms=$(echo "$input" | jq -r '.cost.total_api_duration_ms // "0"')
 
 transcript=$(echo "$input" | jq -r '.transcript_path // empty')
 
-# レイテンシを秒に変換（小数点1桁）
-latency=$(echo "scale=1; $duration_ms / 1000" | bc)
+api_sec=$((${duration_ms%.*} / 1000))
+api_time="$((api_sec % 60))s"
+[ "$api_sec" -ge 60 ] && api_time="$((api_sec / 60 % 60))m${api_time}"
+[ "$api_sec" -ge 3600 ] && api_time="$((api_sec / 3600))h${api_time}"
 
 last_active=$(grep '"type":"assistant"' "$transcript" 2>/dev/null | tail -n 1 | TZ=Asia/Tokyo jq -r '.timestamp[:19] + "Z" | fromdate | strflocaltime("%T")')
 
@@ -21,5 +23,14 @@ if [ -z "$(find "$pr_cache" -mmin -5 2>/dev/null)" ]; then
 fi
 pr=$(cat "$pr_cache")
 
+used_int=${used%.*}
+if [ "$used_int" -ge 60 ]; then
+  color=31
+elif [ "$used_int" -ge 40 ]; then
+  color=33
+else
+  color=0
+fi
+
 # ステータスライン表示
-echo "${model} | Context: ${used}% used | ${latency}s | ${last_active:--}${pr}"
+printf '%s (%s) | Context: \033[%sm%s%%\033[0m | %s%s\n' "$model" "$api_time" "$color" "$used" "${last_active:--}" "$pr"
