@@ -371,7 +371,9 @@ export const dismissedCategoryProposals = z.object({
 }) satisfies z.ZodType<Schemas["DismissedCategoryProposals"]>;
 
 export const categoryCheckPage = z.object({
-  items: z.object({ id: articleId, title: z.string(), url: z.url(), category }).array(),
+  items: z
+    .object({ id: articleId, title: z.string(), url: z.url(), category: storedCategory })
+    .array(),
   next: articleId.optional(),
 }) satisfies z.ZodType<Schemas["CategoryCheckPage"]>;
 
