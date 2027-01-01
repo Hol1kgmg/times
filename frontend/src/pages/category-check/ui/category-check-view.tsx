@@ -518,8 +518,6 @@ const ConfirmDialog = ({
   onClose: () => void;
 }) => {
   const headingId = useId();
-  // フェードアウトの間もボタンは残り、もう一度押すと反映が並行して走る
-  const confirmed = useRef(false);
   return (
     <ModalDialog className={styles.modal} labelledBy={headingId} onClose={onClose}>
       {({ close }) => (
@@ -538,10 +536,6 @@ const ConfirmDialog = ({
             <Button
               className={styles.button}
               onPress={() => {
-                if (confirmed.current) {
-                  return;
-                }
-                confirmed.current = true;
                 onConfirm();
                 close();
               }}
