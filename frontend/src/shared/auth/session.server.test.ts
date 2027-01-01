@@ -2,7 +2,12 @@ import { isNotFound } from "@tanstack/react-router";
 import { beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import { SESSION_EXPIRED } from "./errors";
 import type { AdminUser, AdminViewer } from "./session.server";
-import { clearAdminToken, readAdminToken, requireAdminToken } from "./session.server";
+import {
+  clearAdminToken,
+  readAdminToken,
+  requireAdminToken,
+  requireVerifiedAdmin,
+} from "./session.server";
 
 const req = vi.hoisted(() => ({
   cookies: new Map<string, string>(),
@@ -46,6 +51,24 @@ describe(requireAdminToken, () => {
     clearAdminToken();
 
     expect(readAdminToken()).toBeUndefined();
+  });
+});
+
+describe(requireVerifiedAdmin, () => {
+  it("treats a cookie that the backend does not know as an expired login", async () => {
+    req.current = new Request("https://t.invalid");
+    req.cookies.set("times_admin", "forged");
+    const unauthorized = Response.json(
+      { type: "/problems/unauthorized", title: "Unauthorized", status: 401 },
+      { status: 401, headers: { "content-type": "application/problem+json" } },
+    );
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(unauthorized));
+
+    await expect(requireVerifiedAdmin()).rejects.toMatchObject({
+      data: { reason: SESSION_EXPIRED },
+    });
+
+    vi.unstubAllGlobals();
   });
 });
 

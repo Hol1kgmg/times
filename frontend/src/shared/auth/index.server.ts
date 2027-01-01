@@ -12,6 +12,7 @@ export {
   clearAdminToken,
   readAdminToken,
   requireAdminToken,
+  requireVerifiedAdmin,
   takeLoginState,
   writeAdminToken,
   writeLoginState,

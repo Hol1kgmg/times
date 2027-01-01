@@ -1,6 +1,6 @@
 # Contract: サーバー関数
 
-`frontend/src/pages/category-check/api/category-check.ts`。どれも `requireAdminToken` を通し、入力を Zod で検証する。backend の契約は `backend/api/openapi.yaml` の `listArticlesForCategoryCheck` と `recategorizeArticles` が正。
+`frontend/src/pages/category-check/api/category-check.ts`。どれも `requireAdminToken` を通し (backend を呼ばない `judgeArticles` は、backend にセッションを照合する `requireVerifiedAdmin`)、入力を Zod で検証する。backend の契約は `backend/api/openapi.yaml` の `listArticlesForCategoryCheck` と `recategorizeArticles` が正。
 
 ## `loadCheckPage` (GET)
 
@@ -10,7 +10,7 @@
 
 ## `judgeArticles` (POST)
 
-- 入力: `{ articles: { url, title }[] }`。1〜10 件
+- 入力: `{ articles: { url, title }[] }`。1〜10 件。url は 2000 字、title は 500 字まで
 - 出力: `(Answer | "failed")[]`。入力と同じ順・同じ件数
 - 失敗: AI の無料枠が尽きたときだけ全体を失敗させる
 - 記事・Digest・キャッシュに触れない

@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { articleId, category } from "#/shared/api/schemas";
 import type { Category } from "#/shared/api";
-import { applyStateOf, isTooLong, nextSort, sortRows, stateOf, toPercent } from "./check";
+import {
+  applyStateOf,
+  isQuotaExhausted,
+  isTooLong,
+  nextSort,
+  sortRows,
+  stateOf,
+  toPercent,
+} from "./check";
 import type { CheckRow } from "./check";
 
 const row = (n: number, choice: Category | "failed", probability = 0): CheckRow => ({
@@ -87,5 +95,15 @@ describe("見出しを押したときの並び", () => {
       { key: "AI", descending: false },
       undefined,
     ]);
+  });
+});
+
+describe(isQuotaExhausted, () => {
+  it("無料枠切れは番号でも文言でも見分け、一時的な混雑とは区別する", () => {
+    expect(isQuotaExhausted(new Error("3036: Account limited"))).toBeTruthy();
+    expect(
+      isQuotaExhausted(new Error("you have used up your daily free allocation of 10,000 neurons")),
+    ).toBeTruthy();
+    expect(isQuotaExhausted(new Error("3040: Capacity temporarily exceeded"))).toBeFalsy();
   });
 });

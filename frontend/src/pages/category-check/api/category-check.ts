@@ -13,8 +13,8 @@ import {
   purgeDigestCaches,
   unwrapBackend,
 } from "#/shared/api/index.server";
-import { requireAdminToken } from "#/shared/auth/index.server";
-import { isTooLong } from "../model/check";
+import { requireAdminToken, requireVerifiedAdmin } from "#/shared/auth/index.server";
+import { isQuotaExhausted, isTooLong } from "../model/check";
 import type { Answer } from "../model/check";
 
 const DAY_MS = 86_400_000;
@@ -44,8 +44,8 @@ const judge = async (article: { url: string; title: string }): Promise<Answer | 
     const parsed = fullAnswer.safeParse(await askCategory(article));
     return parsed.success ? parsed.data : "failed";
   } catch (error) {
-    // 3036 は無料枠切れで、続けても残りがすべて失敗する (specs/037 research R3)
-    if (String(error).includes("3036")) {
+    // 続けても残りがすべて失敗する (specs/037 research R3)
+    if (isQuotaExhausted(error)) {
       throw error;
     }
     console.error({ judgeArticle: article.url, error: String(error) });
@@ -55,10 +55,16 @@ const judge = async (article: { url: string; title: string }): Promise<Answer | 
 
 export const judgeArticles = createServerFn({ method: "POST" })
   .validator(
-    z.object({ articles: z.object({ url: z.url(), title: z.string() }).array().min(1).max(10) }),
+    z.object({
+      articles: z
+        .object({ url: z.url().max(2000), title: z.string().max(500) })
+        .array()
+        .min(1)
+        .max(10),
+    }),
   )
   .handler(async ({ data: { articles } }) => {
-    requireAdminToken();
+    await requireVerifiedAdmin();
     return await Promise.all(articles.map(judge));
   });
 

@@ -123,3 +123,7 @@ export const sortRows = (rows: CheckRow[], sort: Sort | undefined, threshold: nu
       byPair(a, b),
   );
 };
+
+// binding の例外に番号が入るとは書かれていないので、文言でも見る (https://developers.cloudflare.com/workers-ai/platform/errors/)
+export const isQuotaExhausted = (error: unknown) =>
+  /\b3036\b|daily free allocation/u.test(String(error));
