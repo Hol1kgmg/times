@@ -38,7 +38,7 @@ describe(toCsv, () => {
     expect(lineOf({ title: 'a "b"\nc' })).toContain('"a ""b""\nc"');
   });
 
-  it.each(["=1+1", "+1", "-1", "@a", "\ta", "\ra"])(
+  it.each(["=1+1", "+1", "-1", "@a", "＝1+1", "＋1", "－1", "＠a", "\ta", "\ra", "\na"])(
     "does not let the title %j run as a formula",
     (title) => {
       expect(lineOf({ title })).toContain(`"'${title}"`);

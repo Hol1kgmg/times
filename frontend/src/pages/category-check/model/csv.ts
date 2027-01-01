@@ -17,7 +17,8 @@ const header = [
 const quote = (value: string) => `"${value.replaceAll('"', '""')}"`;
 
 // 表計算ソフトが数式として実行する (https://owasp.org/www-community/attacks/CSV_Injection)
-const withoutFormula = (value: string) => (/^[=+\-@\t\r]/u.test(value) ? `'${value}` : value);
+const withoutFormula = (value: string) =>
+  /^[=+\-@＝＋－＠\t\r\n]/u.test(value) ? `'${value}` : value;
 
 const answerCells = ({ answer }: CheckRow, threshold: number) => {
   if (answer === "failed") {
