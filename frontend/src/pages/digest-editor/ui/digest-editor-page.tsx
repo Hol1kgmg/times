@@ -33,6 +33,7 @@ import {
   fromDigest,
   hasDrafts,
   hasFetchingTitle,
+  hasUnsettledSlash,
   linkBlock,
   linkToParent,
   makeChild,
@@ -327,7 +328,8 @@ const DigestForm = <S extends DigestStatus>({
   };
 
   const reasons = blockers(board);
-  const cannotSave = reasons.length > 0 || adding || submitting || entryDate === "";
+  const cannotSave =
+    reasons.length > 0 || adding || hasUnsettledSlash(board) || submitting || entryDate === "";
   const renderBox = (box: BoxId) => (
     <Box key={box} count={board[box].length} id={box}>
       {board[box].map((draft, i) => (

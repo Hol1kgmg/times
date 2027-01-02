@@ -3,7 +3,14 @@ import type { Dispatch, SetStateAction } from "react";
 import { autoTranslateTitle, fetchAnyLinkPreview, suggestCategory } from "#/shared/api";
 import type { Category } from "#/shared/api";
 import type { LinkResult } from "#/shared/lib/parse-link-preview";
-import { draftTitle, emptyTitle, MAX_DRAFTS, settleCategory, settleLink } from "./board";
+import {
+  draftTitle,
+  emptyTitle,
+  MAX_DRAFTS,
+  settleCategory,
+  settleLink,
+  withoutSlash,
+} from "./board";
 import type { Board, Loaded, Rejected } from "./board";
 import { rethrowSessionExpired } from "./rethrow-session-expired";
 import { translateTitles } from "./translate-titles";
@@ -17,7 +24,21 @@ export type Suggested = Category | null | "failed" | "missing";
 
 type GetPreview = (link: string) => Promise<LinkResult>;
 
-const unknown: LinkResult = { preview: null, missing: false };
+type Checked = LinkResult & Pick<Loaded, "slashless">;
+
+const unknown: Checked = { preview: null, missing: false };
+
+// / の有無だけ違う URL を同じ記事として登録できるよう、/ なしで開けるなら / なしにそろえる
+const checkLink = async (link: string, getPreview: GetPreview): Promise<Checked> => {
+  const bare = withoutSlash(link);
+  if (bare !== link) {
+    const result = await getPreview(bare);
+    if (!result.missing) {
+      return { ...result, slashless: true };
+    }
+  }
+  return await getPreview(link);
+};
 
 export const loadLink = async (
   link: string,
@@ -26,21 +47,22 @@ export const loadLink = async (
 ): Promise<Loaded> => {
   let result = unknown;
   try {
-    result = await getPreview(link);
+    result = await checkLink(link, getPreview);
   } catch (error) {
     rethrowSessionExpired(error);
     // 取れなかったときはタイトル空の候補として出し、手で入れてもらう
   }
-  const { preview, missing } = result;
+  const { preview, missing, slashless } = result;
   if (missing) {
     // 存在しないページのタイトルを手で入れさせないので、訳すものもない
     return { source: { title: "", translation: null }, missing: true };
   }
-  return await translateTitles(
+  const titles = await translateTitles(
     draftTitle(link, preview) ?? "",
     preview?.altTitle ?? null,
     translate,
   );
+  return { ...titles, ...(slashless && { slashless }) };
 };
 
 export const fillLink = async (
@@ -120,15 +142,16 @@ export const useAddUrl = (
   const recheck = async (id: string, link: string) => {
     let result = unknown;
     try {
-      result = await getPreview({ data: link });
+      result = await checkLink(link, async (l) => await getPreview({ data: l }));
     } catch {
       // ログイン切れも含め、分からないときは印を外す。見つからないと言い切れず、切れたことは保存で知らせるため
     }
-    const { preview, missing } = result;
+    const { preview, missing, slashless } = result;
     setBoard((b) =>
       settleLink(b, id, link, {
         source: { title: draftTitle(link, preview) ?? "", translation: null },
         ...(missing && { missing }),
+        ...(slashless && { slashless }),
       }),
     );
   };

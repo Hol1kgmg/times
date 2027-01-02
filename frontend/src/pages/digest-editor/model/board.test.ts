@@ -31,6 +31,7 @@ import {
   restoreHidden,
   revert,
   hasFetchingTitle,
+  hasUnsettledSlash,
   setListed,
   settleLink,
   swapTitle,
@@ -127,6 +128,26 @@ describe("集める", () => {
     expect(stripTracking("https://example.com/p?123&q=a%20b")).toBe(
       "https://example.com/p?123&q=a%20b",
     );
+  });
+
+  it("rejects a URL that only differs by the trailing slash of the path", () => {
+    const b = ok(addDraft(emptyBoard(), "https://example.com/a?q=/b", "a"));
+
+    expect(addDraft(b, "https://example.com/a/?q=/b", "x")).toBe("duplicate");
+    expect(addDraft(b, "https://example.com/a?q=/b/", "x")).not.toBe("duplicate");
+  });
+
+  it("holds saving until the trailing slash is settled, then uses the URL without it", () => {
+    const url = "https://example.com/a/#h";
+    const b = ok(addDraft(emptyBoard(), url, "a"));
+    const settled = settleLink(b, "a", url, { ...loaded("a"), slashless: true });
+
+    expect(hasUnsettledSlash(b)).toBe(true);
+    expect(hasUnsettledSlash(settled)).toBe(false);
+    expect(settled[UNSORTED][0]).toMatchObject({
+      url: "https://example.com/a#h",
+      initialUrl: "https://example.com/a#h",
+    });
   });
 
   it("rejects a URL already used by an article or a related article", () => {
@@ -252,6 +273,21 @@ describe("手直し", () => {
     );
 
     expect(revert(translated, "a").その他[0]?.translated).toBe(false);
+  });
+
+  it("keeps the saved URL with its trailing slash when a saved article is reverted", () => {
+    const url = "https://example.com/a/";
+    const b = board({ AI: [draft("a", { url, initialUrl: url, category: "AI" })] });
+    const moved = ok(editLink(b, "a", { url: "https://example.com/z", title: "title a" }));
+    const settled = settleLink(revert(moved, "a"), "a", url, { ...loaded(""), slashless: true });
+
+    expect(settled.AI[0]?.url).toBe(url);
+  });
+
+  it("lets a title be edited when saved articles already differ only by the trailing slash", () => {
+    const b = board({ AI: [draft("a"), draft("b", { url: "https://example.com/a/" })] });
+
+    expect(editLink(b, "a", { url: "https://example.com/a", title: "t" })).not.toBe("duplicate");
   });
 
   it("rejects editing a URL into one another candidate already uses", () => {
