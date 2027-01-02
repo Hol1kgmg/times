@@ -93,8 +93,8 @@ updates:
       default-days: 2
 
   # skill / rules はエージェントの挙動を変えるため auto-merge せずレビューする。cooldown は apm では効かない（adr/from-template/0009）
-  # jactionlint は beta の apm を知らない
-  # jactionlint ignore=dependabot-syntax,dependabot-cooldown
+  # arbitre は beta の apm を知らない
+  # arbitre ignore=dependabot-syntax,dependabot-cooldown
   - package-ecosystem: apm
     directory: /
     schedule:

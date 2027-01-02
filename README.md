@@ -60,7 +60,7 @@ just be-dev    # backend:  http://localhost:8080
 | markserv | `just docs` で Markdown を http://docs.<リポジトリ名>.localhost:1355 に配信する |
 | claude / codex | コーディングエージェント（`AGENTS.md` と `.agents/` を共有して参照する） |
 | go / gopls / sqlc / oapi-codegen | backend 開発（[docs/tech-stack.md](docs/tech-stack.md)）。Postgres と golang-migrate は Docker Compose で動かす |
-| jactionlint / gh-actions-lock | workflow と `dependabot.yml` の検査、`actions.lock` の生成と検証（下の「GitHub Actions の lockfile」） |
+| arbitre / gh-actions-lock | workflow と `dependabot.yml` の検査、`actions.lock` の生成と検証（下の「GitHub Actions の lockfile」） |
 
 エージェント用のスキルとルールは [APM](https://github.com/microsoft/apm) で管理し、`apm.yml` の宣言から devShell 起動時に
 スキルは `.agents/skills`、ルールは `.agents/rules` へ同期されます（`just apm` / `just apm-list`）。Claude Code は symlink の `.claude/skills` と `.claude/rules` から読みます。
@@ -90,7 +90,7 @@ Dependabot が使う apm（0.34.0）は手元と CI の apm（0.35.0）より古
 
 workflow の `uses:` はタグで書き、実行するコミットは [`.github/workflows/actions.lock`](.github/workflows/actions.lock) に固定します（[workflow dependency lockfiles](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles)）。CI の `check` は `just lint-actions` で次の 2 つを実行します。
 
-- `jactionlint`: workflow、`dependabot.yml`、`actions.lock` を検査する（設定は [.github/jactionlint.yaml](.github/jactionlint.yaml)）
+- `arbitre`: workflow、`dependabot.yml`、`actions.lock` を検査する（設定は [.github/arbitre.yaml](.github/arbitre.yaml)）
 - `gh-actions-lock --verify`: lockfile が workflow と一致し、固定したコミットが GitHub 上で正しいかを確かめる
 
 workflow の `uses:` を追加・変更したら、`gh-actions-lock` を実行して lockfile を更新し、workflow と一緒にコミットしてください。SHA で書いた `uses:` は、実行時点のコミットを指すタグに書き換えられます。
