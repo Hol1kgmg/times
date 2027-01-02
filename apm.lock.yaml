@@ -46,7 +46,7 @@ dependencies:
     .agents/rules/quality.md: sha256:6e83b8d2160c73769eb3f9abf846d4b31b1457df2853f83d8397d778a61338fe
     .agents/rules/typescript-app.md: sha256:13c0a3141995e5b04b033bb0962972fb4be44aa984a418824a02bae1c154b064
     .agents/skills/frontend-ui-design/SKILL.md: sha256:20eadae7b78e9d65d1808f887d603cc7145885ac9fdd99f828b940c07a56d00f
-    .agents/skills/frontend-ui-design/references/digest-editor.md: sha256:225cbbd217832bdbe3389354b9b9dbae5ee7e923fcea2bf5f9e57deee3d56bb3
+    .agents/skills/frontend-ui-design/references/digest-editor.md: sha256:20f957db322688aeec7994d672d6aa09bce8f1d9d93d0dfe73485c53bf058e61
     .agents/skills/frontend-ui-design/references/digest-post.md: sha256:3c76a80faafeeb5849e1f1acaeefa42609693b6610ee4dc279544f10f1460362
     .agents/skills/frontend-ui-design/references/home.md: sha256:26657a18a54419d88527b951c3b2fb307369f54ea46f192b340e369f6855a3c9
     .agents/skills/frontend-ui-design/references/not-found.md: sha256:919f2d34dffdd6287d09ca1190fbb11a35fcfcf6ab393a869959aa37a00cdd32
@@ -64,7 +64,7 @@ dependencies:
     .agents/skills/speckit-taskstoissues/SKILL.md: sha256:76a6ec1fcc2d4f2f4ae4d1a70e59eca034fd9a3f97c5454094b023ed3da65151
   source: local
   local_path: ./packages/project
-  content_hash: sha256:95ad55e21ca4c9e839587cd491b1aef91d13289977fa0616be9f9e5cafb61485
+  content_hash: sha256:a64a416afa1fe6b21e945ff1b41505dbafb954b2d3979cf24ee10afbd4c10be5
 - repo_url: _local/template
   name: template
   version: 0.0.0
@@ -1875,7 +1875,7 @@ deployments:
   owners:
   - ./packages/project
   active_owner: ./packages/project
-  content_hash: sha256:225cbbd217832bdbe3389354b9b9dbae5ee7e923fcea2bf5f9e57deee3d56bb3
+  content_hash: sha256:20f957db322688aeec7994d672d6aa09bce8f1d9d93d0dfe73485c53bf058e61
 - kind: project-relative
   target: agent-skills
   value: .agents/skills/frontend-ui-design/references/digest-post.md

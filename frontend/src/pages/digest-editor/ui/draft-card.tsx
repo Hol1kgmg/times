@@ -1,3 +1,4 @@
+import { useDragDropManager } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { useServerFn } from "@tanstack/react-start";
 import { useId, useState, ViewTransition } from "react";
@@ -14,6 +15,7 @@ import {
 import { loadAnyLinkPreview, translateTitle } from "#/shared/api";
 import type { Category } from "#/shared/api";
 import { reducedMotion } from "#/shared/lib/reduced-motion";
+import { useHoverPopover } from "#/shared/lib/use-hover-popover";
 import { useHovered } from "#/shared/lib/use-hovered";
 import { Favicon } from "#/shared/ui/favicon";
 import { Flame } from "#/shared/ui/icons/flame";
@@ -89,38 +91,57 @@ const removeItem = (actions: CardActions, id: string, childCount: number): MenuI
   },
 });
 
-const Menu = ({ items }: { items: MenuItem[] }) => (
-  <MenuTrigger>
-    <Button aria-label="メニュー" className={styles.more} data-card-menu="">
-      ···
-    </Button>
-    <Popover className={styles.menu} offset={0} placement="bottom end">
-      <AriaMenu
-        className={styles.menuList}
-        disabledKeys={items.filter((item) => item.disabled === true).map((item) => item.label)}
+const Menu = ({ items }: { items: MenuItem[] }) => {
+  const manager = useDragDropManager();
+  const { isOpen, shape, onOpenChange, triggerProps, buttonProps, panelProps, cardRef, safeRef } =
+    useHoverPopover({ canHover: () => manager?.dragOperation.status.idle !== false });
+  return (
+    <MenuTrigger isOpen={isOpen} onOpenChange={onOpenChange}>
+      <span className={styles.moreTrigger} {...triggerProps}>
+        <Button aria-label="メニュー" className={styles.more} data-card-menu="" {...buttonProps}>
+          ···
+        </Button>
+      </span>
+      {/* フォーカスの戻り先は開いた時点で決まるので、押した形に替わるときに取り直す */}
+      <Popover
+        key={shape}
+        ref={cardRef}
+        className={styles.menu}
+        isNonModal={shape === "hover"}
+        offset={0}
+        placement="bottom end"
       >
-        {items.map((item) => (
-          <AriaMenuItem
-            key={item.label}
-            className={styles.item}
-            id={item.label}
-            textValue={item.label}
-            onAction={() => {
-              item.onSelect();
-            }}
+        <div {...panelProps}>
+          <span ref={safeRef} aria-hidden className="safe-triangle" />
+          <AriaMenu
+            autoFocus={shape === "press"}
+            className={styles.menuList}
+            disabledKeys={items.filter((item) => item.disabled === true).map((item) => item.label)}
           >
-            <Text slot="label">{item.label}</Text>
-            {typeof item.description === "string" && (
-              <Text className={styles.itemDescription} slot="description">
-                {item.description}
-              </Text>
-            )}
-          </AriaMenuItem>
-        ))}
-      </AriaMenu>
-    </Popover>
-  </MenuTrigger>
-);
+            {items.map((item) => (
+              <AriaMenuItem
+                key={item.label}
+                className={styles.item}
+                id={item.label}
+                textValue={item.label}
+                onAction={() => {
+                  item.onSelect();
+                }}
+              >
+                <Text slot="label">{item.label}</Text>
+                {typeof item.description === "string" && (
+                  <Text className={styles.itemDescription} slot="description">
+                    {item.description}
+                  </Text>
+                )}
+              </AriaMenuItem>
+            ))}
+          </AriaMenu>
+        </div>
+      </Popover>
+    </MenuTrigger>
+  );
+};
 
 const EditDialog = ({
   link,
