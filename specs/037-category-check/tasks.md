@@ -58,7 +58,7 @@
   - `onJudge`: `judgeArticles` と 1.5 秒の待ちを `Promise.all` で同時に始め、両方が終わってから結果を返す。clef は 1 分に 500 回までなので、送る間隔を 1.5 秒以上にするため (R2)。送る前に待つ形にしない。待つ間に画面を離れても 1 回分を送ってしまうため (FR-008)
   - `initialPeriod` はルートの loader の値を渡す
 - [X] T010 [US1] `frontend/src/pages/category-check/index.ts` と `frontend/src/app/routes/_shell/_admin/admin.articles.category-check.tsx` を作る。loader で `Temporal.Now.plainDateISO("Asia/Tokyo")` から今日までの 1 か月を決めて返す (R6)。`frontend/src/app/routeTree.gen.ts` は生成する
-- [X] T011 [US1] `frontend/src/app/layout/sidebar.tsx` の「カテゴリの見直し」のすぐ下に「AI の判定とのズレ」(`/admin/articles/category-check`) を足す。WebMCP の移動先にもなる `adminChannels` には入れない (adr/frontend/0014)
+- [X] T011 [US1] `frontend/src/app/layout/sidebar.tsx` の「カテゴリの見直し」のすぐ下に「判定AIチェック」(`/admin/articles/category-check`) を足す。WebMCP の移動先にもなる `adminChannels` には入れない (adr/frontend/0014)
 
 **Checkpoint**: 画面を開いて判定でき、記事は変わらない。`onApply` と `onDownload` は View の必須の props なので、型チェックは T015 と T018 まで通らない
 

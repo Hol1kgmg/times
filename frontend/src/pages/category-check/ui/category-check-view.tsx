@@ -671,7 +671,7 @@ export const CategoryCheckView = ({
   return (
     <div className={styles.page}>
       <div className={styles.content}>
-        <h1 className={styles.heading}>AI の判定とのズレ</h1>
+        <h1 className={styles.heading}>判定AIチェック</h1>
         <PeriodForm
           busy={busy}
           initial={initialPeriod}

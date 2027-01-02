@@ -30,7 +30,7 @@ test("期間の記事を判定すると結果と CSV に出るだけでカテゴ
   await page.getByRole("button", { name: "公開して登録" }).click();
   await page.waitForURL((u) => u.pathname === "/");
 
-  await page.getByRole("link", { name: "AI の判定とのズレ" }).click();
+  await page.getByRole("link", { name: "判定AIチェック" }).click();
   await page.waitForURL((u) => u.pathname === "/admin/articles/category-check");
   await page.getByLabel("この日から").fill(date);
   await page.getByLabel("この日まで").fill(date);
