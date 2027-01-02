@@ -114,7 +114,7 @@ _sync-pr-open:
 
 # Lint workflows and dependabot.yml, and verify actions.lock against GitHub
 lint-actions:
-    jactionlint
+    arbitre
     gh-actions-lock --verify
 
 # Scan working tree for secrets

@@ -54,4 +54,4 @@ workflow の `uses:` はフル SHA と `# vN` コメントで固定していた�
 
 - issue: https://github.com/Hol1kgmg/claude-temp/issues/55
 - workflow dependency lockfiles: https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles
-- jactionlint: https://jactionlint.jdx.dev/usage
+- jactionlint は v3 で arbitre に改名された。本文の `jactionlint` は `arbitre`、`.github/jactionlint.yaml` は `.github/arbitre.yaml` と読み替える: https://arbitre.jdx.dev
