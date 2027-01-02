@@ -34,7 +34,7 @@ describe(fillLink, () => {
         },
       ),
     ).rejects.toBe(expired);
-    expect(hasFetchingTitle(board)).toBeFalsy();
+    expect(hasFetchingTitle(board)).toBe(false);
   });
 });
 

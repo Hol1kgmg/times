@@ -27,16 +27,16 @@ describe("the answer before the threshold", () => {
   const probabilities = Object.fromEntries(category.options.map((c) => [c, 0.1]));
 
   it("accepts an answer with a probability for every category", () => {
-    expect(fullAnswer.safeParse({ choice: "AI", probabilities }).success).toBeTruthy();
+    expect(fullAnswer.safeParse({ choice: "AI", probabilities }).success).toBe(true);
   });
 
   it("rejects an answer that lacks the probability of one category", () => {
     const { その他: _, ...partial } = probabilities;
 
-    expect(fullAnswer.safeParse({ choice: "AI", probabilities: partial }).success).toBeFalsy();
+    expect(fullAnswer.safeParse({ choice: "AI", probabilities: partial }).success).toBe(false);
   });
 
   it("rejects a choice outside the fixed categories", () => {
-    expect(fullAnswer.safeParse({ choice: "料理", probabilities }).success).toBeFalsy();
+    expect(fullAnswer.safeParse({ choice: "料理", probabilities }).success).toBe(false);
   });
 });

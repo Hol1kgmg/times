@@ -3,10 +3,10 @@ import { article, digestId, digestSummary, digestUpdate, newArticle } from "./sc
 
 describe("schemas", () => {
   it("rejects a non-uuid id", () => {
-    expect(digestId.safeParse("1").success).toBeFalsy();
+    expect(digestId.safeParse("1").success).toBe(false);
     expect(
       digestSummary.safeParse({ id: "1", entryDate: "2026-10-17", status: "published" }).success,
-    ).toBeFalsy();
+    ).toBe(false);
   });
 
   it("rejects a category outside the fixed set", () => {
@@ -22,10 +22,10 @@ describe("schemas", () => {
       children: [],
     };
 
-    expect(article.safeParse({ ...base, category: "その他" }).success).toBeTruthy();
-    expect(article.safeParse({ ...base, category: "未知" }).success).toBeFalsy();
+    expect(article.safeParse({ ...base, category: "その他" }).success).toBe(true);
+    expect(article.safeParse({ ...base, category: "未知" }).success).toBe(false);
     // ホットトピックはカテゴリではなく hot で表す (specs/004)
-    expect(article.safeParse({ ...base, category: "ホットトピック" }).success).toBeFalsy();
+    expect(article.safeParse({ ...base, category: "ホットトピック" }).success).toBe(false);
   });
 
   it("reads the old name of the design category but rejects it for a new article", () => {
@@ -41,7 +41,7 @@ describe("schemas", () => {
     };
 
     expect(article.parse(stored).category).toBe("デザイン");
-    expect(newArticle.safeParse(base).success).toBeFalsy();
+    expect(newArticle.safeParse(base).success).toBe(false);
   });
 
   // 公開ページで隠した記事は中身を持たず、中身のない記事は隠した記事としてしか通らない
@@ -57,18 +57,18 @@ describe("schemas", () => {
       children: [],
     };
 
-    expect(article.parse({ ...base, concealed: true }).concealed).toBeTruthy();
-    expect(article.safeParse(base).success).toBeFalsy();
+    expect(article.parse({ ...base, concealed: true }).concealed).toBe(true);
+    expect(article.safeParse(base).success).toBe(false);
   });
 
   it("accepts only http(s) URLs for a new article", () => {
     const base = { category: "その他", title: "t", children: [] };
 
-    expect(newArticle.safeParse({ ...base, url: "https://x.example/a" }).success).toBeTruthy();
-    expect(newArticle.safeParse({ ...base, url: "http://x.example/a" }).success).toBeTruthy();
+    expect(newArticle.safeParse({ ...base, url: "https://x.example/a" }).success).toBe(true);
+    expect(newArticle.safeParse({ ...base, url: "http://x.example/a" }).success).toBe(true);
     // eslint-disable-next-line no-script-url -- 弾く対象の文字列そのもの
-    expect(newArticle.safeParse({ ...base, url: "javascript:alert(1)" }).success).toBeFalsy();
-    expect(newArticle.safeParse({ ...base, url: "data:text/html,x" }).success).toBeFalsy();
+    expect(newArticle.safeParse({ ...base, url: "javascript:alert(1)" }).success).toBe(false);
+    expect(newArticle.safeParse({ ...base, url: "data:text/html,x" }).success).toBe(false);
   });
 
   it("stores a decomposed dakuten title in composed form", () => {
@@ -88,8 +88,8 @@ describe("schemas", () => {
       articles: [{ category: "その他", title: "t", url: "https://x.example", children: [] }],
     };
 
-    expect(digestUpdate.safeParse(base).success).toBeTruthy();
-    expect(digestUpdate.safeParse({ ...base, status: "private" }).success).toBeTruthy();
-    expect(digestUpdate.safeParse({ ...base, status: "draft" }).success).toBeFalsy();
+    expect(digestUpdate.safeParse(base).success).toBe(true);
+    expect(digestUpdate.safeParse({ ...base, status: "private" }).success).toBe(true);
+    expect(digestUpdate.safeParse({ ...base, status: "draft" }).success).toBe(false);
   });
 });

@@ -36,7 +36,7 @@ describe(requireAdminToken, () => {
       err = error;
     }
 
-    expect(isNotFound(err)).toBeTruthy();
+    expect(isNotFound(err)).toBe(true);
     expect(isNotFound(err) && err.data).toStrictEqual({ reason: SESSION_EXPIRED });
   });
 

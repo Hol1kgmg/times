@@ -136,7 +136,7 @@ describe(findPlacements, () => {
     });
 
     expect(articles.map((a) => a.id)).toStrictEqual(want.map(id));
-    expect(truncated).toBeFalsy();
+    expect(truncated).toBe(false);
   });
 
   it("matches a Japanese domain with the registered article", () => {
@@ -155,11 +155,11 @@ describe(findPlacements, () => {
     ".example.com",
     "*.example.com",
   ])("rejects a domain that is not a bare host: %s", (domain) => {
-    expect(findRegisteredInput.safeParse({ ...range, domain }).success).toBeFalsy();
-    expect(findRegisteredInput.safeParse({ ...range, domain: "example.com" }).success).toBeTruthy();
+    expect(findRegisteredInput.safeParse({ ...range, domain }).success).toBe(false);
+    expect(findRegisteredInput.safeParse({ ...range, domain: "example.com" }).success).toBe(true);
   });
 
   it("tells that it cut the rest beyond the limit", () => {
-    expect(findPlacements(rows, { ...range, limit: 3 }).truncated).toBeTruthy();
+    expect(findPlacements(rows, { ...range, limit: 3 }).truncated).toBe(true);
   });
 });

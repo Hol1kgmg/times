@@ -55,16 +55,16 @@ const latest = digest.parse({
 
 describe(digestsHaveUrl, () => {
   it("accepts urls of both articles and child articles in the digest", () => {
-    expect(digestsHaveUrl([latest], "https://x.example/parent")).toBeTruthy();
-    expect(digestsHaveUrl([latest], "https://x.example/child")).toBeTruthy();
+    expect(digestsHaveUrl([latest], "https://x.example/parent")).toBe(true);
+    expect(digestsHaveUrl([latest], "https://x.example/child")).toBe(true);
   });
 
   it("accepts a url that only one of several articles and children has", () => {
-    expect(digestsHaveUrl([latest], "https://x.example/second-child-b")).toBeTruthy();
+    expect(digestsHaveUrl([latest], "https://x.example/second-child-b")).toBe(true);
   });
 
   it("rejects urls outside the digest so previews cannot fetch arbitrary sites", () => {
-    expect(digestsHaveUrl([latest], "https://evil.example/")).toBeFalsy();
-    expect(digestsHaveUrl([], "https://x.example/parent")).toBeFalsy();
+    expect(digestsHaveUrl([latest], "https://evil.example/")).toBe(false);
+    expect(digestsHaveUrl([], "https://x.example/parent")).toBe(false);
   });
 });

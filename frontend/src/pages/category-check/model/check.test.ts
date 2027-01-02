@@ -33,8 +33,8 @@ const row = (n: number, choice: Category | "failed", probability = 0): CheckRow 
 
 describe("期間の長さ", () => {
   it("両端を含めて 366 日までにする", () => {
-    expect(isTooLong({ from: "2025-01-01", to: "2026-01-01" })).toBeFalsy();
-    expect(isTooLong({ from: "2025-01-01", to: "2026-01-02" })).toBeTruthy();
+    expect(isTooLong({ from: "2025-01-01", to: "2026-01-01" })).toBe(false);
+    expect(isTooLong({ from: "2025-01-01", to: "2026-01-02" })).toBe(true);
   });
 });
 
@@ -100,10 +100,10 @@ describe("見出しを押したときの並び", () => {
 
 describe(isQuotaExhausted, () => {
   it("無料枠切れは番号でも文言でも見分け、一時的な混雑とは区別する", () => {
-    expect(isQuotaExhausted(new Error("3036: Account limited"))).toBeTruthy();
+    expect(isQuotaExhausted(new Error("3036: Account limited"))).toBe(true);
     expect(
       isQuotaExhausted(new Error("you have used up your daily free allocation of 10,000 neurons")),
-    ).toBeTruthy();
-    expect(isQuotaExhausted(new Error("3040: Capacity temporarily exceeded"))).toBeFalsy();
+    ).toBe(true);
+    expect(isQuotaExhausted(new Error("3040: Capacity temporarily exceeded"))).toBe(false);
   });
 });

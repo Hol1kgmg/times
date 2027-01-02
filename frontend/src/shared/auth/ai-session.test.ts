@@ -34,7 +34,7 @@ describe(runGetAiSession, () => {
     );
 
     await expect(runGetAiSession()).resolves.toBeUndefined();
-    expect(cookies.has("times_ai")).toBeFalsy();
+    expect(cookies.has("times_ai")).toBe(false);
   });
 
   it("does not ask the backend about a cookie that is not an issued token", async () => {

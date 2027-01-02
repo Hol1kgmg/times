@@ -65,7 +65,7 @@ describe(runLogoutAi, () => {
     stubFetch(failure(401, "/problems/unauthorized"));
     await runLogoutAi();
 
-    expect(cookies.has("times_ai")).toBeFalsy();
+    expect(cookies.has("times_ai")).toBe(false);
   });
 
   it("keeps the cookie when the backend could not end the session", async () => {

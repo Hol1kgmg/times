@@ -76,15 +76,15 @@ describe("翻訳する HTML", () => {
 
 describe("自動で翻訳するかの判定", () => {
   it("skips a Japanese title even when most of it is ASCII", () => {
-    expect(hasKanaOrKanji("Claude Code と Codex CLI で MCP サーバーを作る")).toBeTruthy();
-    expect(hasKanaOrKanji("Claude Code and Codex CLI")).toBeFalsy();
+    expect(hasKanaOrKanji("Claude Code と Codex CLI で MCP サーバーを作る")).toBe(true);
+    expect(hasKanaOrKanji("Claude Code and Codex CLI")).toBe(false);
   });
 
   it("skips a title made only of terms, numbers and symbols", () => {
-    expect(hasWordsToTranslate("TanStack Start v1.0", ["TanStack Start"])).toBeFalsy();
+    expect(hasWordsToTranslate("TanStack Start v1.0", ["TanStack Start"])).toBe(false);
   });
 
   it("translates a title with English words left after removing the terms", () => {
-    expect(hasWordsToTranslate("TanStack Start v1.0 is out", ["TanStack Start"])).toBeTruthy();
+    expect(hasWordsToTranslate("TanStack Start v1.0 is out", ["TanStack Start"])).toBe(true);
   });
 });

@@ -13,6 +13,6 @@ describe(loginConfig, () => {
       err = error;
     }
 
-    expect(isNotFound(err)).toBeTruthy();
+    expect(isNotFound(err)).toBe(true);
   });
 });

@@ -53,7 +53,7 @@ describe("履歴", () => {
   it("いっぱいで古いものを消す設定なら、いちばん古い 1 件と入れ替える", () => {
     const { history, saved } = addExchange(full(), next, true);
 
-    expect(saved).toBeTruthy();
+    expect(saved).toBe(true);
     expect(history).toHaveLength(HISTORY_MAX);
     expect(history[0]?.question).toBe("悩み 2");
     expect(history.at(-1)?.question).toBe("悩み 99");

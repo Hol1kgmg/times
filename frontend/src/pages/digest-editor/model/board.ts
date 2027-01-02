@@ -674,7 +674,7 @@ export const successorOf = (
 export const boxOf = (board: Board, id: string): BoxId | undefined =>
   boxIds.find((box) => board[box].some((d) => d.id === id || d.children.some((c) => c.id === id)));
 
-export const isBoxId = (id: unknown): id is BoxId => boxIds.some((b) => b === id);
+export const isBoxId = (id: unknown): id is BoxId => (boxIds as readonly unknown[]).includes(id);
 export const isCategory = (box: BoxId): box is Category => box !== UNSORTED;
 
 // move() は箱そのもの (見出しや空き) に落とすと先頭に入れるが、spec は末尾に入れる

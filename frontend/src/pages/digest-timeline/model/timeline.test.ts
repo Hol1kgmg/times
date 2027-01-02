@@ -44,7 +44,7 @@ describe(prependOlder, () => {
   it("stops going back when a page is shorter than the page size", () => {
     const current = { digests: [day(20)], olderDone: false, newerDone: true };
 
-    expect(prependOlder(current, [day(2), day(1)]).olderDone).toBeTruthy();
+    expect(prependOlder(current, [day(2), day(1)]).olderDone).toBe(true);
   });
 });
 
