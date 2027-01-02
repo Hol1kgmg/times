@@ -30,6 +30,8 @@ export interface Loaded {
   source: TitleSource;
   alternate?: TitleSource;
   missing?: true;
+  // パスの末尾の / を取っても開けたか、確かめられなかったので、取った URL で保存する
+  slashless?: true;
 }
 
 export interface Link {
@@ -123,6 +125,10 @@ const withoutHash = (url: string) => url.replace(/#.*$/u, "");
 // クエリは YouTube の ?v= のように記事を指すことがあるので、違えば別のページとして扱う
 const samePage = (a: string, b: string) => withoutHash(a) === withoutHash(b);
 
+// クエリや # の中の / は別のページを指すことがあるので、パスの末尾だけを見る
+export const withoutSlash = (url: string) =>
+  url.replace(/^(?<path>[^?#]*)\/(?=[?#]|$)/u, "$<path>");
+
 // 前の URL で付いた 404 の印を、確かめていない URL に引き継がない
 const withUrl = <T extends Link>(l: T, url: string): T =>
   samePage(l.url, url) ? { ...l, url } : { ...l, url, missing: undefined, checking: true };
@@ -133,8 +139,15 @@ export const changedUrl = (before: Board, after: Board, id: string): string | un
   return from === undefined || to === undefined || samePage(from, to) ? undefined : to;
 };
 
-const findDuplicate = (board: Board, url: string, exceptId?: string) =>
-  links(board).some((l) => l.url === url && l.id !== exceptId);
+const findDuplicate = (board: Board, url: string, exceptId?: string) => {
+  // / の有無だけ違う記事が両方とも保存済みでも、タイトルだけは直せるようにする
+  const unchanged = exceptId !== undefined && linkById(board, exceptId)?.url === url;
+  return links(board).some(
+    (l) =>
+      l.id !== exceptId &&
+      (l.url === url || (!unchanged && withoutSlash(l.url) === withoutSlash(url))),
+  );
+};
 
 // 保存すると同じ親の子は 1 つの記事の下にまとまるので、上限は枠をまたいで数える
 const childCount = (board: Board, url: string) =>
@@ -369,18 +382,34 @@ const fillTitle = <T extends Link>(l: T, { source, alternate }: Loaded): T => {
   return l.source.title === "" ? { ...l, source } : l;
 };
 
+const dropSlash = <T extends Link>(l: T): T => {
+  if (!samePage(l.url, l.initialUrl)) {
+    return { ...l, url: withoutSlash(l.url) };
+  }
+  // 「変更を戻す」で保存済みの URL に戻したときは、別の記事にならないよう保存済みの形を保つ
+  return l.category === undefined
+    ? { ...l, url: withoutSlash(l.url), initialUrl: withoutSlash(l.initialUrl) }
+    : l;
+};
+
 // 取得を待つ間に URL を直されたら、古い URL の結果を当てない
 export const settleLink = (board: Board, id: string, url: string, loaded: Loaded): Board =>
-  mapLink(board, id, (l) =>
-    samePage(l.url, url)
-      ? { ...fillTitle(l, loaded), missing: loaded.missing, checking: undefined }
-      : l,
-  );
+  mapLink(board, id, (l) => {
+    if (!samePage(l.url, url)) {
+      return l;
+    }
+    const settled = { ...fillTitle(l, loaded), missing: loaded.missing, checking: undefined };
+    return loaded.slashless === true ? dropSlash(settled) : settled;
+  });
+
+// / の要否が決まる前に保存すると、/ なしで登録済みの記事との重複を見逃す
+export const hasUnsettledSlash = (board: Board) =>
+  links(board).some((l) => l.checking === true && withoutSlash(l.url) !== l.url);
 
 export const isFetchingTitle = (l: Link) => l.checking === true && l.title.trim() === "";
 export const hasFetchingTitle = (board: Board) => links(board).some(isFetchingTitle);
 
-export const emptyTitle: Loaded = { source: { title: "", translation: null } };
+export const emptyTitle: Loaded = { source: { title: "", translation: null }, slashless: true };
 
 interface Entry {
   id: string;
@@ -1020,7 +1049,7 @@ export const restoreHidden = (
 ): Board => {
   let next = board;
   for (const h of hideable) {
-    if (findDuplicate(next, h.url)) {
+    if (links(next).some((l) => l.url === h.url)) {
       next = mapDrafts(next, (d) => (d.url === h.url ? { ...d, hidden: true } : d));
       continue;
     }

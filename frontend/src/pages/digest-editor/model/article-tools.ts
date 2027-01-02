@@ -15,6 +15,7 @@ import {
   stripTracking,
   emptyTitle,
   updateDraft,
+  withoutSlash,
 } from "./board";
 import type { Board, UpdateRejected } from "./board";
 
@@ -113,7 +114,7 @@ export const useArticleTools = ({ board, setBoard, setSuggesting, setAdding }: P
               const shown = translation ?? title;
               const titleText = shown === "" ? "タイトルを取れませんでした" : shown;
               return {
-                line: `- ${id}: ${url} / ${fetched.missing === true ? "ページが見つかりません" : titleText}`,
+                line: `- ${id}: ${fetched.slashless === true ? withoutSlash(url) : url} / ${fetched.missing === true ? "ページが見つかりません" : titleText}`,
                 suggested: orExpired<Suggested>(latest.current.settle(id, url, fetched), "failed"),
               };
             }),
