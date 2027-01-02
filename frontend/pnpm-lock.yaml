@@ -21,8 +21,8 @@ importers:
         specifier: 0.5.4
         version: 0.5.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fontsource/klee-one':
-        specifier: ^5.3.2
-        version: 5.3.2
+        specifier: ^6.0.1
+        version: 6.0.1
       '@internationalized/date':
         specifier: ^3.12.4
         version: 3.12.4
@@ -703,8 +703,8 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@fontsource/klee-one@5.3.2':
-    resolution: {integrity: sha512-YdLqyxH9u84kdFD4juuz3LlHCFIKGjPkLPOYID2+emWkMPCjIueTC1xDlB+aSUAS34Ecj5Pb4udYNaJ8M61suA==}
+  '@fontsource/klee-one@6.0.1':
+    resolution: {integrity: sha512-nsE5BufN74Wnn8s+gOC+4+LfoVGfwz0NHJGsK++nhkGxB909rqGpDHuqxn2gAc3qBsrHs21cpCLucTnRvTnOdw==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -3878,6 +3878,7 @@ packages:
 
   openapi-typescript@7.13.0:
     resolution: {integrity: sha512-EFP392gcqXS7ntPvbhBzbF8TyBA+baIYEm791Hy5YkjDYKTnk/Tn5OQeKm5BIZvJihpp8Zzr4hzx0Irde1LNGQ==}
+    deprecated: openapi-typescript is in maintenance mode, and will not be getting any new updates or security fixes. please move to an alternative package.
     hasBin: true
     peerDependencies:
       typescript: ^5.x
@@ -5329,7 +5330,7 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
-  '@fontsource/klee-one@5.3.2': {}
+  '@fontsource/klee-one@6.0.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
