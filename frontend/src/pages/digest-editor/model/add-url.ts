@@ -24,62 +24,64 @@ export type Suggested = Category | null | "failed" | "missing";
 
 type GetPreview = (link: string) => Promise<LinkResult>;
 
-type Checked = LinkResult & Pick<Loaded, "slashless">;
-
-const unknown: Checked = { preview: null, missing: false };
+type Checked = LinkResult & Pick<Loaded, "slashless"> & { error?: unknown };
 
 // / の有無だけ違う URL を同じ記事として登録できるよう、/ なしで開けるなら / なしにそろえる
 const checkLink = async (link: string, getPreview: GetPreview): Promise<Checked> => {
   const bare = withoutSlash(link);
-  if (bare !== link) {
-    const result = await getPreview(bare);
-    if (!result.missing) {
-      return { ...result, slashless: true };
+  let needsSlash = false;
+  try {
+    if (bare !== link) {
+      const result = await getPreview(bare);
+      if (!result.missing) {
+        return { ...result, slashless: true };
+      }
+      needsSlash = true;
     }
+    return await getPreview(link);
+  } catch (error) {
+    return { preview: null, missing: false, error, ...(!needsSlash && { slashless: true }) };
   }
-  return await getPreview(link);
 };
+
+// 投げると / の要否が呼び出し側に伝わらないので、ログイン切れは結果に入れて返す
+type LoadResult = Loaded & { expired?: unknown };
 
 export const loadLink = async (
   link: string,
   getPreview: GetPreview,
   translate: (title: string) => Promise<string | null>,
-): Promise<Loaded> => {
-  let result = unknown;
-  try {
-    result = await checkLink(link, getPreview);
-  } catch (error) {
-    rethrowSessionExpired(error);
-    // 取れなかったときはタイトル空の候補として出し、手で入れてもらう
-  }
-  const { preview, missing, slashless } = result;
+): Promise<LoadResult> => {
+  const { preview, missing, slashless, error } = await checkLink(link, getPreview);
   if (missing) {
     // 存在しないページのタイトルを手で入れさせないので、訳すものもない
     return { source: { title: "", translation: null }, missing: true };
   }
-  const titles = await translateTitles(
-    draftTitle(link, preview) ?? "",
-    preview?.altTitle ?? null,
-    translate,
-  );
-  return { ...titles, ...(slashless && { slashless }) };
+  try {
+    // ほかの失敗はタイトル空の候補として出し、手で入れてもらう
+    rethrowSessionExpired(error);
+    const titles = await translateTitles(
+      draftTitle(link, preview) ?? "",
+      preview?.altTitle ?? null,
+      translate,
+    );
+    return { ...titles, ...(slashless && { slashless }) };
+  } catch (error_) {
+    return { source: emptyTitle.source, expired: error_, ...(slashless && { slashless }) };
+  }
 };
 
 export const fillLink = async (
   id: string,
   link: string,
-  load: () => Promise<Loaded>,
+  load: () => Promise<LoadResult>,
   setBoard: (f: (b: Board) => Board) => void,
 ): Promise<Loaded> => {
-  try {
-    const loaded = await load();
-    setBoard((b) => settleLink(b, id, link, loaded));
-    return loaded;
-  } catch (error) {
-    // ログイン切れで抜けても、取得中の表示を残さない
-    setBoard((b) => settleLink(b, id, link, emptyTitle));
-    throw error;
-  }
+  const { expired, ...loaded } = await load();
+  // ログイン切れで抜けても、取得中の表示を残さない
+  setBoard((b) => settleLink(b, id, link, loaded));
+  rethrowSessionExpired(expired);
+  return loaded;
 };
 
 export const suggestFor = async (
@@ -140,13 +142,11 @@ export const useAddUrl = (
 
   // 直した URL で見つかっても AI の処理は始めない。編集ではタイトルを人が入れているため
   const recheck = async (id: string, link: string) => {
-    let result = unknown;
-    try {
-      result = await checkLink(link, async (l) => await getPreview({ data: l }));
-    } catch {
-      // ログイン切れも含め、分からないときは印を外す。見つからないと言い切れず、切れたことは保存で知らせるため
-    }
-    const { preview, missing, slashless } = result;
+    // ログイン切れも含め、分からないときは印を外す。見つからないと言い切れず、切れたことは保存で知らせるため
+    const { preview, missing, slashless } = await checkLink(
+      link,
+      async (l) => await getPreview({ data: l }),
+    );
     setBoard((b) =>
       settleLink(b, id, link, {
         source: { title: draftTitle(link, preview) ?? "", translation: null },

@@ -30,7 +30,7 @@ export interface Loaded {
   source: TitleSource;
   alternate?: TitleSource;
   missing?: true;
-  // パスの末尾の / を取っても開けたので、取った URL で保存する
+  // パスの末尾の / を取っても開けたか、確かめられなかったので、取った URL で保存する
   slashless?: true;
 }
 
@@ -409,7 +409,7 @@ export const hasUnsettledSlash = (board: Board) =>
 export const isFetchingTitle = (l: Link) => l.checking === true && l.title.trim() === "";
 export const hasFetchingTitle = (board: Board) => links(board).some(isFetchingTitle);
 
-export const emptyTitle: Loaded = { source: { title: "", translation: null } };
+export const emptyTitle: Loaded = { source: { title: "", translation: null }, slashless: true };
 
 interface Entry {
   id: string;
