@@ -50,7 +50,7 @@
     justify-self: start;
   }
 
-  .row:has(> .visibilityAction) > .more {
+  .row:has(> .visibilityAction) > .moreTrigger {
     grid-row: 1;
     grid-column: 5;
   }
@@ -239,8 +239,12 @@
   color: var(--color-brand);
 }
 
-.more {
+.moreTrigger {
+  display: inline-flex;
   flex-shrink: 0;
+}
+
+.more {
   width: 32px;
   height: 32px;
   border: 0;
@@ -277,8 +281,12 @@
   display: flex;
   flex-direction: column;
   padding: var(--space-1) var(--space-2);
+  border: 0;
   border-radius: var(--radius-card);
+  background: none;
   color: var(--color-text);
+  font-family: inherit;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -288,12 +296,14 @@
 }
 
 .item[data-disabled] {
+  background-color: var(--color-field-disabled);
   color: var(--color-text-faint);
   cursor: not-allowed;
 }
 
 .item:not([data-disabled])[data-hovered] {
-  background-color: var(--color-fill-subtle);
+  background-color: var(--color-selected);
+  color: var(--color-accent);
 }
 
 .children {

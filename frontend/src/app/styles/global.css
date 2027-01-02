@@ -365,6 +365,14 @@ dialog.modal {
 }
 
 /* 行や日付の線に添えるアイコンだけのボタン。枠と地を持たず、色だけで状態を示す */
+.safe-triangle {
+  position: fixed;
+  z-index: var(--z-behind);
+  inset: 0;
+  /* 座標が入る前に全画面を覆って、ほかの操作を塞がないため */
+  clip-path: polygon(0 0, 0 0, 0 0);
+}
+
 .icon-button {
   display: inline-flex;
   flex-shrink: 0;
