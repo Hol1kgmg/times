@@ -413,6 +413,8 @@ func TestCategoryProposalRoutes(t *testing.T) {
 		{"editor", "GET", "/articles/category-review?after=2026-01-10&before=2026-01-10", ""},
 		{"editor", "POST", "/category-proposals", `{"items":[{"articleId":"` + id + `","category":"AI","reason":"` + strings.Repeat("あ", 201) + `"}]}`},
 		{"editor", "GET", "/category-proposals/lookup?id=not-a-uuid", ""},
+		{"admin", "GET", "/articles/category-check?after=2026-01-10&before=2026-01-10", ""},
+		{"admin", "POST", "/articles/recategorize", `{"items":[{"articleId":"` + id + `","category":"AI"}]}`},
 		{"admin", "GET", "/category-proposals?state=pending", ""},
 		{"admin", "POST", "/category-proposals/apply", `{"items":[{"articleId":"` + id + `","category":"AI"}]}`},
 		{"admin", "POST", "/category-proposals/dismiss", `{"items":[]}`},

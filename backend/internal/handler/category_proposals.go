@@ -25,26 +25,32 @@ const (
 )
 
 func (s *Server) ListArticlesForCategoryReview(ctx context.Context, req api.ListArticlesForCategoryReviewRequestObject) (api.ListArticlesForCategoryReviewResponseObject, error) {
-	after, before := req.Params.After.Time, req.Params.Before.Time
-	if err := checkRange(after, before); err != nil {
-		return nil, err
-	}
-	rows, err := s.q.ListArticlesForCategoryReview(ctx, db.ListArticlesForCategoryReviewParams{
-		AdminLogin: s.adminLogin, AfterID: req.Params.Cursor, After: after, Before: before, Lim: categoryReviewLimit + 1,
-	})
+	rows, next, err := s.categoryReviewPage(ctx, req.Params.After.Time, req.Params.Before.Time, req.Params.Cursor)
 	if err != nil {
 		return nil, err
 	}
-	var out api.ListArticlesForCategoryReview200JSONResponse
-	if len(rows) > categoryReviewLimit {
-		rows = rows[:categoryReviewLimit]
-		out.Next = &rows[len(rows)-1].ID
-	}
-	out.Items = make([]api.CategoryReviewArticle, len(rows))
+	out := api.ListArticlesForCategoryReview200JSONResponse{Items: make([]api.CategoryReviewArticle, len(rows)), Next: next}
 	for i, r := range rows {
 		out.Items[i] = api.CategoryReviewArticle{Id: r.ID, Title: r.Title, Url: r.Url}
 	}
 	return out, nil
+}
+
+func (s *Server) categoryReviewPage(ctx context.Context, after, before time.Time, cursor *uuid.UUID) ([]db.ListArticlesForCategoryReviewRow, *uuid.UUID, error) {
+	if err := checkRange(after, before); err != nil {
+		return nil, nil, err
+	}
+	rows, err := s.q.ListArticlesForCategoryReview(ctx, db.ListArticlesForCategoryReviewParams{
+		AdminLogin: s.adminLogin, AfterID: cursor, After: after, Before: before, Lim: categoryReviewLimit + 1,
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(rows) <= categoryReviewLimit {
+		return rows, nil, nil
+	}
+	rows = rows[:categoryReviewLimit]
+	return rows, &rows[len(rows)-1].ID, nil
 }
 
 func (s *Server) SaveCategoryProposals(ctx context.Context, req api.SaveCategoryProposalsRequestObject) (api.SaveCategoryProposalsResponseObject, error) {
@@ -326,18 +332,26 @@ func (s *Server) applyCategoryProposal(ctx context.Context, userID int64, item a
 	if reason := blockReason(decided[0].FollowsParent, decided[0].FromCategory, decided[0].CurrentCategory); reason != "" {
 		return nil, api.FailedCategoryProposalReason(reason), nil
 	}
-	if err := q.SetCategoryWithFollowers(ctx, db.SetCategoryWithFollowersParams{ID: item.ArticleId, Category: string(item.Category)}); err != nil {
-		return nil, "", err
-	}
-	rows, err := q.ListCategoryPlacements(ctx, []uuid.UUID{item.ArticleId})
+	dates, err := changeCategory(ctx, q, item.ArticleId, item.Category)
 	if err != nil {
 		return nil, "", err
+	}
+	return dates, "", tx.Commit(ctx)
+}
+
+func changeCategory(ctx context.Context, q *db.Queries, id uuid.UUID, category api.Category) ([]time.Time, error) {
+	if err := q.SetCategoryWithFollowers(ctx, db.SetCategoryWithFollowersParams{ID: id, Category: string(category)}); err != nil {
+		return nil, err
+	}
+	rows, err := q.ListCategoryPlacements(ctx, []uuid.UUID{id})
+	if err != nil {
+		return nil, err
 	}
 	dates := make([]time.Time, len(rows))
 	for i, r := range rows {
 		dates[i] = r.EntryDate
 	}
-	return dates, "", tx.Commit(ctx)
+	return dates, nil
 }
 
 func decideParams(status string, userID int64, items []api.CategoryProposalDecision) db.DecideCategoryProposalsParams {

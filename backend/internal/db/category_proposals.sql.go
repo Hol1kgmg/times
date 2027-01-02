@@ -89,7 +89,7 @@ func (q *Queries) DecideCategoryProposals(ctx context.Context, arg DecideCategor
 }
 
 const listArticlesForCategoryReview = `-- name: ListArticlesForCategoryReview :many
-SELECT a.id, a.title, a.url FROM articles a
+SELECT a.id, a.title, a.url, a.category FROM articles a
 WHERE a.created_by IN (SELECT id FROM users WHERE lower(login) = lower($1))
   AND ($2::uuid IS NULL OR a.id > $2)
   AND NOT EXISTS (SELECT 1 FROM category_followers f WHERE f.article_id = a.id)
@@ -108,9 +108,10 @@ type ListArticlesForCategoryReviewParams struct {
 }
 
 type ListArticlesForCategoryReviewRow struct {
-	ID    uuid.UUID
-	Title string
-	Url   string
+	ID       uuid.UUID
+	Title    string
+	Url      string
+	Category string
 }
 
 // 読む間に日付が変わっても漏れと重複が出ないよう、変わらない id の順に進める
@@ -129,7 +130,12 @@ func (q *Queries) ListArticlesForCategoryReview(ctx context.Context, arg ListArt
 	var items []ListArticlesForCategoryReviewRow
 	for rows.Next() {
 		var i ListArticlesForCategoryReviewRow
-		if err := rows.Scan(&i.ID, &i.Title, &i.Url); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Url,
+			&i.Category,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

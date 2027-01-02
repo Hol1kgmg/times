@@ -1,6 +1,6 @@
 -- name: ListArticlesForCategoryReview :many
 -- 読む間に日付が変わっても漏れと重複が出ないよう、変わらない id の順に進める
-SELECT a.id, a.title, a.url FROM articles a
+SELECT a.id, a.title, a.url, a.category FROM articles a
 WHERE a.created_by IN (SELECT id FROM users WHERE lower(login) = lower(sqlc.arg(admin_login)))
   AND (sqlc.narg(after_id)::uuid IS NULL OR a.id > sqlc.narg(after_id))
   AND NOT EXISTS (SELECT 1 FROM category_followers f WHERE f.article_id = a.id)
