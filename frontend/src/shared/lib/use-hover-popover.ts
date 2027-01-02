@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { useHover } from "react-aria";
+import type { HoverEvent, PressEvent } from "react-aria";
 import { isVirtualPointerEvent } from "react-aria/private/utils/isVirtualEvent";
 import { safeTriangle } from "./safe-triangle";
 
@@ -12,6 +13,7 @@ const ARROW_KEYS = new Set(["ArrowDown", "ArrowUp"]);
 
 // 閉じた瞬間に下のボタンが hover になって開くので、ポインターが動くまで止める。ほかの行のボタンのこともあるので共有する
 let dismissed = false;
+let pointer = { x: 0, y: 0 };
 const holdHover = () => {
   dismissed = true;
   window.addEventListener(
@@ -53,6 +55,7 @@ export const useHoverPopover = ({
   };
   // RAC のトリガーは自分の押下を先に処理するので、外側の capture で押されたことを先に知る
   const pressed = useRef<"mouse" | "other" | null>(null);
+  const dragging = useRef(false);
   const closer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const keep = () => {
@@ -95,7 +98,8 @@ export const useHoverPopover = ({
   const triggerRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     // 開いた直後はカードの位置が決まっておらず、1 回だけ測るとカードの外まで覆ったまま残る
-    const aim = () => {
+    const aim = (e: globalThis.PointerEvent) => {
+      pointer = { x: e.clientX, y: e.clientY };
       if (safeRef.current !== null && cardRef.current !== null && triggerRef.current !== null) {
         safeRef.current.style.clipPath = safeTriangle(
           triggerRef.current.getBoundingClientRect(),
@@ -103,7 +107,7 @@ export const useHoverPopover = ({
         );
       }
     };
-    if (mode === "hover") {
+    if (mode !== null) {
       window.addEventListener("pointermove", aim, { capture: true });
     }
     return () => {
@@ -135,19 +139,42 @@ export const useHoverPopover = ({
     triggerProps: {
       ref: triggerRef,
       onKeyDownCapture: (e: KeyboardEvent) => {
-        const opens = PRESS_KEYS.has(e.key) || (opensWithArrows && ARROW_KEYS.has(e.key));
-        pressed.current = opens ? "other" : null;
+        const opens =
+          (PRESS_KEYS.has(e.key) && !e.altKey) || (opensWithArrows && ARROW_KEYS.has(e.key));
+        // 修飾キー付きではトリガーが開閉せず、次に閉じる操作を押されたと取り違える
+        const modified = e.ctrlKey || e.metaKey || e.shiftKey;
+        pressed.current = opens && !modified ? "other" : null;
       },
       onPointerDownCapture: (e: PointerEvent) => {
         // TalkBack などの操作も mouse を名乗る
         const byMouse = e.pointerType === "mouse" && !isVirtualPointerEvent(e.nativeEvent);
         pressed.current = byMouse ? "mouse" : "other";
+        dragging.current = byMouse && e.button === 0;
+        const release = () => {
+          dragging.current = false;
+          window.removeEventListener("pointerup", release);
+          window.removeEventListener("pointercancel", release);
+        };
+        window.addEventListener("pointerup", release);
+        window.addEventListener("pointercancel", release);
+      },
+      // タッチのスクロールでは押した扱いにならず、onOpenChange が来ない
+      onPointerCancelCapture: () => {
+        pressed.current = null;
+      },
+      // pointerenter は pointermove より先に届くので、動いて乗ったのかを位置で見分ける
+      onPointerEnter: (e: PointerEvent) => {
+        if (Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) >= 1) {
+          dismissed = false;
+        }
+        pointer = { x: e.clientX, y: e.clientY };
       },
     },
     buttonProps: {
-      onHoverStart: () => {
+      onHoverStart: (e: HoverEvent) => {
         keep();
-        if (mode === null && !dismissed && canHover?.() !== false) {
+        // ペンは近づけただけで hover になり、続けて押しても MenuTrigger から onOpenChange が来ない
+        if (e.pointerType === "mouse" && mode === null && !dismissed && canHover?.() !== false) {
           openAs("hover");
         }
       },
@@ -156,6 +183,19 @@ export const useHoverPopover = ({
         pressed.current = null;
         leave();
       },
+      // 読み上げソフトで押したときも、開いていると MenuTrigger から onOpenChange が来ない
+      onPressStart: (e: PressEvent) => {
+        if (e.pointerType === "virtual" && mode === "hover") {
+          pressed.current = "other";
+          openAs("press");
+        }
+      },
+    },
+    // ボタンから押したまま項目へ動かして離すと、click が項目に届かない
+    clickOnDragRelease: (e: PointerEvent<HTMLElement>) => {
+      if (dragging.current) {
+        e.currentTarget.click();
+      }
     },
     panelProps,
     cardRef,

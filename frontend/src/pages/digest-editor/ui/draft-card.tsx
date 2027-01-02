@@ -2,7 +2,7 @@ import { useDragDropManager } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { useServerFn } from "@tanstack/react-start";
 import { useId, useRef, useState, ViewTransition } from "react";
-import type { ReactNode } from "react";
+import type { PointerEventHandler, ReactNode } from "react";
 import {
   Link as AriaLink,
   Menu as AriaMenu,
@@ -92,7 +92,15 @@ const removeItem = (actions: CardActions, id: string, childCount: number): MenuI
 });
 
 // AriaMenu はポインターが乗った項目へフォーカスを移し、入力中の欄から奪うので、ホバーの形では使わない
-const HoverMenuItem = ({ item, onSelect }: { item: MenuItem; onSelect: () => void }) => {
+const HoverMenuItem = ({
+  item,
+  onSelect,
+  onPointerUp,
+}: {
+  item: MenuItem;
+  onSelect: () => void;
+  onPointerUp: PointerEventHandler<HTMLElement>;
+}) => {
   const descriptionId = useId();
   const described = typeof item.description === "string";
   const hovered = useHovered({ isDisabled: item.disabled === true });
@@ -107,6 +115,7 @@ const HoverMenuItem = ({ item, onSelect }: { item: MenuItem; onSelect: () => voi
       tabIndex={-1}
       type="button"
       onClick={onSelect}
+      onPointerUp={onPointerUp}
       {...hovered}
     >
       <span>{item.label}</span>
@@ -129,6 +138,7 @@ const Menu = ({ items }: { items: MenuItem[] }) => {
     onOpenChange,
     triggerProps,
     buttonProps,
+    clickOnDragRelease,
     panelProps,
     cardRef,
     safeRef,
@@ -190,6 +200,7 @@ const Menu = ({ items }: { items: MenuItem[] }) => {
                 <HoverMenuItem
                   key={item.label}
                   item={item}
+                  onPointerUp={clickOnDragRelease}
                   onSelect={() => {
                     // 項目は閉じると消えるので、編集の画面を閉じた後に戻る先を先に作る
                     buttonRef.current?.focus();
