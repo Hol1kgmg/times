@@ -1,21 +1,23 @@
 import { useEffect, useRef, useState } from "react";
-import type { KeyboardEvent, PointerEvent, RefObject } from "react";
+import type { KeyboardEvent, PointerEvent } from "react";
 import { useHover } from "react-aria";
+import { isVirtualPointerEvent } from "react-aria/private/utils/isVirtualEvent";
 import { safeTriangle } from "./safe-triangle";
 
 // hover は覗いているだけなので、モーダルにしてフォーカスを奪わない (specs/015 research R2)
 export type PopoverMode = "hover" | "press";
 
-// 矢印は MenuTrigger だけが受ける
-const OPEN_KEYS = new Set(["Enter", " ", "ArrowDown", "ArrowUp"]);
+const PRESS_KEYS = new Set(["Enter", " "]);
+const ARROW_KEYS = new Set(["ArrowDown", "ArrowUp"]);
 
-// 閉じた瞬間に三角形の下のボタンが hover になり、開き直してしまうので、ポインターが動くまで止める
-const holdHover = (dismissed: RefObject<boolean>) => {
-  dismissed.current = true;
+// 閉じた瞬間に下のボタンが hover になって開くので、ポインターが動くまで止める。ほかの行のボタンのこともあるので共有する
+let dismissed = false;
+const holdHover = () => {
+  dismissed = true;
   window.addEventListener(
     "pointermove",
     () => {
-      dismissed.current = false;
+      dismissed = false;
     },
     { once: true },
   );
@@ -26,15 +28,17 @@ export const useHoverPopover = ({
   onOpen,
   onClose,
   canHover,
+  opensWithArrows = false,
 }: {
   onOpen?: () => void;
   onClose?: (shape: PopoverMode) => void;
   canHover?: () => boolean;
+  // 矢印は MenuTrigger だけが受ける。ほかで数えると、次に閉じる操作を押されたと取り違える
+  opensWithArrows?: boolean;
 } = {}) => {
   const [mode, setMode] = useState<PopoverMode | null>(null);
   // 閉じるアニメーションの間も開いたときの形を保つ。途中で中身を外すとフォーカスの戻り先が消える
   const [shape, setShape] = useState<PopoverMode>("hover");
-  const dismissed = useRef(false);
   const openAs = (m: PopoverMode) => {
     if (mode === null) {
       onOpen?.();
@@ -43,7 +47,7 @@ export const useHoverPopover = ({
     setShape(m);
   };
   const close = () => {
-    holdHover(dismissed);
+    holdHover();
     setMode(null);
     onClose?.(shape);
   };
@@ -71,7 +75,7 @@ export const useHoverPopover = ({
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key === "Escape") {
-        holdHover(dismissed);
+        holdHover();
         setMode(null);
       }
     };
@@ -131,16 +135,19 @@ export const useHoverPopover = ({
     triggerProps: {
       ref: triggerRef,
       onKeyDownCapture: (e: KeyboardEvent) => {
-        pressed.current = OPEN_KEYS.has(e.key) ? "other" : null;
+        const opens = PRESS_KEYS.has(e.key) || (opensWithArrows && ARROW_KEYS.has(e.key));
+        pressed.current = opens ? "other" : null;
       },
       onPointerDownCapture: (e: PointerEvent) => {
-        pressed.current = e.pointerType === "mouse" ? "mouse" : "other";
+        // TalkBack などの操作も mouse を名乗る
+        const byMouse = e.pointerType === "mouse" && !isVirtualPointerEvent(e.nativeEvent);
+        pressed.current = byMouse ? "mouse" : "other";
       },
     },
     buttonProps: {
       onHoverStart: () => {
         keep();
-        if (mode === null && !dismissed.current && canHover?.() !== false) {
+        if (mode === null && !dismissed && canHover?.() !== false) {
           openAs("hover");
         }
       },

@@ -281,8 +281,12 @@
   display: flex;
   flex-direction: column;
   padding: var(--space-1) var(--space-2);
+  border: 0;
   border-radius: var(--radius-card);
+  background: none;
   color: var(--color-text);
+  font-family: inherit;
+  text-align: start;
   cursor: pointer;
 }
 

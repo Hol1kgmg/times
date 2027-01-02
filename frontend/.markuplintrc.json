@@ -26,12 +26,6 @@
       }
     }
   },
-  "nodeRules": [
-    {
-      "selector": "AriaMenu",
-      "rules": { "a11y/no-autofocus-outside-dialog": false }
-    }
-  ],
   "overrides": {
     "src/app/routes/__root.tsx": {
       "rules": {

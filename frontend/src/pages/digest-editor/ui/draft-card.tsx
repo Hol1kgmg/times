@@ -1,7 +1,7 @@
 import { useDragDropManager } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { useServerFn } from "@tanstack/react-start";
-import { useId, useState, ViewTransition } from "react";
+import { useId, useRef, useState, ViewTransition } from "react";
 import type { ReactNode } from "react";
 import {
   Link as AriaLink,
@@ -91,14 +91,61 @@ const removeItem = (actions: CardActions, id: string, childCount: number): MenuI
   },
 });
 
+// AriaMenu はポインターが乗った項目へフォーカスを移し、入力中の欄から奪うので、ホバーの形では使わない
+const HoverMenuItem = ({ item, onSelect }: { item: MenuItem; onSelect: () => void }) => {
+  const descriptionId = useId();
+  const described = typeof item.description === "string";
+  const hovered = useHovered({ isDisabled: item.disabled === true });
+  return (
+    <button
+      aria-describedby={described ? descriptionId : undefined}
+      aria-label={item.label}
+      className={styles.item}
+      data-disabled={item.disabled === true ? "" : undefined}
+      disabled={item.disabled}
+      role="menuitem"
+      tabIndex={-1}
+      type="button"
+      onClick={onSelect}
+      {...hovered}
+    >
+      <span>{item.label}</span>
+      {described && (
+        <span className={styles.itemDescription} id={descriptionId}>
+          {item.description}
+        </span>
+      )}
+    </button>
+  );
+};
+
 const Menu = ({ items }: { items: MenuItem[] }) => {
   const manager = useDragDropManager();
-  const { isOpen, shape, onOpenChange, triggerProps, buttonProps, panelProps, cardRef, safeRef } =
-    useHoverPopover({ canHover: () => manager?.dragOperation.status.idle !== false });
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const {
+    isOpen,
+    shape,
+    close,
+    onOpenChange,
+    triggerProps,
+    buttonProps,
+    panelProps,
+    cardRef,
+    safeRef,
+  } = useHoverPopover({
+    canHover: () => manager?.dragOperation.status.idle !== false,
+    opensWithArrows: true,
+  });
   return (
     <MenuTrigger isOpen={isOpen} onOpenChange={onOpenChange}>
       <span className={styles.moreTrigger} {...triggerProps}>
-        <Button aria-label="メニュー" className={styles.more} data-card-menu="" {...buttonProps}>
+        <Button
+          ref={buttonRef}
+          aria-label="メニュー"
+          className={styles.more}
+          data-card-menu=""
+          {...buttonProps}
+        >
           ···
         </Button>
       </span>
@@ -111,10 +158,8 @@ const Menu = ({ items }: { items: MenuItem[] }) => {
         offset={0}
         placement="bottom end"
       >
-        <div {...panelProps}>
-          <span ref={safeRef} aria-hidden className="safe-triangle" />
+        {shape === "press" ? (
           <AriaMenu
-            autoFocus={shape === "press"}
             className={styles.menuList}
             disabledKeys={items.filter((item) => item.disabled === true).map((item) => item.label)}
           >
@@ -137,7 +182,25 @@ const Menu = ({ items }: { items: MenuItem[] }) => {
               </AriaMenuItem>
             ))}
           </AriaMenu>
-        </div>
+        ) : (
+          <div {...panelProps}>
+            <span ref={safeRef} aria-hidden className="safe-triangle" />
+            <div aria-label="メニュー" className={styles.menuList} role="menu">
+              {items.map((item) => (
+                <HoverMenuItem
+                  key={item.label}
+                  item={item}
+                  onSelect={() => {
+                    // 項目は閉じると消えるので、編集の画面を閉じた後に戻る先を先に作る
+                    buttonRef.current?.focus();
+                    close();
+                    item.onSelect();
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        )}
       </Popover>
     </MenuTrigger>
   );
