@@ -1,0 +1,15 @@
+### listArticlesForCategoryCheck → 200 CategoryCheckPage（auth.http の createSession の token を使う。after と before の日は含まない）
+# @name check
+GET {{host}}/articles/category-check?after=2026-01-01&before=2027-01-01
+Authorization: Bearer {{createSession.response.body.token}}
+
+### listArticlesForCategoryCheck の続き（next があるときだけ）
+GET {{host}}/articles/category-check?after=2026-01-01&before=2027-01-01&cursor={{check.response.body.next}}
+Authorization: Bearer {{createSession.response.body.token}}
+
+### recategorizeArticles → 200 RecategorizedArticles（変えられなかった記事は failed に入る）
+POST {{host}}/articles/recategorize
+Content-Type: application/json
+Authorization: Bearer {{createSession.response.body.token}}
+
+{"items": [{"articleId": "{{check.response.body.items[0].id}}", "from": "{{check.response.body.items[0].category}}", "category": "その他"}]}

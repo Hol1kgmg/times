@@ -3,7 +3,7 @@ import { notFound } from "@tanstack/react-router";
 import { deleteCookie, getCookie, getRequest, setCookie } from "@tanstack/react-start/server";
 import { z } from "zod";
 import type { ApiResponse } from "#/shared/api";
-import { SessionExpiredError, backendFetch } from "#/shared/api/index.server";
+import { SessionExpiredError, backendFetch, unwrapBackend } from "#/shared/api/index.server";
 import type { AdminToken } from "./admin-token";
 import { adminToken } from "./admin-token";
 import { SESSION_EXPIRED } from "./errors";
@@ -80,4 +80,9 @@ export const requireAdminToken = () => {
     throw notFound({ data: { reason: SESSION_EXPIRED } });
   }
   return token;
+};
+
+// Cookie は誰でも偽造できるので、backend を呼ばずに AI や外部への fetch を使うサーバー関数はこちらで照合する
+export const requireVerifiedAdmin = async () => {
+  unwrapBackend(await backendFetch("/auth/sessions/current", {}, { token: requireAdminToken() }));
 };

@@ -68,14 +68,17 @@ export const ModalDialog = ({
     }}
   >
     <Modal className={className}>
-      <Dialog aria-labelledby={labelledBy} className={styles.dialog}>
-        {(renderProps) => (
-          // RAC の Dialog は自身にフォーカスするので、showModal と同じく最初の要素に置く
-          <FocusScope autoFocus>
-            {typeof children === "function" ? children(renderProps) : children}
-          </FocusScope>
-        )}
-      </Dialog>
+      {({ isExiting }) => (
+        // フェードアウトの間もボタンは残り、やめた後に実行したり二重に実行したりできてしまう
+        <Dialog aria-labelledby={labelledBy} className={styles.dialog} inert={isExiting}>
+          {(renderProps) => (
+            // RAC の Dialog は自身にフォーカスするので、showModal と同じく最初の要素に置く
+            <FocusScope autoFocus>
+              {typeof children === "function" ? children(renderProps) : children}
+            </FocusScope>
+          )}
+        </Dialog>
+      )}
     </Modal>
   </ModalOverlay>
 );

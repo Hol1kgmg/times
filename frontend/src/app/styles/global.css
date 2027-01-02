@@ -76,6 +76,8 @@
   --color-activity-2: oklch(from var(--color-brand) 0.86 c h);
   --color-activity-3: oklch(from var(--color-brand) 0.78 c h);
   --color-activity-4: var(--color-brand);
+  --color-heat-text-low: var(--color-text);
+  --color-heat-text-high: var(--color-text);
   --color-activity-range: var(--color-brand-faint);
   --radius-favicon: 2px;
   --radius-card: 6px;
@@ -154,6 +156,9 @@
     --color-activity-1: color-mix(in oklab, var(--color-brand) 25%, var(--color-bg));
     --color-activity-2: color-mix(in oklab, var(--color-brand) 50%, var(--color-bg));
     --color-activity-3: color-mix(in oklab, var(--color-brand) 75%, var(--color-bg));
+    /* 中間の濃さの地では、真っ白か真っ黒でないと 4.5:1 を切る */
+    --color-heat-text-low: #fff;
+    --color-heat-text-high: #000;
     /* --color-brand-faint は地と同じ色になり、範囲の枠が見えない */
     --color-activity-range: var(--color-fill-subtle);
   }

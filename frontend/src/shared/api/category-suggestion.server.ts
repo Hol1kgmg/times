@@ -6,17 +6,19 @@ import { workersAi } from "./workers-ai.server";
 
 const answers = z.object({ answers: z.object({ category: choiceAnswer }) });
 
-export const suggestCategoryWithAi = async (article: {
+interface Article {
   url: string;
   title: string;
-}): Promise<Category | null> => {
+}
+
+export const askCategory = async ({ url, title }: Article) => {
   const ai = await workersAi();
   if (ai === null) {
     return null;
   }
   const res = await ai.run("@cf/cloudflare/clef", {
     model: "clef",
-    state: article,
+    state: { url, title },
     questions: {
       category: {
         type: "choice",
@@ -24,7 +26,14 @@ export const suggestCategoryWithAi = async (article: {
       },
     },
   });
-  const answer = answers.parse(res).answers.category;
+  return answers.parse(res).answers.category;
+};
+
+export const suggestCategoryWithAi = async (article: Article): Promise<Category | null> => {
+  const answer = await askCategory(article);
+  if (answer === null) {
+    return null;
+  }
   // 確率は応答に含めないので、未分類になった理由は Workers Logs でしか追えない
   console.log({
     suggestCategory: article.url,

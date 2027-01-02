@@ -32,7 +32,7 @@ Digest の登録・編集では、追加した URL がすべて未分類に入�
 
 ## Implementation Plan
 
-- **Affected paths**: `frontend/wrangler.toml`、`frontend/vite.config.ts`、`frontend/src/shared/api/category-suggestion.server.ts`、`frontend/src/shared/api/suggest-category.ts`、`frontend/src/pages/digest-editor/`
+- **Affected paths**: `frontend/wrangler.toml`、`frontend/vite.config.ts`、`frontend/src/shared/api/category-suggestion.server.ts`、`frontend/src/shared/api/suggest-category.ts`、`frontend/src/pages/digest-editor/`、`frontend/src/pages/category-check/`
 
 ### Verification
 
@@ -47,3 +47,4 @@ Digest の登録・編集では、追加した URL がすべて未分類に入�
 ## More Information
 
 - 2026-11-08: `cloudflare:workers` の読み込みと `env.AI` の確かめ方を `frontend/src/shared/api/workers-ai.server.ts` に切り出し、0012 の固有名称の抽出と共有した。方針 A は変わらない
+- 2027-01-01: e2e だけは、`frontend/e2e/vite.config.ts` で `cloudflare:workers` を偽の AI に差し替え、判定の後の流れ (反映) を通す。本番のコードと普段のローカル開発は変わらず、方針 A のまま

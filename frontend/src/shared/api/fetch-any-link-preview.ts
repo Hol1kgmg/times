@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireAdminToken } from "#/shared/auth/index.server";
+import { requireVerifiedAdmin } from "#/shared/auth/index.server";
 import type { LinkResult } from "#/shared/lib/parse-link-preview";
 import { loadLinkPreviewCached } from "./link-preview.server";
 import { newChildArticle } from "./schemas";
@@ -8,6 +8,6 @@ import { newChildArticle } from "./schemas";
 export const fetchAnyLinkPreview = createServerFn({ method: "POST" })
   .validator(newChildArticle.shape.url)
   .handler(async ({ data: url }): Promise<LinkResult> => {
-    requireAdminToken();
+    await requireVerifiedAdmin();
     return await loadLinkPreviewCached(url);
   });

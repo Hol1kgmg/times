@@ -1,0 +1,134 @@
+.report {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.heading {
+  composes: t-label from global;
+  margin: 0;
+}
+
+.note {
+  composes: t-meta from global;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* auto だと、しきい値を動かして桁が変わるたびに列の幅が動く */
+.table {
+  composes: t-body from global;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+
+.column {
+  padding: var(--space-1);
+  border-block: 1px solid var(--color-border);
+  background-color: var(--color-fill-faint);
+  color: var(--color-text-muted);
+  font-weight: 600;
+  text-align: start;
+}
+
+.cell {
+  padding: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+  font-weight: 400;
+  text-align: start;
+  vertical-align: middle;
+}
+
+.row[data-current] > .cell {
+  background-color: var(--color-selected);
+}
+
+.row[data-current] > th {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.ratio,
+.miss {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: var(--space-1);
+}
+
+.fraction {
+  composes: t-meta from global;
+  color: var(--color-text-muted);
+}
+
+.track {
+  display: block;
+  height: var(--space-half);
+  overflow: hidden;
+  border-radius: var(--radius-favicon);
+  background-color: var(--color-fill-subtle);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  background-color: var(--color-accent);
+}
+
+.category {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-half);
+}
+
+.icon {
+  flex-shrink: 0;
+  color: var(--color-brand);
+}
+
+.terms {
+  composes: t-meta from global;
+  margin: 0;
+  color: var(--color-text-muted);
+
+  & > div {
+    display: flex;
+    gap: var(--space-1);
+  }
+
+  & dt {
+    flex-shrink: 0;
+    font-weight: 600;
+  }
+
+  & dd {
+    margin: 0;
+  }
+}
+
+/* サイドバーの分だけ表が窓より狭いので、窓幅では判定できない */
+@container (width < 900px) {
+  .report {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* アイコンまで並べると、4 列では名前が隣の列に重なる */
+@container (width < 520px) {
+  .icon {
+    display: none;
+  }
+}
