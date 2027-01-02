@@ -70,7 +70,7 @@ describe(activityCells, () => {
     );
 
     expect(cells.map((c) => c.inRange)).toStrictEqual([false, true, true, false]);
-    expect(activityCells(index([]), today, 1).cells.some((c) => c.inRange)).toBeFalsy();
+    expect(activityCells(index([]), today, 1).cells.some((c) => c.inRange)).toBe(false);
   });
 
   it("totals the days with articles and their articles", () => {

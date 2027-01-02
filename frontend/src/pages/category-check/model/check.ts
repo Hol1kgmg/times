@@ -70,7 +70,7 @@ export interface Sort {
 
 // 同じ見出しを 3 回押すと、最初の並び (undefined) に戻る
 export const nextSort = (current: Sort | undefined, key: SortKey): Sort | undefined => {
-  const first = category.options.some((c) => c === key);
+  const first = (category.options as readonly string[]).includes(key);
   if (current?.key !== key) {
     return { key, descending: first };
   }
@@ -115,7 +115,7 @@ export const sortRows = (rows: CheckRow[], sort: Sort | undefined, threshold: nu
     return rows.toSorted(byPair);
   }
   const { key, descending } = sort;
-  const byProbability = category.options.some((c) => c === key);
+  const byProbability = (category.options as readonly string[]).includes(key);
   return rows.toSorted(
     (a, b) =>
       (byProbability ? failedLast(a, b) : 0) ||

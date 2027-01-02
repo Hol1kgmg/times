@@ -33,7 +33,7 @@ const stubFetch = (status: number) => {
 const expectRedirectHome = async (p: Promise<never>) => {
   const err: unknown = await p.catch((error: unknown) => error);
 
-  expect(isRedirect(err)).toBeTruthy();
+  expect(isRedirect(err)).toBe(true);
   expect(isRedirect(err) && err.options.to).toBe("/");
 };
 
@@ -58,7 +58,7 @@ describe(runLogout, () => {
 
     expect(fetch).toHaveBeenCalledOnce();
     expect(fetch.mock.calls[0]?.[1].method).toBe("DELETE");
-    expect(cookies.has("times_admin")).toBeFalsy();
+    expect(cookies.has("times_admin")).toBe(false);
   });
 
   it("still redirects when the backend answers 401", async () => {
@@ -66,6 +66,6 @@ describe(runLogout, () => {
     stubFetch(401);
     await expectRedirectHome(runLogout("e2e-secret-login-path"));
 
-    expect(cookies.has("times_admin")).toBeFalsy();
+    expect(cookies.has("times_admin")).toBe(false);
   });
 });

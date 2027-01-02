@@ -30,7 +30,7 @@ describe(toCsv, () => {
   it("starts with a BOM and a header, and gives each article one CRLF line", () => {
     const csv = toCsv([row(), row()], 0.5);
 
-    expect(csv.startsWith('\uFEFF"URL","タイトル",')).toBeTruthy();
+    expect(csv.startsWith('\uFEFF"URL","タイトル",')).toBe(true);
     expect(csv.split("\r\n")).toHaveLength(4);
   });
 

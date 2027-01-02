@@ -8,7 +8,7 @@ import { digestOf } from "./digest-of";
 const notFoundData = async (p: Promise<unknown>): Promise<unknown> => {
   const err = await p.catch((error: unknown) => error);
 
-  expect(isNotFound(err)).toBeTruthy();
+  expect(isNotFound(err)).toBe(true);
 
   return isNotFound(err) && err.data;
 };

@@ -102,6 +102,6 @@ describe(findArticles, () => {
 
 describe("the article search input", () => {
   it("rejects keywords that are all blank", () => {
-    expect(findArticlesInput.safeParse({ keywords: [" ", ""] }).success).toBeFalsy();
+    expect(findArticlesInput.safeParse({ keywords: [" ", ""] }).success).toBe(false);
   });
 });

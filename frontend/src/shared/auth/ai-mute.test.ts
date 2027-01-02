@@ -29,14 +29,14 @@ describe(isAiMuted, () => {
   it("stops counting a browser whose AI session was just verified", async () => {
     await writeAiMute("2026-12-20T08:00:00Z");
 
-    await expect(isAiMuted()).resolves.toBeTruthy();
+    await expect(isAiMuted()).resolves.toBe(true);
   });
 
   it("counts again within 10 minutes even when the session lasts longer, so a stopped session is not muted for hours", async () => {
     await writeAiMute("2026-12-20T08:00:00Z");
     vi.setSystemTime(NOW.getTime() + 600_000);
 
-    await expect(isAiMuted()).resolves.toBeFalsy();
+    await expect(isAiMuted()).resolves.toBe(false);
   });
 
   it("does not let a forged mark stop counting", async () => {
@@ -44,6 +44,6 @@ describe(isAiMuted, () => {
     const [, sig] = cookies.get("times_ai_mute")?.split(".") ?? [];
     cookies.set("times_ai_mute", `${Math.floor(NOW.getTime() / 1000) + 86_400}.${sig}`);
 
-    await expect(isAiMuted()).resolves.toBeFalsy();
+    await expect(isAiMuted()).resolves.toBe(false);
   });
 });

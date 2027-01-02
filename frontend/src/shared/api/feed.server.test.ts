@@ -6,8 +6,8 @@ const xml =
 
 describe(isInFeed, () => {
   it("accepts a date listed in the feed but not a prefix of one", () => {
-    expect(isInFeed(xml, "2026-10-20")).toBeTruthy();
-    expect(isInFeed(xml, "2026-10-2")).toBeFalsy();
+    expect(isInFeed(xml, "2026-10-20")).toBe(true);
+    expect(isInFeed(xml, "2026-10-2")).toBe(false);
   });
 });
 

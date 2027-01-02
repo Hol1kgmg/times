@@ -179,7 +179,7 @@ describe("ドラッグの取り消し", () => {
       AI: [],
       その他: ["new"],
     });
-    expect(canceled.開発技術[0]?.suggested).toBeTruthy();
+    expect(canceled.開発技術[0]?.suggested).toBe(true);
     expect(canceled.その他[0]?.title).toBe("届いた");
   });
 
@@ -242,7 +242,7 @@ describe("手直し", () => {
       editLink(translated, "a", { url: "https://example.com/a", title: "直した訳" }),
     );
 
-    expect(edited.その他[0]?.translated).toBeTruthy();
+    expect(edited.その他[0]?.translated).toBe(true);
   });
 
   it("allows translating again after reverting", () => {
@@ -251,7 +251,7 @@ describe("手直し", () => {
       editLink(b, "a", { url: "https://example.com/a", title: "訳", translated: true }),
     );
 
-    expect(revert(translated, "a").その他[0]?.translated).toBeFalsy();
+    expect(revert(translated, "a").その他[0]?.translated).toBe(false);
   });
 
   it("rejects editing a URL into one another candidate already uses", () => {
@@ -313,9 +313,9 @@ describe("関連記事", () => {
       開発技術: [full, draft("next")],
     });
 
-    expect(canMakeChild(b, "first")).toBeFalsy();
-    expect(canMakeChild(b, "withChild")).toBeFalsy();
-    expect(canMakeChild(b, "next")).toBeFalsy();
+    expect(canMakeChild(b, "first")).toBe(false);
+    expect(canMakeChild(b, "withChild")).toBe(false);
+    expect(canMakeChild(b, "next")).toBe(false);
   });
 
   it("keeps its own hot flag when nested under a hot parent and returns right after the parent when unnested", () => {
@@ -323,7 +323,7 @@ describe("関連記事", () => {
     const nested = makeChild(toggleHot(b, "a"), "b");
 
     expect(nested.その他.map((d) => d.id)).toStrictEqual(["a", "z"]);
-    expect(nested.その他[0]?.children[0]?.hot).toBeTruthy();
+    expect(nested.その他[0]?.children[0]?.hot).toBe(true);
 
     const back = ok(unmakeChild(nested, "a", "b"));
 
@@ -337,7 +337,7 @@ describe("関連記事", () => {
   it("still tells that the page was not found after the article is nested", () => {
     const nested = makeChild(board({ その他: [draft("a"), draft("b", { missing: true })] }), "b");
 
-    expect(nested.その他[0]?.children[0]?.missing).toBeTruthy();
+    expect(nested.その他[0]?.children[0]?.missing).toBe(true);
   });
 });
 
@@ -429,7 +429,7 @@ describe("保存済みの Digest を開く", () => {
       }),
     );
 
-    expect(b.その他[0]?.children[0]?.hidden).toBeTruthy();
+    expect(b.その他[0]?.children[0]?.hidden).toBe(true);
     expect(toPreview(b, saved.entryDate).articles[0]?.children.map((c) => c.url)).toStrictEqual([
       "https://example.com/32",
     ]);
@@ -451,7 +451,7 @@ describe("保存済みの Digest を開く", () => {
   it("keeps the children's own hot flags while their parent's hot flag is switched", () => {
     const b = toggleHot(board({ 開発技術: [draft("p", { children: [link("c")] })] }), "c");
 
-    expect(toggleHot(b, "p").開発技術[0]?.children[0]?.hot).toBeTruthy();
+    expect(toggleHot(b, "p").開発技術[0]?.children[0]?.hot).toBe(true);
   });
 
   it("moves a saved repost back to the article category once its children are removed", () => {
@@ -533,8 +533,8 @@ describe("断られた行を再掲載にする", () => {
       { id: "a", title: "元のタイトル", hot: false, repost: { firstPublishedOn: "2026-10-03" } },
     ]);
     // 続報を載せるだけで親が 2 か所に出ないよう、子のある親は掲載しない
-    expect(converted.開発技術[0]?.repost?.listed).toBeFalsy();
-    expect(converted.AI[0]?.repost?.listed).toBeTruthy();
+    expect(converted.開発技術[0]?.repost?.listed).toBe(false);
+    expect(converted.AI[0]?.repost?.listed).toBe(true);
   });
 
   it("does not send the original once the only child of the converted row is removed", () => {
@@ -688,7 +688,7 @@ describe("再掲載の子", () => {
     const id = listed.セキュリティ[0]?.id ?? "";
     const unlisted = pinReposts(setListed(listed, id, false));
 
-    expect(canUnlist(listed, id)).toBeTruthy();
+    expect(canUnlist(listed, id)).toBe(true);
     expect(cards(unlisted)).toStrictEqual(cards(split));
     expect(cards(pinReposts(remove(listed, id)))).toStrictEqual(cards(split));
     expect(parentAfterListing(unlisted, listed, id, false)).toBe("p");
@@ -783,7 +783,7 @@ describe("再掲載の子", () => {
       開発技術: [draft("a"), draft("r", { repost: { category: "開発技術", listed: true } })],
     });
 
-    expect(canMakeChild(b, "r")).toBeFalsy();
+    expect(canMakeChild(b, "r")).toBe(false);
   });
 });
 
@@ -865,7 +865,7 @@ describe("掲載済みの記事に紐付ける", () => {
 
     expect(linkBlock(emptyBoard(), child, "2026-10-20")).toBe("has-parent");
     expect(linkBlock(linked, published, "2026-10-20")).toBeNull();
-    expect(canLink(board({ 開発技術: [draft("a", { children: [link("c")] })] }), "a")).toBeFalsy();
+    expect(canLink(board({ 開発技術: [draft("a", { children: [link("c")] })] }), "a")).toBe(false);
   });
 
   it("turns the children back into parents in place when the parent is unlinked", () => {
@@ -903,7 +903,7 @@ describe("掲載済みの記事に紐付ける", () => {
       }),
     );
 
-    expect(b.開発技術[0]?.repost?.listed).toBeFalsy();
+    expect(b.開発技術[0]?.repost?.listed).toBe(false);
   });
 });
 
@@ -990,14 +990,14 @@ describe("カテゴリの推定", () => {
   it("clears the suggestion mark when the admin moves the draft to another box", () => {
     const b = board({ AI: [draft("a", { suggested: true })] });
 
-    expect(moveToBoxEnd(b, "a", "開発技術").開発技術[0]?.suggested).toBeFalsy();
-    expect(fromIds(b, { ...toIds(b), AI: [], 開発技術: ["a"] }).開発技術[0]?.suggested).toBeFalsy();
+    expect(moveToBoxEnd(b, "a", "開発技術").開発技術[0]?.suggested).toBe(false);
+    expect(fromIds(b, { ...toIds(b), AI: [], 開発技術: ["a"] }).開発技術[0]?.suggested).toBe(false);
   });
 
   it("keeps the suggestion mark when reordering within the same box", () => {
     const b = board({ AI: [draft("a", { suggested: true }), draft("b")] });
 
-    expect(fromIds(b, { ...toIds(b), AI: ["b", "a"] }).AI[1]?.suggested).toBeTruthy();
+    expect(fromIds(b, { ...toIds(b), AI: ["b", "a"] }).AI[1]?.suggested).toBe(true);
   });
 });
 
@@ -1056,10 +1056,10 @@ describe("エージェントの更新", () => {
 
 describe("タイトルの取得の状態", () => {
   it("fetches from the moment of adding until the title arrives", () => {
-    expect(hasFetchingTitle(added)).toBeTruthy();
-    expect(
-      hasFetchingTitle(settleLink(added, "a", "https://example.com/a", loaded("取得"))),
-    ).toBeFalsy();
+    expect(hasFetchingTitle(added)).toBe(true);
+    expect(hasFetchingTitle(settleLink(added, "a", "https://example.com/a", loaded("取得")))).toBe(
+      false,
+    );
   });
 
   it("does not fill the title with the result for a URL that has since changed", () => {

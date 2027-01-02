@@ -27,7 +27,7 @@ describe(runCompleteGitHubLogin, () => {
   });
 
   it("is a 404 when the state differs from the one issued at login", async () => {
-    expect(isNotFound(await thrownBy({ code: "admin", state: "wrong" }))).toBeTruthy();
+    expect(isNotFound(await thrownBy({ code: "admin", state: "wrong" }))).toBe(true);
   });
 
   it("returns to the login page as cancelled when the user cancels on GitHub", async () => {

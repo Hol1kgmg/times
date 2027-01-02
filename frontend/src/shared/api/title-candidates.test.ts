@@ -11,7 +11,7 @@ describe("固有名称の候補", () => {
 
     expect(texts).toContain("Next.js");
     expect(texts).toContain("TanStack Start");
-    expect(texts.some((t) => t.includes(":"))).toBeFalsy();
+    expect(texts.some((t) => t.includes(":"))).toBe(false);
   });
 
   it("keeps the longer term when candidates overlap", () => {
